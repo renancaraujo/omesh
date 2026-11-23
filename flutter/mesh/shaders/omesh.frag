@@ -24,6 +24,8 @@ uniform vec4 uColor10;
 uniform vec4 uColor11;
 uniform float uInterpolationMode;
 uniform float uDitherLsb; // TPDF dither in 8-bit steps, not scaled by alpha (0 = off)
+uniform float uGrainScatter; // max color-lookup jitter in px (0 = off)
+uniform float uGrainSeed;    // [0, 1000)
 
 // 1.0 if colors are interpolated smoothly, 0.0 otherwise.
 uniform float uSmoothColors;
@@ -217,6 +219,10 @@ vec4 linearColor(vec2 t) {
 
 void fragment(vec2 uv, vec2 pos, inout vec4 color) {
     vec2 uvInSquare = (uv - uv00) / (uv11 - uv00);
+    if(uGrainScatter > 0.0) {
+        // Jittered lookups near a patch edge must not extrapolate past it.
+        uvInSquare = clamp(uvInSquare, 0.0, 1.0);
+    }
 
     if(uSmoothColors != 0.0) {
         color = cubicColor(uvInSquare);
@@ -234,13 +240,29 @@ vec2 ditherHash22(vec2 p) {
     p3 += dot(p3, p3.yzx + 33.33);
     return fract((p3.xx + p3.yz) * p3.zy);
 }
+// Dave Hoskins, "Hash without Sine" (MIT). Float-only: SkSL / GLES 1.00 safe.
+vec3 grainHash33(vec3 p3) {
+    p3 = fract(p3 * vec3(0.1031, 0.1030, 0.0973));
+    p3 += dot(p3, p3.yxz + 33.33);
+    return fract((p3.xxy + p3.yxx) * p3.zyx);
+}
+// Uniform [0,1) -> triangular PDF [-1,1].
+float toTriangular(float v) {
+    float o = v * 2.0 - 1.0;
+    return sign(o) * (1.0 - sqrt(1.0 - abs(o)));
+}
 
 void main() {
     vec2 pos = FlutterFragCoord().xy;
-    vec2 uv = pos / uSize;
+    vec2 lookup = pos;
+    if(uGrainScatter > 0.0) {
+        vec3 h = grainHash33(vec3(mod(floor(pos), 4096.0), uGrainSeed + 0.5));
+        lookup += vec2(toTriangular(h.x), toTriangular(h.y)) * uGrainScatter;
+    }
+    vec2 uv = lookup / uSize;
     vec4 color;
 
-    fragment(uv, pos, color);
+    fragment(uv, lookup, color);
     if(uDitherLsb > 0.0) {
         // Last, and not scaled by alpha: it targets the 8-bit premultiplied store.
         vec2 h = ditherHash22(mod(floor(pos), 4096.0));
