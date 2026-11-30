@@ -53,6 +53,18 @@ import 'package:mesh/mesh.dart';
 /// Use [debugMode] to enable visual cues to assist the visualization of a
 /// mesh gradient.
 ///
+/// {@template omesh-scatter}
+/// Use [scatter] to jitter each pixel's color lookup for a sandy edge between
+/// colors. See [OMeshScatter]. Null draws the mesh without scatter.
+/// {@endtemplate}
+///
+/// ```dart
+/// OMeshGradient(
+///   mesh: mesh,
+///   scatter: const OMeshScatter(amount: 12),
+/// )
+/// ```
+///
 /// As for sizing, the widget has a default expanding behavior, meaning that if
 /// no size is provided via the [size] parameter, the widget will expand to the
 /// maximum size of the parent constraints. To change to a growing behavior,
@@ -73,6 +85,7 @@ class OMeshGradient extends StatelessWidget {
     this.tessellation,
     this.size,
     this.addRepaintBoundary,
+    this.scatter,
   }) : assert(
           tessellation == null || tessellation >= 1,
           'tessellation must be at least 1',
@@ -80,6 +93,11 @@ class OMeshGradient extends StatelessWidget {
 
   /// The mesh that will be rendered.
   final OMeshRect mesh;
+
+  /// Color-lookup scatter applied to the mesh.
+  ///
+  /// {@macro omesh-scatter}
+  final OMeshScatter? scatter;
 
   /// The number of vertices that will be interpolated between each
   /// passed vertex.
@@ -113,6 +131,7 @@ class OMeshGradient extends StatelessWidget {
           debugMode: debugMode,
           tessellation: tessellation ?? 12,
           size: size,
+          scatter: scatter,
         );
 
         if (addRepaintBoundary ?? true) {
@@ -199,6 +218,7 @@ class AnimatedOMeshGradient extends StatelessWidget {
     this.tessellation,
     this.debugMode,
     this.size,
+    this.scatter,
     super.key,
   }) : assert(
           tessellation == null || tessellation >= 1,
@@ -207,6 +227,11 @@ class AnimatedOMeshGradient extends StatelessWidget {
 
   /// The mesh that will be rendered.
   final OMeshRect mesh;
+
+  /// Color-lookup scatter applied to the mesh.
+  ///
+  /// {@macro omesh-scatter}
+  final OMeshScatter? scatter;
 
   /// The duration of the animation.
   final Duration duration;
@@ -241,6 +266,7 @@ class AnimatedOMeshGradient extends StatelessWidget {
             mesh: mesh,
             debugMode: debugMode,
             tessellation: tessellation,
+            scatter: scatter,
             addRepaintBoundary: false,
           );
         },
@@ -381,6 +407,7 @@ class _OMeshGradient extends StatefulWidget {
     required this.debugMode,
     required this.shaderProvider,
     this.size,
+    this.scatter,
   });
 
   final OMeshShaderProvider shaderProvider;
@@ -388,6 +415,7 @@ class _OMeshGradient extends StatefulWidget {
   final int tessellation;
   final DebugMode? debugMode;
   final Size? size;
+  final OMeshScatter? scatter;
 
   @override
   State<_OMeshGradient> createState() => _OMeshGradientState();
@@ -399,6 +427,7 @@ class _OMeshGradientState extends State<_OMeshGradient> {
     meshRect: widget.mesh,
     debugMode: widget.debugMode,
     tessellation: widget.tessellation,
+    scatter: widget.scatter,
   );
 
   @override
@@ -415,7 +444,8 @@ class _OMeshGradientState extends State<_OMeshGradient> {
           draw: draw
             ..meshRect = widget.mesh
             ..tessellation = widget.tessellation
-            ..debugMode = widget.debugMode,
+            ..debugMode = widget.debugMode
+            ..scatter = widget.scatter,
         ),
         isComplex: draw.tessellation > 2,
         willChange: draw.needsRepaint,
