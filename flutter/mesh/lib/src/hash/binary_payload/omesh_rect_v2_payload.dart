@@ -7,18 +7,24 @@ import 'package:mesh/mesh.dart';
 import 'package:mesh/src/hash/binary_payload/color_v2_payload.dart';
 import 'package:mesh/src/hash/binary_payload/number_encoding.dart';
 
-/// Value of the number mode byte when coordinates are stored as float64.
-///
-/// Values `0..kMaxDecimalDigits` mean coordinates are stored as zigzag
-/// varints with that amount of fractional digits.
-const int _kNumberModeFloat64 = 0xFF;
-
 /// The bits of the flags byte that hold the mesh color space.
 const int _kColorSpaceMask = 0x07;
 
 const int _kFlagSmoothColors = 0x08;
 const int _kFlagFallbackColor = 0x10;
 const int _kFlagBackgroundColor = 0x20;
+
+/// Bit shift of the 2-bit coordinate encoding inside the flags byte.
+const int _kCoordEncodingShift = 6;
+
+/// Coordinates stored as signed int16 (`n / 10000`).
+const int _kCoordFixed16 = 0;
+
+/// Coordinates stored as IEEE 754 float32.
+const int _kCoordFloat32 = 1;
+
+/// Coordinates stored as IEEE 754 float64.
+const int _kCoordFloat64 = 2;
 
 const int _kNorth = 0x1;
 const int _kEast = 0x2;
@@ -31,29 +37,26 @@ const int _kPresenceMask = 0x0F;
 /// {@template omesh_rect_v2_payload_type}
 /// A [PayloadType] for [OMeshRect] in the v2 binary format.
 ///
-/// Coordinates are stored as short decimals relative to the regular grid
-/// (vertices) or to their vertex (control points) whenever that is lossless,
-/// falling back to float64 otherwise.
+/// Coordinates are stored using the smallest exact fixed-width encoding out of
+/// fixed16 (`int16 / 10000`), float32, and float64.
 ///
-/// When [maxDecimalPlaces] is set, coordinates that would need more
-/// fractional digits than that are rounded instead of falling back to
-/// float64, trading precision for size.
+/// When [compact] is true, coordinates are quantized to fixed16 whenever every
+/// coordinate fits in `[-3.2768, 3.2767]`, else float32 when every coordinate
+/// fits in finite float32, else float64. Colors are always stored losslessly.
 /// {@endtemplate}
 class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
   /// {@macro omesh_rect_v2_payload_type}
-  const OMeshRectV2PayloadType({this.maxDecimalPlaces})
-      : assert(
-          maxDecimalPlaces == null ||
-              (maxDecimalPlaces >= 0 && maxDecimalPlaces <= kMaxDecimalDigits),
-          'maxDecimalPlaces must be between 0 and $kMaxDecimalDigits',
-        );
+  const OMeshRectV2PayloadType({this.compact = false});
 
   /// The lossless instance.
   static const OMeshRectV2PayloadType lossless = OMeshRectV2PayloadType();
 
-  /// The maximum amount of fractional digits to keep for coordinates, or
-  /// `null` to always encode them losslessly.
-  final int? maxDecimalPlaces;
+  /// The compact (quantized) instance.
+  static const OMeshRectV2PayloadType quantized =
+      OMeshRectV2PayloadType(compact: true);
+
+  /// Whether to quantize coordinates to fixed16/float32 for shorter output.
+  final bool compact;
 
   @override
   OMeshRect get(ByteReader reader, [Endian? endian]) {
@@ -69,10 +72,15 @@ class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
       throw FormatException('Unknown mesh color space $colorSpaceIndex');
     }
 
-    final numberMode = reader.uint8();
-    if (numberMode != _kNumberModeFloat64 && numberMode > kMaxDecimalDigits) {
-      throw FormatException('Unknown number mode $numberMode');
-    }
+    final coordEncoding = flags >> _kCoordEncodingShift;
+    final readCoord = switch (coordEncoding) {
+      _kCoordFixed16 => () => fromFixed16(reader.int16(endian)),
+      _kCoordFloat32 => () => reader.float32(endian),
+      _kCoordFloat64 => () => reader.float64(endian),
+      _ => throw FormatException(
+          'Unknown coordinate encoding $coordEncoding',
+        ),
+    };
 
     final count = width * height;
     final presence = Uint8List(count);
@@ -84,37 +92,14 @@ class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
       }
     }
 
-    final vertices = <OVertex>[];
-    if (numberMode == _kNumberModeFloat64) {
-      OVertex readPoint() =>
-          OVertex(reader.float64(endian), reader.float64(endian));
-      for (var i = 0; i < count; i++) {
-        final position = readPoint();
-        vertices.add(_buildVertex(position, presence[i], readPoint));
-      }
-    } else {
-      final digits = numberMode;
-      for (var i = 0; i < count; i++) {
-        final x = _gridPoint(i % width, width, digits) + reader.zigzag();
-        final y = _gridPoint(i ~/ width, height, digits) + reader.zigzag();
-        final position = OVertex(
-          fromScaledInt(x, digits),
-          fromScaledInt(y, digits),
-        );
-        vertices.add(
-          _buildVertex(
-            position,
-            presence[i],
-            () => OVertex(
-              fromScaledInt(x + reader.zigzag(), digits),
-              fromScaledInt(y + reader.zigzag(), digits),
-            ),
-          ),
-        );
-      }
-    }
+    OVertex readPoint() => OVertex(readCoord(), readCoord());
+    final vertices = List<OVertex>.generate(
+      count,
+      (i) => _buildVertex(readPoint(), presence[i], readPoint),
+    );
 
-    final paletteLength = reader.varint();
+    final paletteLength =
+        count <= 0xFF ? reader.uint8() : reader.uint16(endian);
     if (paletteLength > count) {
       throw FormatException('Palette length $paletteLength out of range');
     }
@@ -123,7 +108,8 @@ class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
       (_) => ColorV2PayloadType.instance.get(reader, endian),
     );
     final colors = List<Color?>.generate(count, (_) {
-      final index = reader.varint();
+      final index =
+          paletteLength <= 0xFF ? reader.uint8() : reader.uint16(endian);
       if (index == 0) return null;
       if (index > paletteLength) {
         throw FormatException('Color index $index out of range');
@@ -173,6 +159,8 @@ class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
     final vertices = value.vertices.sublist(0, count);
     final colors = value.colors.sublist(0, count);
 
+    final coordEncoding = _chooseCoordEncoding(vertices);
+
     writer
       ..uint8(width)
       ..uint8(height)
@@ -180,11 +168,9 @@ class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
         value.colorSpace.index |
             (value.smoothColors ? _kFlagSmoothColors : 0) |
             (value.fallbackColor != null ? _kFlagFallbackColor : 0) |
-            (value.backgroundColor != null ? _kFlagBackgroundColor : 0),
+            (value.backgroundColor != null ? _kFlagBackgroundColor : 0) |
+            (coordEncoding << _kCoordEncodingShift),
       );
-
-    final digits = _chooseDecimalDigits(vertices);
-    writer.uint8(digits ?? _kNumberModeFloat64);
 
     for (var i = 0; i < count; i += 2) {
       final low = _presenceOf(vertices[i]);
@@ -192,30 +178,18 @@ class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
       writer.uint8(low | high << 4);
     }
 
-    if (digits == null) {
-      for (final vertex in vertices) {
-        writer
-          ..float64(vertex.x, endian)
-          ..float64(vertex.y, endian);
-        for (final controlPoint in _controlPointsOf(vertex)) {
-          writer
-            ..float64(controlPoint.x, endian)
-            ..float64(controlPoint.y, endian);
-        }
-      }
-    } else {
-      for (var i = 0; i < count; i++) {
-        final vertex = vertices[i];
-        final x = toScaledInt(vertex.x, digits);
-        final y = toScaledInt(vertex.y, digits);
-        writer
-          ..zigzag(x - _gridPoint(i % width, width, digits))
-          ..zigzag(y - _gridPoint(i ~/ width, height, digits));
-        for (final controlPoint in _controlPointsOf(vertex)) {
-          writer
-            ..zigzag(toScaledInt(controlPoint.x, digits) - x)
-            ..zigzag(toScaledInt(controlPoint.y, digits) - y);
-        }
+    final writeCoord = switch (coordEncoding) {
+      _kCoordFixed16 => (double v) => writer.int16(toFixed16(v), endian),
+      _kCoordFloat32 => (double v) => writer.float32(v, endian),
+      _ => (double v) => writer.float64(v, endian),
+    };
+
+    for (final vertex in vertices) {
+      writeCoord(vertex.x);
+      writeCoord(vertex.y);
+      for (final controlPoint in _controlPointsOf(vertex)) {
+        writeCoord(controlPoint.x);
+        writeCoord(controlPoint.y);
       }
     }
 
@@ -225,12 +199,22 @@ class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
         palette.putIfAbsent(color, () => palette.length);
       }
     }
-    writer.varint(palette.length);
+    if (count <= 0xFF) {
+      writer.uint8(palette.length);
+    } else {
+      writer.uint16(palette.length, endian);
+    }
     for (final color in palette.keys) {
       ColorV2PayloadType.instance.set(writer, color, endian);
     }
+    final wideIndices = palette.length > 0xFF;
     for (final color in colors) {
-      writer.varint(color == null ? 0 : palette[color]! + 1);
+      final index = color == null ? 0 : palette[color]! + 1;
+      if (wideIndices) {
+        writer.uint16(index, endian);
+      } else {
+        writer.uint8(index);
+      }
     }
 
     if (value.fallbackColor case final fallbackColor?) {
@@ -241,13 +225,7 @@ class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
     }
   }
 
-  /// Picks the amount of fractional digits used to store the coordinates of
-  /// [vertices], or `null` to store them as float64.
-  ///
-  /// Prefers the smallest amount that is lossless. When [maxDecimalPlaces]
-  /// is set and no lossless amount fits within it, rounds to
-  /// [maxDecimalPlaces].
-  int? _chooseDecimalDigits(List<OVertex> vertices) {
+  int _chooseCoordEncoding(List<OVertex> vertices) {
     final values = <double>[
       for (final vertex in vertices) ...[
         vertex.x,
@@ -259,19 +237,14 @@ class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
       ],
     ];
 
-    final limit = maxDecimalPlaces ?? kMaxDecimalDigits;
-    for (var digits = 0; digits <= limit; digits++) {
-      if (values.every((value) => isExactDecimal(value, digits))) {
-        return digits;
-      }
+    if (compact) {
+      if (values.every(fitsFixed16)) return _kCoordFixed16;
+      if (values.every(fitsFiniteFloat32)) return _kCoordFloat32;
     }
 
-    final rounded = maxDecimalPlaces;
-    if (rounded != null &&
-        values.every((value) => fitsDecimal(value, rounded))) {
-      return rounded;
-    }
-    return null;
+    if (values.every(isExactFixed16)) return _kCoordFixed16;
+    if (values.every(isExactFloat32)) return _kCoordFloat32;
+    return _kCoordFloat64;
   }
 }
 
@@ -279,13 +252,6 @@ class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
 const _kMaxDimension = 0xFF;
 
 bool _isValidDimension(int value) => value >= 2 && value <= _kMaxDimension;
-
-/// The position of the regular grid point at [index] along an axis with
-/// [size] vertices, scaled by 10^[digits] and rounded half up.
-///
-/// Computed with integers only, so encoder and decoder always agree.
-int _gridPoint(int index, int size, int digits) =>
-    (2 * index * kPow10[digits] + (size - 1)) ~/ (2 * (size - 1));
 
 int _presenceOf(OVertex vertex) {
   if (vertex is! BezierOVertex) return 0;
