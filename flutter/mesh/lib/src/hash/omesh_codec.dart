@@ -20,29 +20,13 @@ export 'package:mesh/src/hash/binary_payload/omesh_binary_format_payload.dart'
 /// and is used to encode and decode the mesh data.
 ///
 /// The codecs differ only on how they encode. Every codec decodes every
-/// known spec version, so data encoded by [v1] or [v2] can be decoded by
-/// either.
+/// known spec version, so data encoded by [v1], [v2] or [v2Compact] can be
+/// decoded by any of them.
 class OMeshBinaryFormatCodec extends Codec<OMeshRect, Uint8List> {
   const OMeshBinaryFormatCodec._({
     required this.specVersion,
-  }) : maxDecimalPlaces = null;
-
-  /// A [v2] codec that rounds coordinates to [decimalPlaces] fractional
-  /// digits when they need more than that.
-  ///
-  /// Coordinates are relative to the size of the mesh, so with the default
-  /// of 3 decimal places they snap to steps of 1/1000 of the painted area.
-  /// Coordinates that already fit within [decimalPlaces] are kept exactly,
-  /// and colors are always kept exactly.
-  ///
-  /// This is lossy: a mesh with coordinates that need more precision is not
-  /// equal to itself after encoding and decoding.
-  ///
-  /// Encoding throws an [ArgumentError] when [decimalPlaces] is not between
-  /// 0 and 9.
-  const OMeshBinaryFormatCodec.v2Rounded({int decimalPlaces = 3})
-      : specVersion = 2,
-        maxDecimalPlaces = decimalPlaces;
+    this.compact = false,
+  });
 
   /// The original binary format.
   ///
@@ -64,15 +48,25 @@ class OMeshBinaryFormatCodec extends Codec<OMeshRect, Uint8List> {
     specVersion: 2,
   );
 
+  /// A [v2] codec that quantizes coordinates for shorter output.
+  ///
+  /// Coordinates within `[-3.2768, 3.2767]` are quantized to steps of
+  /// `1 / 10000` (sub-pixel on 8K screens); coordinates outside that range
+  /// fall back to float32 (or float64 for extreme/non-finite values).
+  /// Coordinates that already fit `1 / 10000` and all colors are kept exactly.
+  ///
+  /// This is lossy for coordinates that need more precision than `1 / 10000`:
+  /// such a mesh is not equal to itself after encoding and decoding.
+  static const v2Compact = OMeshBinaryFormatCodec._(
+    specVersion: 2,
+    compact: true,
+  );
+
   /// The spec version written by this codec.
   final int specVersion;
 
-  /// The maximum amount of fractional digits kept for coordinates, or `null`
-  /// when coordinates are kept exactly.
-  ///
-  /// See also:
-  /// * [OMeshBinaryFormatCodec.v2Rounded], the codec that sets this.
-  final int? maxDecimalPlaces;
+  /// Whether this codec quantizes coordinates for shorter output.
+  final bool compact;
 
   @override
   Converter<Uint8List, OMeshRect> get decoder => _OMeshBinaryFormatDecoder();
@@ -80,7 +74,7 @@ class OMeshBinaryFormatCodec extends Codec<OMeshRect, Uint8List> {
   @override
   Converter<OMeshRect, Uint8List> get encoder => _OMeshBinaryFormatEncoder(
         specVersion: specVersion,
-        maxDecimalPlaces: maxDecimalPlaces,
+        compact: compact,
       );
 }
 
@@ -103,12 +97,12 @@ class _OMeshBinaryFormatDecoder extends Converter<Uint8List, OMeshRect> {
 class _OMeshBinaryFormatEncoder extends Converter<OMeshRect, Uint8List> {
   _OMeshBinaryFormatEncoder({
     required this.specVersion,
-    required this.maxDecimalPlaces,
+    required this.compact,
   });
 
   final int specVersion;
 
-  final int? maxDecimalPlaces;
+  final bool compact;
 
   @override
   Uint8List convert(OMeshRect input) {
@@ -119,7 +113,7 @@ class _OMeshBinaryFormatEncoder extends Converter<OMeshRect, Uint8List> {
 
     final writer = Payload.write()
       ..set<OMeshBinaryFormat>(
-        OMeshBinaryFormatPayloadType(maxDecimalPlaces: maxDecimalPlaces),
+        OMeshBinaryFormatPayloadType(compact: compact),
         format,
       );
 

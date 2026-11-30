@@ -7,28 +7,28 @@ import 'package:mesh/src/hash/binary_payload/number_encoding.dart';
 /// The bits of the color header that hold the color space.
 const int _kColorSpaceMask = 0x07;
 
-/// Components stored as `n / 255`, red, green, blue and alpha.
+/// Components stored as four uint8 values (`n / 255`): r, g, b, a.
 const int _kEncodingUint8 = 0;
 
-/// Components stored as `n / 255`, red, green and blue. Alpha is 1.
+/// Components stored as three uint8 values (`n / 255`): r, g, b (alpha = 1).
 const int _kEncodingUint8Opaque = 1;
 
-/// Components stored as four float64 values.
-const int _kEncodingFloat64 = 2;
+/// Components stored as four int16 fixed-point values (`n / 10000`): r, g, b,
+/// a.
+const int _kEncodingFixed16 = 2;
 
-/// Components stored as zigzag varints of `n / 10^k`, where
-/// `k = encoding - _kEncodingDecimal`.
-const int _kEncodingDecimal = 3;
+/// Components stored as four IEEE 754 float32 values: r, g, b, a.
+const int _kEncodingFloat32 = 3;
 
-/// The last decimal encoding, `k = kMaxDecimalDigits`.
-const int _kEncodingDecimalLast = _kEncodingDecimal + kMaxDecimalDigits;
+/// Components stored as four IEEE 754 float64 values: r, g, b, a.
+const int _kEncodingFloat64 = 4;
 
 /// {@template color_v2_payload_type}
 /// A [PayloadType] for a single color in the v2 binary format.
 ///
-/// The color is always encoded losslessly: 8-bit components when they are
-/// exact, short decimals when possible, and float64 otherwise. The color
-/// space of the color is preserved.
+/// Colors are always encoded losslessly, picking the smallest exact
+/// fixed-width representation out of 8-bit (`n / 255`), fixed16 (`n / 10000`),
+/// float32, and float64 while preserving the color space.
 /// {@endtemplate}
 class ColorV2PayloadType extends PayloadType<Color> {
   const ColorV2PayloadType._();
@@ -57,17 +57,21 @@ class ColorV2PayloadType extends PayloadType<Color> {
         green = reader.uint8() / 255;
         blue = reader.uint8() / 255;
         alpha = 1;
+      case _kEncodingFixed16:
+        red = fromFixed16(reader.int16(endian));
+        green = fromFixed16(reader.int16(endian));
+        blue = fromFixed16(reader.int16(endian));
+        alpha = fromFixed16(reader.int16(endian));
+      case _kEncodingFloat32:
+        red = reader.float32(endian);
+        green = reader.float32(endian);
+        blue = reader.float32(endian);
+        alpha = reader.float32(endian);
       case _kEncodingFloat64:
         red = reader.float64(endian);
         green = reader.float64(endian);
         blue = reader.float64(endian);
         alpha = reader.float64(endian);
-      case >= _kEncodingDecimal && <= _kEncodingDecimalLast:
-        final digits = encoding - _kEncodingDecimal;
-        red = fromScaledInt(reader.zigzag(), digits);
-        green = fromScaledInt(reader.zigzag(), digits);
-        blue = fromScaledInt(reader.zigzag(), digits);
-        alpha = fromScaledInt(reader.zigzag(), digits);
       default:
         throw FormatException('Unknown color encoding $encoding');
     }
@@ -98,14 +102,20 @@ class ColorV2PayloadType extends PayloadType<Color> {
       return;
     }
 
-    for (var digits = 0; digits <= kMaxDecimalDigits; digits++) {
-      if (components.every((c) => isExactDecimal(c, digits))) {
-        writer.uint8(colorSpaceCode | (_kEncodingDecimal + digits) << 3);
-        for (final component in components) {
-          writer.zigzag(toScaledInt(component, digits));
-        }
-        return;
+    if (components.every(isExactFixed16)) {
+      writer.uint8(colorSpaceCode | _kEncodingFixed16 << 3);
+      for (final component in components) {
+        writer.int16(toFixed16(component), endian);
       }
+      return;
+    }
+
+    if (components.every(isExactFloat32)) {
+      writer.uint8(colorSpaceCode | _kEncodingFloat32 << 3);
+      for (final component in components) {
+        writer.float32(component, endian);
+      }
+      return;
     }
 
     writer.uint8(colorSpaceCode | _kEncodingFloat64 << 3);

@@ -27,8 +27,9 @@ const _kSpecVersionMask = 0x3F;
 ///
 /// By default the mesh is encoded with [OMeshBinaryFormatCodec.v2], which is
 /// lossless. Pass [codec] to choose another format:
-/// * [OMeshBinaryFormatCodec.v2Rounded] for shorter hashes of meshes with
-///   very precise coordinates, at the cost of rounding them.
+/// * [OMeshBinaryFormatCodec.v2Compact] for shorter hashes of meshes with
+///   high-precision coordinates, quantizing coordinates to steps of `1 / 10000`
+///   (or float32 outside `[-3.2768, 3.2767]`).
 /// * [OMeshBinaryFormatCodec.v1] for hashes that can be read by versions of
 ///   this package prior to the introduction of
 ///   [OMeshBinaryFormatCodec.v2].
@@ -38,8 +39,6 @@ const _kSpecVersionMask = 0x3F;
 /// Throws an [ArgumentError] when:
 /// * [codec] is [OMeshBinaryFormatCodec.v1] and [mesh] has more than 15
 ///   vertices in a dimension.
-/// * [codec] is an [OMeshBinaryFormatCodec.v2Rounded] with decimal places
-///   outside 0 to 9.
 /// * [codec] writes the v2 format and [mesh] has a width or height outside
 ///   2 to 255, or fewer vertices or colors than its width times its height.
 ///

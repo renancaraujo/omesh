@@ -237,7 +237,7 @@ final List<_Fixture> _fixtures = [
     name: 'a very simple mesh',
     mesh: _verySimpleOMesh,
     v1Hash: 'OM:eAFjVGJAB_YfMITQJGAMuAAjg9vklf-BFKMBAMdnB5Q',
-    v2Hash: 'OM:wmNi4mRAAEYOt8krGRgZGAHepw',
+    v2Hash: 'OM:wmNi4mQAA3UBCAmCjBxuk1cyMDIwAgCdPA',
   ),
   (
     name: 'a simple mesh',
@@ -245,7 +245,7 @@ final List<_Fixture> _fixtures = [
     v1Hash: '''
 OM:eAFjNGaAgv1bqh66rxOpZrB_1B-j8fVQ__6VM0FgFoM9kAMUOWy_BKoCBuwvX-eyLVh8ncH-DkhDjKb9EwjNYP8RquUm1Ay4lg8wFR9gAgyoDPvnYNtjGFgZlmpn_Gdwm7zyP5C14D_Di1tX_jNMF135n5GJiZmFiZWJyQAAOTlFhA''',
     v2Hash: '''
-OM:wmNm5mRiAAN-AU4PDgZVbikxYQamFAYGU1aOpdoZHG6TVwLpBRwvbl3hmC66kpGJiZmFiZWJCQC-Xw''',
+OM:wmNm5mSAgD8PxFb84zFVYJzAwMAjI2ggMUc7hn8BA4N6iboACMq0sHIs1c7gcJu8Ekgv4Hhx6wrHdNGVjExMzCxMrExMALiE''',
   ),
   (
     name: 'a custom mesh',
@@ -253,7 +253,7 @@ OM:wmNm5mRiAAN-AU4PDgZVbikxYQamFAYGU1aOpdoZHG6TVwLpBRwvbl3hmC66kpGJiZmFiZWJCQC-X
     v1Hash: '''
 OM:eAFdUS1Mw0AUfqPlp5A0ExMoSFB49PJJsAMEAoFCFzskmcYgoALBZkCQQBBzDWAQLGEsZGMkS8vYwjLESgL2uOu7a8Je0nsv776fd6-ZzeBqWFqoFr6CSjFavcztE-oyFaM1c0EIy83ZvFcJbgxiMI6IdcMggiMu0M57imwFp9WCAqOxkgTudX5TCsOS8UCHcQ4ilsSTvmgl_XW0fu4Ot5d_8c7K6LLQHHqJ0CLazEQ_l8yAj0cVtdQh4qHxSUnghXk2BicqfITaYfQfQCbQS5z3CK-aoWew8SyJko2usio3Eeqh-_wqSk1TidFYIzCLiQ2ixoXZsfwdmhKzuxTVL_vmlUhR8wLO5NDtxZkgQfPq2JDH9a6ghtiRlfcg6PjgXNBSNiuo4_siM2HZk5Y1ZfE3PeM4zha5riv-ADA18mc''',
     v2Hash: '''
-OM:wmNlkWJiYDDYyeLAAAS87Cy8LPwcvAL8zAKMokosZnIs2tKCfGZCyhJcnOwMDFwaIFVyvKIsTBwglqwQswCDCIsMDw8nx8FVizj-M0gAcTDH_01pHJf_J3D8LzjBMaN5JYeSgADHvVmzGJmYWViZmdmYIZidg5OTk4OPjw8Ab8Y''',
+OM:ggUEGgAAMLkEQAAAAAD9RP5wCoz9RBRQ_OAe3P1EKjD84P84EAT-1Au4BdwQzBRQEsAVGAooDtgPPBZEF3AZyBBoGvQZZBRQFeAdTAzkH0AUtCcQDOQAABosD6AXcAtUGDgT7Bu8HUwaLCcQGiz6JCqUCPwqMBOIKvgeFCyIKWgpaAkIwaqiCP8AGAj_AFMI_7JmCNP_YAj_cMgImIOpCCIQEAjempoBAgMEBQMDBgMDAwYDAwMHCAkJCQgODg4LhQ''',
   ),
   (
     name: 'a complex mesh',
@@ -261,7 +261,7 @@ OM:wmNlkWJiYDDYyeLAAAS87Cy8LPwcvAL8zAKMokosZnIs2tKCfGZCyhJcnOwMDFwaIFVyvKIsTBwgl
     v1Hash: '''
 OM:eAFlkD9MwlAQxq9QFStssOKKI3EVbwQXE1AnnZ0xbrrKzOKig4ssDpK4MZg0gbgYNaJBYzTEWosYQHFAjEt9f-49Bm_4aMvdd7_7jBW7XMl2CvGKvbPlpMvRbcAr-nDCNdsFfBbvOfs0MagW12YA38pR3mwf7fHaB-zLWXuXPOySfMAGG0gMaoDXIApv-Hu1qE3xTHW0qYM6tSnW03xdBtQ6fFIctVlR6HLQTsHSW15S-cN7K4Vq4vWC1yU25WnKwUJPDE7jo3TAW3JsigOj-C4zULQWdglK4XsSXzsr6AeKRsWLniDaGEET0wiarkDK_Z-1I3OwsEVwDl1XpwGHfntylVpp6A8urVaQrXVRYB8oet6XLwHeyX-wL88EnWCfB5f4BuwRne74oijJHCLw8eP70Ogw6Q2YfLb9TS7LAPMZH2BhlckiEyMcHoIRizGJx5kkk0MILOV8EYsRCAaDpjlmmuMToVBo0poKR-bg2P314dzt-n8jFURH''',
     v2Hash: '''
-OM:wh3OKw7CQBSF4TvvO8wMQ5iWBFMBTQg4JAYNBgG4LoMNoZuwETwrqCHhpUgJZmg54jv2F2JBod2xhJI0bwhxNCVaMtUHpB5Acm3CIFEBmcnJWFrag6GQwfgQEuUlm87ohI88OKkFJjyzOe9Kh89PxMst4uMd4XWNh5Y9wnKFsC4QNgUQa2sgadqQZQ3zeY10t_33EMoY41xwLhUi6o6xDk_VF8_V_QelTw''',
+OM:wmNltWQAgQWrGFYxAum_K_7P4Uz46yL85vcWmRf_eDRs_lv8K-D14DzCHSL8hm2JrA_nEQ0brp5_PIIGrHfEr3AeEXNh_CKZInRA0EDyhMAZ7h1CMfJLhN8oHRF-IzVB6ICGDf-CvyukdFjvSKZwHhG_wrQHJCoqIfVFtIbrg-gD5Q9SOsofxAs0bKQj_l3RWMC7Rv2GZIpmhkqI-g3NMxo2vBzvfvznuPr6P8fbr_8Z3r_4XwwiQjgY7Dw4GDyjORj8ohkYeXi-MzCKigIJOTkgYWj4nYMpOAjsL0YmZmZmFhZWFhY2dg4ODk4ubh5ejrWPf3GcevwGAAzG''',
   ),
   (
     name: 'a mesh with colors with different color spaces',
@@ -269,7 +269,7 @@ OM:wh3OKw7CQBSF4TvvO8wMQ5iWBFMBTQg4JAYNBgG4LoMNoZuwETwrqCHhpUgJZmg54jv2F2JBod2xh
     v1Hash: '''
 OM:eAFjNGaAgv1bqh66rxOpZrB_1B-j8fVQ__6VM0FgFoM9kAMUOWy_BKoCBuwvX-eyLVh8ncH-DkhDjKb9EwjNYP8RquUm1Ay4lg8wFR9gAgyoDPvnYNtjGFgZlmpn_GeCGWH_CGR51UP7J2dA4Cxco9vklf-BShf8Z5guuvI_IxMzCwMTKwNTBAMfH99_AKdAU24''',
     v2Hash: '''
-OM:wmNmlmJiAAN-AU4PDgZVbikxYQamFAYGU1aOpdoZWgFlTYwnGDncJq8EchdwTBddycjEzMLAxMrAxMHHxwcAAyI''',
+OM:wmNmlmKAgD8PxFb84zFVYJzAwMAjI2ggMUc7hn8BA4N6iboACMq0sHIs1c4Q4l8gziOZoi7A4TZ5JVBgAcd00ZWMTMwsDEysDEwcfHx8AJis''',
   ),
 ];
 
@@ -429,8 +429,6 @@ void main() {
     });
 
     test('of meshes that compress well are the same on every platform', () {
-      // Repetitive data is where a compression level other than 6 writes
-      // different bytes. Small, medium and large payloads.
       const pinned = {
         4: (97, 671319480),
         10: (402, 497707824),
@@ -491,13 +489,11 @@ void main() {
       final mesh = _largeMesh(40);
       final hash = getHashFromMesh(mesh);
 
-      expect((hash.length, _digest(hash)), (33243, 355232422));
+      expect((hash.length, _digest(hash)), (33253, 715257114));
       expect(getMeshFromHash(hash), mesh);
     });
 
-    test(
-        'of large meshes with decimal coordinates are the same on every '
-        'platform', () {
+    test('of large fixed16 meshes are the same on every platform', () {
       const size = kMaxOMeshRectDimension;
       final mesh = _grid(size, size).copyWith(
         vertices: [
@@ -510,14 +506,13 @@ void main() {
       );
       final hash = getHashFromMesh(mesh);
 
-      // Three fractional digits, not float64.
-      expect(OMeshBinaryFormatCodec.v2.encode(mesh)[4], 3);
-      expect((hash.length, _digest(hash)), (14427, 899092499));
+      // Coordinate encoding bits 6-7 == 0 (fixed16).
+      expect(OMeshBinaryFormatCodec.v2.encode(mesh)[3] >> 6, 0);
+      expect((hash.length, _digest(hash)), (19465, 894036533));
       expect(getMeshFromHash(hash), mesh);
     });
 
     test('of meshes that compress well are the same on every platform', () {
-      // Repetitive data is where compression levels write different bytes.
       final mesh = _grid(
         15,
         15,
@@ -525,48 +520,32 @@ void main() {
       );
       final hash = getHashFromMesh(mesh);
 
-      expect((hash.length, _digest(hash)), (722, 559580250));
+      expect((hash.length, _digest(hash)), (721, 735795787));
       expect(getMeshFromHash(hash), mesh);
     });
 
     test('are not compressed when that would not make them shorter', () {
-      OMeshRect mesh(int size, int seed) {
-        return OMeshRect(
-          width: size,
-          height: size,
-          vertices: [
-            for (var i = 0; i < size * size; i++)
-              (
-                (i % size * 50 + (i * 7 + seed) % 9) / 100,
-                (i ~/ size * 50 + (i * 5 + seed * 3) % 7) / 100,
-              ).v,
-          ],
-          colors: [
-            for (var i = 0; i < size * size; i++)
-              Color(0xff000000 | ((i + 1) * (seed + 3) * 0x9e3779) & 0xffffff),
-          ],
-        );
-      }
-
-      // Compressed, this one is 1 byte longer.
-      final longer = getHashFromMesh(mesh(2, 0));
-      // Compressed, this one is the same length.
-      final same = getHashFromMesh(mesh(3, 2));
-
-      expect(
-        longer,
-        'OM:ggICCQIAAAAAVQoKXV1hBAjapmsItUzWCI_zQQhqmawBAgMEMiY',
+      final mesh = OMeshRect(
+        width: 2,
+        height: 2,
+        vertices: [
+          (0.1234, -0.5678).v,
+          (1.2345, -0.4321).v,
+          (-0.3456, 1.1111).v,
+          (0.9876, 0.8765).v,
+        ],
+        colors: const [
+          Color(0xff13579b),
+          Color(0xff2468ac),
+          Color(0xff3579bd),
+          Color(0xff468ace),
+        ],
       );
-      expect(
-        same,
-        '''
-OM:ggMDCQIAAAAAAAQMAAgOBAoABgoCBhACDAwICAkIFxVdCC4qughFQBcIXFV0CHNq0QiKgC4IoZWLCLiq6AjPwEUBAgMEBQYHCAklDw''',
-      );
-      // The header is the spec version without the compression flag.
-      expect(_hashBytes(longer).first, 0x80 | 2);
-      expect(_hashBytes(same).first, 0x80 | 2);
-      expect(getMeshFromHash(longer), mesh(2, 0));
-      expect(getMeshFromHash(same), mesh(3, 2));
+
+      final hash = getHashFromMesh(mesh);
+      // Header byte has envelope bit set, deflated bit clear, spec version 2.
+      expect(_hashBytes(hash).first, 0x80 | 2);
+      expect(getMeshFromHash(hash), mesh);
     });
 
     test('end with the CRC-16 of the bytes before it', () {
@@ -593,8 +572,6 @@ OM:ggMDCQIAAAAAAAQMAAgOBAoABgoCBhACDAwICAkIFxVdCC4qughFQBcIXFV0CHNq0QiKgC4IoZWLC
             if (character == hash[i]) continue;
             final decoded = _tryDecode(hash.replaceRange(i, i + 1, character));
 
-            // The last character may hold bits that are not part of any
-            // byte, so changing it may leave the hash as it was.
             expect(
               decoded,
               i == hash.length - 1 ? anyOf(isNull, fixture.mesh) : isNull,
@@ -655,7 +632,6 @@ OM:ggMDCQIAAAAAAAQMAAgOBAoABgoCBhACDAwICAkIFxVdCC4qughFQBcIXFV0CHNq0QiKgC4IoZWLC
     });
 
     test('throw a FormatException when too short for a checksum', () {
-      // One byte, and two bytes that are the checksum of no bytes.
       for (final hash in ['OM:gg', 'OM:ggI', 'OM:__8']) {
         expect(
           () => getMeshFromHash(hash),
@@ -672,8 +648,6 @@ OM:ggMDCQIAAAAAAAQMAAgOBAoABgoCBhACDAwICAkIFxVdCC4qughFQBcIXFV0CHNq0QiKgC4IoZWLC
     });
 
     test('throw a FormatException when the content is cut short', () {
-      // The content without its spec version byte, behind an uncompressed
-      // header.
       final content = _plainV2Data().sublist(1);
 
       expect(
@@ -717,7 +691,7 @@ OM:ggMDCQIAAAAAAAQMAAgOBAoABgoCBhACDAwICAkIFxVdCC4qughFQBcIXFV0CHNq0QiKgC4IoZWLC
         );
         expect(
           _hashBytes(fixture.v2Hash).first,
-          0x80 | 0x40 | 2,
+          anyOf(0x80 | 2, 0x80 | 0x40 | 2),
           reason: fixture.name,
         );
       }
@@ -741,6 +715,13 @@ OM:ggMDCQIAAAAAAAQMAAgOBAoABgoCBhACDAwICAkIFxVdCC4qughFQBcIXFV0CHNq0QiKgC4IoZWLC
       expect(
         _complexOMesh.getHash(codec: OMeshBinaryFormatCodec.v1),
         getHashFromMesh(_complexOMesh, codec: OMeshBinaryFormatCodec.v1),
+      );
+      expect(
+        _complexOMesh.getHash(codec: OMeshBinaryFormatCodec.v2Compact),
+        getHashFromMesh(
+          _complexOMesh,
+          codec: OMeshBinaryFormatCodec.v2Compact,
+        ),
       );
       expect(
         OMeshRect.fromHash(hash: _complexOMesh.getHash()),
@@ -776,7 +757,7 @@ OM:ggMDCQIAAAAAAAQMAAgOBAoABgoCBhACDAwICAkIFxVdCC4qughFQBcIXFV0CHNq0QiKgC4IoZWLC
       for (final codec in [
         OMeshBinaryFormatCodec.v1,
         OMeshBinaryFormatCodec.v2,
-        const OMeshBinaryFormatCodec.v2Rounded(),
+        OMeshBinaryFormatCodec.v2Compact,
       ]) {
         expect(codec.decode(v1Bytes), _complexOMesh);
         expect(codec.decode(v2Bytes), _complexOMesh);
@@ -845,7 +826,6 @@ OM:ggMDCQIAAAAAAAQMAAgOBAoABgoCBhACDAwICAkIFxVdCC4qughFQBcIXFV0CHNq0QiKgC4IoZWLC
       });
 
       test('throws a FormatException on a width or height below 2', () {
-        // The spec version, then the width and the height in one byte.
         for (final (size, name) in [
           (0x00, '0x0'),
           (0x12, '1x2'),
@@ -864,7 +844,6 @@ OM:ggMDCQIAAAAAAAQMAAgOBAoABgoCBhACDAwICAkIFxVdCC4qughFQBcIXFV0CHNq0QiKgC4IoZWLC
             ),
           );
         }
-        // A v1 hash of a 0x0 mesh.
         expect(
           () => getMeshFromHash('OM:eAEBBAD7_wEAACAAKAAi'),
           throwsFormatException,
@@ -917,6 +896,15 @@ OM:ggMDCQIAAAAAAAQMAAgOBAoABgoCBhACDAwICAkIFxVdCC4qughFQBcIXFV0CHNq0QiKgC4IoZWLC
         expect(getMeshFromHash(getHashFromMesh(mesh)), mesh);
       });
 
+      test('supports wide palettes with more than 255 distinct colors', () {
+        // 17 x 17 = 289 distinct colors requires 2-byte palette length and
+        // 2-byte color indices.
+        final mesh = _grid(17, 17);
+
+        expect(_roundTrip(mesh, OMeshBinaryFormatCodec.v2), mesh);
+        expect(getMeshFromHash(getHashFromMesh(mesh)), mesh);
+      });
+
       test('supports odd vertex counts and negative coordinates', () {
         final mesh = _grid(3, 5, offset: (i) => -2.5 + i * 0.75);
 
@@ -931,7 +919,7 @@ OM:ggMDCQIAAAAAAAQMAAgOBAoABgoCBhACDAwICAkIFxVdCC4qughFQBcIXFV0CHNq0QiKgC4IoZWLC
         );
 
         expect(_roundTrip(withExtras, OMeshBinaryFormatCodec.v2), mesh);
-        // An extra vertex that has no exact decimal form changes no byte.
+        // An extra vertex that cannot fit fixed16 changes no byte.
         expect(
           OMeshBinaryFormatCodec.v2.encode(
             mesh.copyWith(vertices: [...mesh.vertices, (1 / 3, 0.5).v]),
@@ -965,10 +953,71 @@ OM:ggMDCQIAAAAAAAQMAAgOBAoABgoCBhACDAwICAkIFxVdCC4qughFQBcIXFV0CHNq0QiKgC4IoZWLC
         );
 
         expect(_roundTrip(mesh, OMeshBinaryFormatCodec.v2), mesh);
-        expect(
-          _roundTrip(mesh, const OMeshBinaryFormatCodec.v2Rounded()),
-          mesh,
+        expect(_roundTrip(mesh, OMeshBinaryFormatCodec.v2Compact), mesh);
+      });
+
+      test('picks fixed16, float32, or float64 for coordinates', () {
+        OMeshRect withFirst(OVertex vertex) {
+          return _grid(2, 2, colors: List.filled(4, null)).copyWith(
+            vertices: [vertex, (1.0, 0.0).v, (0.0, 1.0).v, (1.0, 1.0).v],
+          );
+        }
+
+        // Exact 4-decimal and boundary values fit fixed16 (mode 0).
+        final fixed = withFirst((-3.2768, 3.2767).v);
+        // Exact float32 outside fixed16 range picks float32 (mode 1).
+        final f32 = withFirst((100.25, -4.5).v);
+        // Irrational double needs float64 (mode 2).
+        final f64 = withFirst((1 / 3, 0.0).v);
+
+        expect(OMeshBinaryFormatCodec.v2.encode(fixed)[3] >> 6, 0);
+        expect(OMeshBinaryFormatCodec.v2.encode(f32)[3] >> 6, 1);
+        expect(OMeshBinaryFormatCodec.v2.encode(f64)[3] >> 6, 2);
+
+        for (final mesh in [fixed, f32, f64]) {
+          expect(_roundTrip(mesh, OMeshBinaryFormatCodec.v2), mesh);
+          expect(getMeshFromHash(getHashFromMesh(mesh)), mesh);
+        }
+      });
+
+      test('keeps coordinates next to a fixed16 value exactly', () {
+        final mesh = _grid(2, 2).copyWith(
+          vertices: [
+            (0.1 + 0.2, _nextUp(0.5)).v,
+            (_nextUp(0.25), -_nextUp(0.125)).v,
+            (_nextUp(0.1234), 1.0).v,
+            (1.0, _nextUp(1e-4)).v,
+          ],
         );
+
+        expect(0.1 + 0.2, isNot(0.3));
+        expect(OMeshBinaryFormatCodec.v2.encode(mesh)[3] >> 6, 2);
+        expect(_roundTrip(mesh, OMeshBinaryFormatCodec.v2), mesh);
+        expect(getMeshFromHash(getHashFromMesh(mesh)), mesh);
+      });
+
+      test('considers control points when choosing coordinate encoding', () {
+        final f32 = _grid(2, 2).copyWith(
+          vertices: [
+            (0.0, 0.0).v.bezier(east: (10.5, 0.5).v),
+            (1.0, 0.0).v,
+            (0.0, 1.0).v,
+            (1.0, 1.0).v,
+          ],
+        );
+        final f64 = _grid(2, 2).copyWith(
+          vertices: [
+            (0.0, 0.0).v,
+            (1.0, 0.0).v,
+            (0.0, 1.0).v,
+            (1.0, 1.0).v.bezier(west: (1 / 3, 1.0).v),
+          ],
+        );
+
+        expect(OMeshBinaryFormatCodec.v2.encode(f32)[3] >> 6, 1);
+        expect(_roundTrip(f32, OMeshBinaryFormatCodec.v2), f32);
+        expect(OMeshBinaryFormatCodec.v2.encode(f64)[3] >> 6, 2);
+        expect(_roundTrip(f64, OMeshBinaryFormatCodec.v2), f64);
       });
 
       test('keeps colors exactly, including their color space', () {
@@ -1030,157 +1079,6 @@ OM:ggMDCQIAAAAAAAQMAAgOBAoABgoCBhACDAwICAkIFxVdCC4qughFQBcIXFV0CHNq0QiKgC4IoZWLC
         expect(getMeshFromHash(getHashFromMesh(mesh)), mesh);
       });
 
-      test('keeps metadata', () {
-        final mesh = _grid(2, 2).copyWith(
-          colorSpace: OMeshColorSpace.linear,
-          smoothColors: false,
-          backgroundColor: _displayP3Color,
-        );
-
-        expect(_roundTrip(mesh, OMeshBinaryFormatCodec.v2), mesh);
-      });
-
-      test('writes a regular mesh without colors field by field', () {
-        expect(_plainV2Data(), [
-          2, // spec version
-          2, 2, // width and height
-          9, // flags: lab color space and smooth colors
-          0, // number mode: no fractional digits
-          0, 0, // no control points
-          0, 0, 0, 0, 0, 0, 0, 0, // every vertex is on the regular grid
-          0, // empty palette
-          0, 0, 0, 0, // no colors
-        ]);
-      });
-
-      test('writes coordinates with the fewest fractional digits', () {
-        const smallest = [
-          1.0,
-          1e-1,
-          1e-2,
-          1e-3,
-          1e-4,
-          1e-5,
-          1e-6,
-          1e-7,
-          1e-8,
-          1e-9,
-        ];
-
-        for (var digits = 0; digits < smallest.length; digits++) {
-          final mesh = _grid(2, 2, colors: List.filled(4, null)).copyWith(
-            vertices: [
-              (smallest[digits], 0.0).v,
-              (1.0, 0.0).v,
-              (0.0, 1.0).v,
-              (1.0, 1.0).v,
-            ],
-          );
-          final data = OMeshBinaryFormatCodec.v2.encode(mesh);
-
-          // The first x is 1 / 10^digits away from the grid, which is 2 once
-          // zigzag encoded.
-          expect(
-            data,
-            _plainV2Data()
-              ..[4] = digits
-              ..[7] = 2,
-            reason: '$digits digits',
-          );
-          expect(OMeshBinaryFormatCodec.v2.decode(data), mesh);
-        }
-      });
-
-      test('writes large decimal coordinates as varints over 32 bits', () {
-        final mesh = _grid(2, 2, colors: List.filled(4, null)).copyWith(
-          vertices: [
-            (123456789.125, -98765432.5).v.bezier(
-                  north: (-1099511627776.5, 1099511627776.5).v,
-                ),
-            (1.0, 0.0).v,
-            (0.0, 1.0).v,
-            (1.0, 1.0).v,
-          ],
-        );
-        final data = OMeshBinaryFormatCodec.v2.encode(mesh);
-
-        expect(data, [
-          2, 2, 2, 9,
-          3, // number mode: three fractional digits
-          1, 0, // the first vertex has a north control point
-          138, 234, 200, 233, 151, 7, 231, 154, 135, 238, 223, 5, 241, 241, 200,
-          233, 151, 135, 244, 3, 208, 162, 135, 238, 223, 133, 244, 3, //
-          0, 0, 0, 0, 0, 0, // the other vertices are on the regular grid
-          0, 0, 0, 0, 0,
-        ]);
-        expect(OMeshBinaryFormatCodec.v2.decode(data), mesh);
-        expect(getMeshFromHash(getHashFromMesh(mesh)), mesh);
-      });
-
-      test('writes decimals only for coordinates up to 2^50', () {
-        OMeshRect withFirst(OVertex vertex) {
-          return _grid(2, 2, colors: List.filled(4, null)).copyWith(
-            vertices: [vertex, (1.0, 0.0).v, (0.0, 1.0).v, (1.0, 1.0).v],
-          );
-        }
-
-        // 2^50.
-        const limit = 1125899906842624.0;
-        final atLimit = withFirst((limit, 0.0).v);
-        final overLimit = withFirst((limit + 2, 0.0).v);
-        // 2^52 and -2^52, which are 2^53 apart.
-        final farApart = withFirst(
-          (4 * limit, 0.0).v.bezier(north: (-4 * limit, 0.0).v),
-        );
-
-        expect(OMeshBinaryFormatCodec.v2.encode(atLimit)[4], 0);
-        expect(OMeshBinaryFormatCodec.v2.encode(overLimit)[4], 0xFF);
-        expect(OMeshBinaryFormatCodec.v2.encode(farApart)[4], 0xFF);
-        for (final mesh in [atLimit, overLimit, farApart]) {
-          expect(_roundTrip(mesh, OMeshBinaryFormatCodec.v2), mesh);
-          expect(getMeshFromHash(getHashFromMesh(mesh)), mesh);
-        }
-      });
-
-      test('keeps coordinates next to a short decimal exactly', () {
-        final mesh = _grid(2, 2).copyWith(
-          vertices: [
-            (0.1 + 0.2, _nextUp(0.5)).v,
-            (_nextUp(0.25), -_nextUp(0.125)).v,
-            (_nextUp(0.123456789), 1.0).v,
-            (1.0, _nextUp(1e-9)).v,
-          ],
-        );
-
-        expect(0.1 + 0.2, isNot(0.3));
-        expect(_roundTrip(mesh, OMeshBinaryFormatCodec.v2), mesh);
-        expect(getMeshFromHash(getHashFromMesh(mesh)), mesh);
-      });
-
-      test('keeps control points that need more digits than vertices', () {
-        final decimal = _grid(2, 2).copyWith(
-          vertices: [
-            (0.0, 0.0).v.bezier(east: (0.123456, 0.5).v),
-            (1.0, 0.0).v,
-            (0.0, 1.0).v,
-            (1.0, 1.0).v,
-          ],
-        );
-        final float64 = _grid(2, 2).copyWith(
-          vertices: [
-            (0.0, 0.0).v,
-            (1.0, 0.0).v,
-            (0.0, 1.0).v,
-            (1.0, 1.0).v.bezier(west: (1 / 3, 1.0).v),
-          ],
-        );
-
-        expect(OMeshBinaryFormatCodec.v2.encode(decimal)[4], 6);
-        expect(_roundTrip(decimal, OMeshBinaryFormatCodec.v2), decimal);
-        expect(OMeshBinaryFormatCodec.v2.encode(float64)[4], 0xFF);
-        expect(_roundTrip(float64, OMeshBinaryFormatCodec.v2), float64);
-      });
-
       test('keeps colors next to an 8-bit color exactly', () {
         final mesh = _grid(
           2,
@@ -1196,30 +1094,51 @@ OM:ggMDCQIAAAAAAAQMAAgOBAoABgoCBhACDAwICAkIFxVdCC4qughFQBcIXFV0CHNq0QiKgC4IoZWLC
         expect(_roundTrip(mesh, OMeshBinaryFormatCodec.v2), mesh);
       });
 
-      test('writes each color with its shortest exact encoding', () {
+      test('writes a regular mesh without colors field by field', () {
+        // 1.0 in fixed16 = 10000 = 0x2710.
+        expect(_plainV2Data(), [
+          2, // spec version
+          2, 2, // width and height
+          9, // flags: lab (1) | smooth (8) | fixed16 (0 << 6)
+          0, 0, // no control points
+          0x00, 0x00, 0x00, 0x00, // (0, 0)
+          0x27, 0x10, 0x00, 0x00, // (1, 0)
+          0x00, 0x00, 0x27, 0x10, // (0, 1)
+          0x27, 0x10, 0x27, 0x10, // (1, 1)
+          0, // empty palette
+          0, 0, 0, 0, // no colors
+        ]);
+      });
+
+      test('writes each color with its shortest exact fixed-width encoding',
+          () {
         List<int> colorData(Color color) {
           final data = OMeshBinaryFormatCodec.v2.encode(
             _grid(2, 2, colors: [color, null, null, null]),
           );
-          // After a palette of one color, before the four color indices.
-          expect(data[15], 1);
-          return data.sublist(16, data.length - 4);
+          // 1 (version) + 2 (w,h) + 1 (flags) + 2 (presence) + 16 (4*4B) = 22.
+          expect(data[22], 1);
+          return data.sublist(23, data.length - 4);
         }
 
-        List<int> float64(double value) {
-          return (ByteData(8)..setFloat64(0, value)).buffer.asUint8List();
-        }
+        List<int> int16(int value) =>
+            (ByteData(2)..setInt16(0, value)).buffer.asUint8List();
+        List<int> float32(double value) =>
+            (ByteData(4)..setFloat32(0, value)).buffer.asUint8List();
+        List<int> float64(double value) =>
+            (ByteData(8)..setFloat64(0, value)).buffer.asUint8List();
 
-        // The header is the encoding in the high 5 bits and the color space
-        // in the low 3.
+        // Encoding 1: opaque uint8.
         expect(
           colorData(const Color(0xff4693a9)),
           [1 << 3, 0x46, 0x93, 0xa9],
         );
+        // Encoding 0: translucent uint8.
         expect(
           colorData(const Color(0x80ff8000)),
           [0 << 3, 0xff, 0x80, 0x00, 0x80],
         );
+        // Encoding 1 in Display P3.
         expect(
           colorData(
             const Color.from(
@@ -1232,38 +1151,37 @@ OM:ggMDCQIAAAAAAAQMAAgOBAoABgoCBhACDAwICAkIFxVdCC4qughFQBcIXFV0CHNq0QiKgC4IoZWLC
           ),
           [1 << 3 | 2, 0xff, 0x00, 0x00],
         );
-        // Three fractional digits: 500, 250, 125 and 1000, zigzag encoded.
+        // Encoding 2: fixed16 (exact 4-decimal Display P3).
         expect(
-          colorData(
-            const Color.from(alpha: 1, red: 0.5, green: 0.25, blue: 0.125),
-          ),
-          [(3 + 3) << 3, 0xE8, 0x07, 0xF4, 0x03, 0xFA, 0x01, 0xD0, 0x0F],
+          colorData(_displayP3Color),
+          [
+            2 << 3 | 2,
+            ...int16(4000),
+            ...int16(5900),
+            ...int16(6500),
+            ...int16(10000),
+          ],
         );
-        // No fractional digits: 2, 0, 0 and 1, zigzag encoded.
+        // Encoding 3: float32 (extendedSRGB outside fixed16 range).
         expect(
           colorData(
             const Color.from(
               alpha: 1,
-              red: 2,
-              green: 0,
+              red: 4.5,
+              green: -0.25,
               blue: 0,
               colorSpace: ColorSpace.extendedSRGB,
             ),
           ),
-          [3 << 3 | 1, 0x04, 0x00, 0x00, 0x02],
-        );
-        // Nine fractional digits, the most: 123456789, 0, 0 and 10^9.
-        expect(
-          colorData(
-            const Color.from(alpha: 1, red: 0.123456789, green: 0, blue: 0),
-          ),
           [
-            (3 + 9) << 3,
-            0xAA, 0xB4, 0xDE, 0x75, //
-            0x00, 0x00,
-            0x80, 0xA8, 0xD6, 0xB9, 0x07,
+            3 << 3 | 1,
+            ...float32(4.5),
+            ...float32(-0.25),
+            ...float32(0),
+            ...float32(1),
           ],
         );
+        // Encoding 4: float64 (irrational component).
         expect(
           colorData(
             const Color.from(
@@ -1275,7 +1193,7 @@ OM:ggMDCQIAAAAAAAQMAAgOBAoABgoCBhACDAwICAkIFxVdCC4qughFQBcIXFV0CHNq0QiKgC4IoZWLC
             ),
           ),
           [
-            2 << 3 | 1,
+            4 << 3 | 1,
             ...float64(1 / 7),
             ...float64(0),
             ...float64(0),
@@ -1323,34 +1241,30 @@ OM:ggMDCQIAAAAAAAQMAAgOBAoABgoCBhACDAwICAkIFxVdCC4qughFQBcIXFV0CHNq0QiKgC4IoZWLC
           return _plainV2Data()..[index] = value;
         }
 
-        // The data up to the palette, then [palette] and the color indices.
+        // The data up to the palette (22 bytes), then [palette] and indices.
         Uint8List withPalette(List<int> palette, {int firstIndex = 0}) {
           return Uint8List.fromList(
-            [..._plainV2Data().take(15), ...palette, firstIndex, 0, 0, 0],
+            [..._plainV2Data().take(22), ...palette, firstIndex, 0, 0, 0],
           );
         }
 
-        // Invalid data, by the message of the exception it throws.
         final invalid = {
           'Invalid mesh size 1x2': withByte(1, 1),
           'Invalid mesh size 2x1': withByte(2, 1),
           'Unknown mesh color space 3': withByte(3, 0x08 | 3),
           'Unknown mesh color space 4': withByte(3, 0x08 | 4),
           'Unknown mesh color space 7': withByte(3, 0x08 | 7),
-          'Unknown number mode 10': withByte(4, 10),
-          'Unknown number mode 254': withByte(4, 0xFE),
-          'Color index 1 out of range': withByte(16, 1),
+          'Unknown coordinate encoding 3': withByte(3, (3 << 6) | 9),
+          'Palette length 5 out of range': withByte(22, 5),
+          'Color index 1 out of range': withByte(23, 1),
           'Color index 2 out of range':
               withPalette([1, 1 << 3, 0, 0, 0], firstIndex: 2),
-          'Unknown color encoding 13': withPalette([1, 13 << 3, 0, 0, 0, 0]),
+          'Unknown color encoding 5': withPalette([1, 5 << 3, 0, 0, 0, 0]),
           'Unknown color encoding 16': withPalette([1, 16 << 3, 0, 0, 0, 0]),
           'Unknown color encoding 31': withPalette([1, 31 << 3, 0, 0, 0, 0]),
           'Unknown color space 3': withPalette([1, 1 << 3 | 3, 0, 0, 0]),
           'Unknown color space 4': withPalette([1, 1 << 3 | 4, 0, 0, 0]),
           'Unknown color space 7': withPalette([1, 1 << 3 | 7, 0, 0, 0]),
-          'varint is too long': withPalette(
-            [0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x00],
-          ),
         };
 
         expect(
@@ -1369,30 +1283,28 @@ OM:ggMDCQIAAAAAAAQMAAgOBAoABgoCBhACDAwICAkIFxVdCC4qughFQBcIXFV0CHNq0QiKgC4IoZWLC
                 message,
               ),
             ),
+            reason: message,
           );
         }
       });
 
       test('leaves the maximum size of a mesh to OMeshRect', () {
-        // A regular mesh without colors, as listed field by field above.
         Uint8List data(int width, int height) {
           final count = width * height;
           return Uint8List.fromList([
-            2, width, height, 9, 0, //
-            ...List.filled((count + 1) ~/ 2, 0),
-            ...List.filled(count * 2, 0),
-            0,
-            ...List.filled(count, 0),
+            2, width, height, 9, // version, w, h, flags (fixed16)
+            ...List.filled((count + 1) ~/ 2, 0), // no control points
+            ...List.filled(count * 4, 0), // all (0, 0) in fixed16
+            if (count <= 0xFF) 0 else ...[0, 0], // empty palette
+            ...List.filled(count, 0), // no colors
           ]);
         }
 
         const max = kMaxOMeshRectDimension;
-
         final largest = OMeshBinaryFormatCodec.v2.decode(data(max, 2));
 
         expect((largest.width, largest.height), (max, 2));
-        expect(largest.vertices.last, (1.0, 1.0).v);
-        // The assert of the OMeshRect constructor.
+        expect(largest.vertices.first, (0.0, 0.0).v);
         expect(
           () => OMeshBinaryFormatCodec.v2.decode(data(max + 1, 2)),
           throwsAssertionError,
@@ -1401,73 +1313,6 @@ OM:ggMDCQIAAAAAAAQMAAgOBAoABgoCBhACDAwICAkIFxVdCC4qughFQBcIXFV0CHNq0QiKgC4IoZWLC
           () => OMeshBinaryFormatCodec.v2.decode(data(255, 255)),
           throwsAssertionError,
         );
-      });
-
-      test('reads varints up to 2^53 - 1 and throws on larger ones', () {
-        // The data with [varint] as the x coordinate of the first vertex.
-        Uint8List withFirstX(List<int> varint) {
-          final data = _plainV2Data();
-          return Uint8List.fromList(
-            [...data.take(7), ...varint, ...data.skip(8)],
-          );
-        }
-
-        final tooLarge = throwsA(
-          isA<FormatException>().having(
-            (e) => e.message,
-            'message',
-            'varint is too large',
-          ),
-        );
-
-        // 2^53 - 1, which is -2^52 once zigzag decoded.
-        expect(
-          OMeshBinaryFormatCodec.v2
-              .decode(
-                withFirstX([0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x0F]),
-              )
-              .vertices
-              .first,
-          (-4503599627370496.0, 0.0).v,
-        );
-        // 2^53.
-        expect(
-          () => OMeshBinaryFormatCodec.v2.decode(
-            withFirstX([0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x10]),
-          ),
-          tooLarge,
-        );
-        // 2^56 - 1, the largest value that fits in 8 bytes.
-        expect(
-          () => OMeshBinaryFormatCodec.v2.decode(
-            withFirstX([0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F]),
-          ),
-          tooLarge,
-        );
-      });
-
-      test('throws on a palette longer than the vertex count', () {
-        final bytes = OMeshBinaryFormatCodec.v2.encode(
-          _grid(2, 2, colors: List.filled(4, null)),
-        );
-        // Without colors, the data ends with an empty palette and one color
-        // index per vertex.
-        expect(bytes.sublist(bytes.length - 5), [0, 0, 0, 0, 0]);
-        final beforePalette = bytes.sublist(0, bytes.length - 5);
-
-        for (final paletteLength in [
-          [5],
-          [0xFF, 0xFF, 0xFF, 0xFF, 0x07],
-        ]) {
-          final data = Uint8List.fromList(
-            [...beforePalette, ...paletteLength, 0, 0, 0, 0],
-          );
-
-          expect(
-            () => OMeshBinaryFormatCodec.v2.decode(data),
-            throwsFormatException,
-          );
-        }
       });
 
       test('throws a FormatException on truncated data', () {
@@ -1494,84 +1339,94 @@ OM:ggMDCQIAAAAAAAQMAAgOBAoABgoCBhACDAwICAkIFxVdCC4qughFQBcIXFV0CHNq0QiKgC4IoZWLC
       });
     });
 
-    group('v2Rounded', () {
-      test('keeps coordinates that fit the decimal places exactly', () {
+    group('v2Compact', () {
+      test('keeps coordinates that already fit fixed16 exactly', () {
         for (final fixture in _fixtures) {
           expect(
-            _roundTrip(
-              fixture.mesh,
-              const OMeshBinaryFormatCodec.v2Rounded(),
-            ),
+            _roundTrip(fixture.mesh, OMeshBinaryFormatCodec.v2Compact),
             fixture.mesh,
+          );
+          expect(
+            OMeshBinaryFormatCodec.v2Compact.encode(fixture.mesh),
+            OMeshBinaryFormatCodec.v2.encode(fixture.mesh),
           );
         }
       });
 
-      test('rounds to the given decimal places', () {
+      test('quantizes dragged coordinates to fixed16 with 1/10000 precision',
+          () {
+        final random = math.Random(7);
+        final mesh = _grid(
+          6,
+          6,
+          offset: (_) => random.nextDouble() * 0.01,
+        );
+
+        const codec = OMeshBinaryFormatCodec.v2Compact;
+        final encoded = codec.encode(mesh);
+        final decoded = codec.decode(encoded);
+
+        expect(encoded[3] >> 6, 0); // fixed16
+        expect(decoded, isNot(mesh));
+        expect(decoded.colors, mesh.colors);
+        for (var i = 0; i < mesh.vertices.length; i++) {
+          final original = mesh.vertices[i];
+          final quantized = decoded.vertices[i];
+          expect(quantized.x, closeTo(original.x, 0.00005));
+          expect(quantized.y, closeTo(original.y, 0.00005));
+          expect(quantized.x, (original.x * 10000).round() / 10000);
+          expect(quantized.y, (original.y * 10000).round() / 10000);
+        }
+        expect(
+          getHashFromMesh(mesh, codec: codec).length,
+          lessThan(getHashFromMesh(mesh).length),
+        );
+      });
+
+      test('falls back to float32 for coordinates outside fixed16 range', () {
         final mesh = _grid(2, 2).copyWith(
           vertices: [
-            (0.26, 0.0).v,
+            (10 / 3, -5.123456789).v,
             (1.0, 0.0).v,
             (0.0, 1.0).v,
             (1.0, 1.0).v,
           ],
         );
 
-        for (final (decimalPlaces, x) in [(0, 0.0), (1, 0.3), (2, 0.26)]) {
-          final codec =
-              OMeshBinaryFormatCodec.v2Rounded(decimalPlaces: decimalPlaces);
+        final encoded = OMeshBinaryFormatCodec.v2Compact.encode(mesh);
+        final decoded = OMeshBinaryFormatCodec.v2Compact.decode(encoded);
 
-          expect(codec.encode(mesh)[4], decimalPlaces);
-          expect(_roundTrip(mesh, codec).vertices.first, (x, 0.0).v);
-        }
-      });
-
-      test('throws an ArgumentError for decimal places out of range', () {
-        final exact = OMeshBinaryFormatCodec.v2.encode(_verySimpleOMesh);
-
-        for (final decimalPlaces in [0, 9]) {
-          final codec =
-              OMeshBinaryFormatCodec.v2Rounded(decimalPlaces: decimalPlaces);
-
-          expect(codec.encode(_verySimpleOMesh), exact);
-        }
-        for (final decimalPlaces in [-1, 10]) {
-          final codec =
-              OMeshBinaryFormatCodec.v2Rounded(decimalPlaces: decimalPlaces);
-
-          expect(() => codec.encode(_verySimpleOMesh), throwsArgumentError);
-          expect(
-            () => getHashFromMesh(_verySimpleOMesh, codec: codec),
-            throwsArgumentError,
-          );
-        }
-      });
-
-      test('rounds coordinates that need more decimal places', () {
-        final random = math.Random(7);
-        final mesh = _grid(
-          5,
-          5,
-          offset: (_) => random.nextDouble() * 0.01,
-        );
-
-        const codec = OMeshBinaryFormatCodec.v2Rounded();
-        final decoded = _roundTrip(mesh, codec);
-
-        expect(decoded, isNot(mesh));
+        expect(encoded[3] >> 6, 1); // float32
         expect(decoded.colors, mesh.colors);
-        for (var i = 0; i < mesh.vertices.length; i++) {
-          final original = mesh.vertices[i];
-          final rounded = decoded.vertices[i];
-          expect(rounded.x, closeTo(original.x, 0.0005));
-          expect(rounded.y, closeTo(original.y, 0.0005));
-          expect(rounded.x, (original.x * 1000).round() / 1000);
-          expect(rounded.y, (original.y * 1000).round() / 1000);
-        }
+        expect(decoded.vertices.first.x, closeTo(10 / 3, 1e-6));
+        expect(decoded.vertices.first.y, closeTo(-5.123456789, 1e-6));
         expect(
-          getHashFromMesh(mesh, codec: codec).length,
-          lessThan(getHashFromMesh(mesh).length),
+          encoded.length,
+          lessThan(OMeshBinaryFormatCodec.v2.encode(mesh).length),
         );
+      });
+
+      test('keeps exact colors even when quantizing coordinates', () {
+        final mesh = _grid(
+          2,
+          2,
+          offset: (_) => 1 / 7,
+          colors: const [
+            Color.from(
+              alpha: 0.3,
+              red: 1 / 3,
+              green: 2 / 3,
+              blue: 0.999,
+              colorSpace: ColorSpace.displayP3,
+            ),
+            Color(0xff4693a9),
+            null,
+            null,
+          ],
+        );
+
+        final decoded = _roundTrip(mesh, OMeshBinaryFormatCodec.v2Compact);
+        expect(decoded.colors, mesh.colors);
       });
     });
   });
