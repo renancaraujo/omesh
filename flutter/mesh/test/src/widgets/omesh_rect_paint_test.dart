@@ -261,7 +261,8 @@ void main() {
   group('texture grid cache', () {
     const rect = Rect.fromLTWH(0, 0, 64, 64);
 
-    test('is reused while size, rect and tessellation stay the same', () {
+    test('is reused while mesh size, paint size and tessellation stay the same',
+        () {
       final paint = painter(_mesh3x3)..paint(_RecordingCanvas(), rect);
       expect(paint.debugTextureGridBuilds, 1);
 
@@ -271,10 +272,17 @@ void main() {
       expect(paint.debugTextureGridBuilds, 1);
     });
 
-    test('is rebuilt when the rect changes', () {
+    test('is reused when only the rect origin changes', () {
       final paint = painter(_mesh3x3)
         ..paint(_RecordingCanvas(), rect)
-        ..paint(_RecordingCanvas(), rect.shift(const Offset(3, 0)));
+        ..paint(_RecordingCanvas(), rect.shift(const Offset(3, 7)));
+      expect(paint.debugTextureGridBuilds, 1);
+    });
+
+    test('is rebuilt when the paint size changes', () {
+      final paint = painter(_mesh3x3)
+        ..paint(_RecordingCanvas(), rect)
+        ..paint(_RecordingCanvas(), const Rect.fromLTWH(0, 0, 80, 64));
       expect(paint.debugTextureGridBuilds, 2);
     });
 
@@ -340,9 +348,15 @@ void main() {
       final paint = painter(_mesh3x3);
       await _render(tester, paint, const Rect.fromLTWH(0, 0, 64, 64));
 
-      const resized = Rect.fromLTWH(0, 0, 40, 30);
-      final bytes = await _render(tester, paint, resized);
-      _expectMatches(bytes, _mesh3x3, resized);
+      const shifted = Rect.fromLTWH(16, 20, 40, 30);
+      final shiftedBytes = await _render(tester, paint, shifted);
+      _expectMatches(shiftedBytes, _mesh3x3, shifted);
+
+      const shiftedAgain = Rect.fromLTWH(4, 8, 40, 30);
+      final buildsBefore = paint.debugTextureGridBuilds;
+      final shiftedAgainBytes = await _render(tester, paint, shiftedAgain);
+      expect(paint.debugTextureGridBuilds, buildsBefore);
+      _expectMatches(shiftedAgainBytes, _mesh3x3, shiftedAgain);
     });
 
     testWidgets('follows the mesh size on a reused painter', (tester) async {
