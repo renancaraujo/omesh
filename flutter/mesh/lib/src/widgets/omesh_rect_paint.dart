@@ -29,13 +29,15 @@ class OMeshRectPaint {
     required OMeshRect meshRect,
     required int tessellation,
     required DebugMode? debugMode,
+    OMeshScatter? scatter,
   })  : assert(
           tessellation >= minTessellation,
           'tessellation must be at least $minTessellation',
         ),
         _debugMode = debugMode,
         _tessellation = tessellation,
-        _meshRect = meshRect {
+        _meshRect = meshRect,
+        _scatter = scatter {
     _debugWarnAboveMax(tessellation);
   }
 
@@ -107,6 +109,18 @@ class OMeshRectPaint {
   }
 
   DebugMode? _debugMode;
+
+  /// Color-lookup scatter applied to the mesh.
+  ///
+  /// Null, or [OMeshScatter.none], draws the mesh without scatter.
+  OMeshScatter? get scatter => _scatter;
+  set scatter(OMeshScatter? value) {
+    if (value == _scatter) return;
+    _scatter = value;
+    _needsRepaint = true;
+  }
+
+  OMeshScatter? _scatter;
 
   /// Whether the mesh needs to be repainted.
   bool get needsRepaint => _needsRepaint;
@@ -341,7 +355,10 @@ class OMeshRectPaint {
               debugMode?.enableDots ?? false
                   ? _paintedTessellation.toDouble()
                   : 0.0,
-            ),
+            )
+            // Scatter uniforms, in omesh.frag order: amount, seed.
+            ..setFloat(scatter?.amount ?? 0.0)
+            ..setFloat(((scatter?.seed ?? 0) % 997).toDouble()),
         ));
   }
 }
