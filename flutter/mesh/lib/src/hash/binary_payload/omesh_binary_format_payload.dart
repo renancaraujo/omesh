@@ -5,8 +5,6 @@ import 'package:mesh/src/hash/binary_payload/omesh_list_v2_payload.dart';
 import 'package:mesh/src/hash/binary_payload/omesh_rect_payload.dart';
 
 /// The whole information contained on a omesh binary file
-///
-/// Spec version 1 holds exactly one mesh. Spec version 2 holds one or more.
 typedef OMeshBinaryFormat = ({
   int specVersion,
   List<OMeshRect> meshes,
@@ -16,8 +14,6 @@ typedef OMeshBinaryFormat = ({
 ///
 /// Reading accepts every known spec version. Writing uses the spec version
 /// of the given [OMeshBinaryFormat].
-///
-/// Reading spec version 2 reads every mesh in the data.
 class OMeshBinaryFormatPayloadType extends PayloadType<OMeshBinaryFormat> {
   /// Creates a [PayloadType] for [OMeshBinaryFormat].
   ///
