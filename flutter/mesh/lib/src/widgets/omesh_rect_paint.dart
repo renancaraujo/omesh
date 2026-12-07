@@ -201,25 +201,61 @@ class OMeshRectPaint {
   /// A [CachedValue] that holds the vertex colors of the mesh.
   ///
   /// It is dependent on the [meshRect].
-  late final CachedValue<(List<Color>, List<bool>)> _inferredColorsCache =
-      CachedValue<(List<Color>, List<bool>)>(() {
+  late final CachedValue<List<Color>> _inferredColorsCache =
+      CachedValue<List<Color>>(() {
     final colorMixer = OMeshRectColorMixer(meshRect);
 
     final mw = meshRect.width;
     final mh = meshRect.height;
 
-    return Iterable.generate(
+    return List.generate(
+      growable: false,
       mw * mh,
       colorMixer.getVertexColor,
-    ).fold(([], []), (acc, el) {
-      acc.$1.add(el.$1);
-      acc.$2.add(el.$2);
-      return acc;
-    });
+    );
   })
           .withDependency(() => meshRect.colors)
-          .withDependency(() => meshRect.smoothColors)
           .withDependency(() => meshRect.colorSpace)
+          .withDependency(() => (meshRect.width, meshRect.height));
+
+  /// A [CachedValue] that holds, for each patch of the mesh, the colors of
+  /// the 8 vertices that surround it.
+  ///
+  /// When a patch is on the border of the mesh, the color of the patch
+  /// corner is used in place of the missing neighbor.
+  ///
+  /// It is dependent on the vertex colors and the [meshRect]'s width and
+  /// height.
+  late final CachedValue<List<List<Color>>> _neighborColorsCache =
+      CachedValue<List<List<Color>>>(() {
+    final mw = meshRect.width;
+    final mh = meshRect.height;
+    final patches = _patchesCache.value;
+    final colors = _inferredColorsCache.value;
+
+    Color neighborOf(int index, {int dx = 0, int dy = 0}) {
+      final x = index % mw + dx;
+      final y = index ~/ mw + dy;
+      final isOnGrid = x >= 0 && x < mw && y >= 0 && y < mh;
+      return colors[isOnGrid ? (x, y).onGrid(mw, mh) : index];
+    }
+
+    return List.generate(
+      growable: false,
+      patches.length,
+      (index) {
+        final [index00, index01, index10, index11] = patches[index];
+
+        return [
+          neighborOf(index00, dx: -1), neighborOf(index01, dx: 1), //
+          neighborOf(index10, dx: -1), neighborOf(index11, dx: 1), //
+          neighborOf(index00, dy: -1), neighborOf(index01, dy: -1), //
+          neighborOf(index10, dy: 1), neighborOf(index11, dy: 1), //
+        ];
+      },
+    );
+  })
+          .withDependency(() => _inferredColorsCache.value)
           .withDependency(() => (meshRect.width, meshRect.height));
 
   /// A [CachedValue] that holds the tessellated mesh.
@@ -264,11 +300,12 @@ class OMeshRectPaint {
     _needsRepaint = false;
     _paintSize = rect.size;
 
-    // Extract the current texture vertices, patches and vertex colors
-    // from the caches.
+    // Extract the current texture vertices, patches, vertex colors and
+    // neighbor colors from the caches.
     final textureVertices = _textureVerticesCache.value;
     final patches = _patchesCache.value;
-    final vertexColors = _inferredColorsCache.value;
+    final colors = _inferredColorsCache.value;
+    final neighborColors = _neighborColorsCache.value;
 
     // Denormalize the vertices and infer control points.
     final verticesMesh = RenderedOMeshRect(
@@ -300,14 +337,9 @@ class OMeshRectPaint {
     for (final tuple in patches.reversed.indexed) {
       final (patchIndex, [index00, index01, index10, index11]) = tuple;
 
-      final (colors, biases) = vertexColors;
       final patchColors = [
         colors[index00], colors[index01], //
         colors[index10], colors[index11], //
-      ];
-      final patchBiases = [
-        biases[index00], biases[index01], //
-        biases[index10], biases[index11], //
       ];
 
       final gradientPaint = _getShaderPaint(
@@ -315,7 +347,7 @@ class OMeshRectPaint {
         textureTopLeft: textureVertices[index00],
         textureBottomRight: textureVertices[index11],
         patchColors: patchColors,
-        patchBiases: patchBiases,
+        neighborColors: neighborColors[patches.length - 1 - patchIndex],
         rect: rect,
       );
 
@@ -351,7 +383,7 @@ class OMeshRectPaint {
     required OVertex textureTopLeft,
     required OVertex textureBottomRight,
     required List<Color> patchColors,
-    required List<bool> patchBiases,
+    required List<Color> neighborColors,
     required Rect rect,
   }) {
     return Paint()
@@ -368,14 +400,15 @@ class OMeshRectPaint {
               textureBottomRight.y,
             ])
             ..setColorsWide(patchColors)
-            ..setBools(patchBiases)
             ..setColorSpace(meshRect.colorSpace)
             ..setFloat(
               debugMode?.enableDots ?? false
                   ? _paintedTessellation.toDouble()
                   : 0.0,
             )
-            ..setFloat(dither ? 1.0 : 0.0),
+            ..setFloat(dither ? 1.0 : 0.0)
+            ..setBool(meshRect.smoothColors)
+            ..setColorsWide(neighborColors),
         ));
   }
 }
@@ -387,10 +420,8 @@ extension on (int, int) {
 }
 
 extension on UniformsSetter {
-  void setBools(List<bool> bools) {
-    for (final b in bools) {
-      setFloat(b ? 1.0 : 0.0);
-    }
+  void setBool(bool value) {
+    setFloat(value ? 1.0 : 0.0);
   }
 
   void setColorSpace(OMeshColorSpace colorSpace) {

@@ -12,13 +12,12 @@ enum OMeshColorSpace {
   /// interpolation in the RGB color space.
   linear,
 
-  /// Interpolates colors in the CIELAB color space.
+  /// Interpolates colors in the Oklab color space.
   ///
   /// This color space is designed to be perceptually uniform, meaning that
-  /// the difference between two colors is proportional to the difference in
-  /// their perceived brightness.
+  /// colors that are evenly spaced in it also look evenly spaced.
   ///
-  /// https://en.wikipedia.org/wiki/CIELAB_color_space
+  /// https://bottosson.github.io/posts/oklab/
   lab,
 
   /// Interpolates colors in the CIE xyY color space.
@@ -26,5 +25,5 @@ enum OMeshColorSpace {
   /// This colorspace is very reliant on luminance.
   ///
   /// https://en.wikipedia.org/wiki/CIE_1931_color_space#CIE_xy_chromaticity_diagram_and_the_CIE_xyY_color_space
-  xyY
+  xyY,
 }

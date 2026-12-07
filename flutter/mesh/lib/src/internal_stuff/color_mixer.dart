@@ -35,9 +35,11 @@ extension type OMeshRectColorMixer(OMeshRect mesh) {
   Color get _color10 => _colors[_w * (_h - 1)] ?? _fb;
   Color get _color11 => _colors[_w * _h - 1] ?? _fb;
 
-  /// Get a tuple with the color of a vertex at [colorIndex] and a boolean
-  /// indicating if the color was inferred or explicitly defined by the user.
-  (Color color, bool bias) getVertexColor(int colorIndex) {
+  /// Get the color of the vertex at [colorIndex].
+  ///
+  /// If the vertex has no color defined, its color is interpolated from the
+  /// colors of the four corners of the mesh.
+  Color getVertexColor(int colorIndex) {
     assert(
       colorIndex >= 0 && colorIndex < _colors.length,
       'colorIndex must be within the range of vertices.length',
@@ -45,12 +47,12 @@ extension type OMeshRectColorMixer(OMeshRect mesh) {
 
     final definedColor = _colors[colorIndex];
     if (definedColor != null) {
-      return (definedColor, mesh.smoothColors);
+      return definedColor;
     }
     final row = colorIndex ~/ _w;
     final col = colorIndex % _w;
     final colorX1 = _interpolateColors(_color00, _color01, col / (_w - 1));
     final colorX2 = _interpolateColors(_color10, _color11, col / (_w - 1));
-    return (_interpolateColors(colorX1, colorX2, row / (_h - 1)), false);
+    return _interpolateColors(colorX1, colorX2, row / (_h - 1));
   }
 }

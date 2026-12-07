@@ -195,6 +195,9 @@ class OMeshRect {
 
   /// Whether to interpolate colors smoothly. If false, colors will be
   /// interpolated in a linear fashion from the lines of the mesh.
+  ///
+  /// If true, colors are interpolated with cubic curves that take the colors
+  /// of the neighboring vertices into account.
   final bool smoothColors;
 
   /// Returns a hash string that represents the mesh.

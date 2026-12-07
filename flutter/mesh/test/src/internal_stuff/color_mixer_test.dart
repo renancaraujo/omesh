@@ -26,41 +26,41 @@ void main() {
       final mixer = OMeshRectColorMixer(mesh);
       expect(
         mixer.getVertexColor(0),
-        (const Color.from(alpha: 1, red: 0, green: 1, blue: 0), true),
+        const Color.from(alpha: 1, red: 0, green: 1, blue: 0),
       );
       expect(
         mixer.getVertexColor(1),
-        (const Color.from(alpha: 1, red: .5, green: 1, blue: 0), false),
+        const Color.from(alpha: 1, red: .5, green: 1, blue: 0),
       );
       expect(
         mixer.getVertexColor(2),
-        (const Color.from(alpha: 1, red: 1, green: 1, blue: 0), true),
+        const Color.from(alpha: 1, red: 1, green: 1, blue: 0),
       );
 
       expect(
         mixer.getVertexColor(3),
-        (const Color.from(alpha: 1, red: 0, green: 1, blue: .5), false),
+        const Color.from(alpha: 1, red: 0, green: 1, blue: .5),
       );
       expect(
         mixer.getVertexColor(4),
-        (const Color.from(alpha: 1, red: .25, green: .75, blue: .25), false),
+        const Color.from(alpha: 1, red: .25, green: .75, blue: .25),
       );
       expect(
         mixer.getVertexColor(5),
-        (const Color.from(alpha: 1, red: .5, green: .5, blue: 0), false),
+        const Color.from(alpha: 1, red: .5, green: .5, blue: 0),
       );
 
       expect(
         mixer.getVertexColor(6),
-        (const Color.from(alpha: 1, red: 0, green: 1, blue: 1), true),
+        const Color.from(alpha: 1, red: 0, green: 1, blue: 1),
       );
       expect(
         mixer.getVertexColor(7),
-        (const Color.from(alpha: 1, red: 0, green: .5, blue: 0.5), false),
+        const Color.from(alpha: 1, red: 0, green: .5, blue: 0.5),
       );
       expect(
         mixer.getVertexColor(8),
-        (const Color.from(alpha: 1, red: 0, green: 0, blue: 0), false),
+        const Color.from(alpha: 1, red: 0, green: 0, blue: 0),
       );
     });
   });

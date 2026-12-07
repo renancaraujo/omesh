@@ -19,13 +19,23 @@ uniform vec4 uColor00;
 uniform vec4 uColor01;
 uniform vec4 uColor10;
 uniform vec4 uColor11;
-uniform float uBias00;
-uniform float uBias01;
-uniform float uBias10;
-uniform float uBias11;
 uniform float uInterpolationMode;
 uniform float uDebugMode;
 uniform float uDitherLsb; // TPDF dither in 8-bit steps, not scaled by alpha (0 = off)
+
+// 1.0 if colors are interpolated smoothly, 0.0 otherwise.
+uniform float uSmoothColors;
+
+// The colors of the 8 vertices that surround the patch. Each one is named
+// after the patch corner it is next to and the side of the patch it is on.
+uniform vec4 uColorWest00;
+uniform vec4 uColorEast01;
+uniform vec4 uColorWest10;
+uniform vec4 uColorEast11;
+uniform vec4 uColorNorth00;
+uniform vec4 uColorNorth01;
+uniform vec4 uColorSouth10;
+uniform vec4 uColorSouth11;
 
 out vec4 fragColor;
 
@@ -173,102 +183,121 @@ vec3 xyY_to_rgb(vec3 xyY) {
 
 /** End of code from "GLSL Color Space Utility Functions" */
 
-float f1(float t) {
-    float d = 6.0 / 29.0;
-    return t > d * d * d ? pow(t, 1.0 / 3.0) : (t / (3.0 * d * d) + 4.0 / 29.0);
+// Oklab color space, by Bjorn Ottosson
+// https://bottosson.github.io/posts/oklab/
+//
+// Colors are interpolated as the non-linear cone responses of Oklab
+// (l', m', s'). L, a and b are a linear transformation of these, so
+// interpolating either gives the same color.
+
+// Used to convert from linear RGB to cone responses
+const mat3 RGB_2_LMS = (mat3(0.4122214708, 0.2119034982, 0.0883024619, 0.5363325363, 0.6806995451, 0.2817188376, 0.0514459929, 0.1073969566, 0.6299787005));
+
+// Used to convert from cone responses to linear RGB
+const mat3 LMS_2_RGB = (mat3(4.0767416621, -1.2684380046, -0.0041960863, -3.3077115913, 2.6097574011, -0.7034186147, 0.2309699292, -0.3413193965, 1.7076147010));
+
+// Converts a srgb color to the non-linear cone responses of Oklab.
+// Both have premultiplied alpha.
+vec4 srgb_to_oklab(vec4 color) {
+    vec3 srgb = color.a > 0.0 ? color.rgb / color.a : vec3(0.0);
+    vec3 lms = RGB_2_LMS * srgb_to_rgb(srgb);
+    return vec4(sign(lms) * pow(abs(lms), vec3(1.0 / 3.0)) * color.a, color.a);
 }
 
-vec3 xyz_to_lab(vec3 xyz) {
-    float Xn = 0.950489;  // reference white
-    float Yn = 1.0;
-    float Zn = 0.825188;
-    float fx = f1(xyz.x / Xn);
-    float fy = f1(xyz.y / Yn);
-    float fz = f1(xyz.z / Zn);
-    float L = 116.0 * fy - 16.0;  // maximum L = 100
-    float a = 500.0 * (fx - fy);
-    float b = 200.0 * (fy - fz);
-    return vec3(L, a, b);
+// Converts the non-linear cone responses of Oklab to a srgb color.
+// Both have premultiplied alpha.
+vec4 oklab_to_srgb(vec4 color) {
+    vec3 lms = color.a > 0.0 ? color.xyz / color.a : vec3(0.0);
+    vec3 rgb = max(LMS_2_RGB * (lms * lms * lms), vec3(0.0));
+    return vec4(rgb_to_srgb(rgb) * color.a, color.a);
 }
-float f2(float t) {
-    float d = 6.0 / 29.0;
-    return t > d ? t * t * t : 3.0 * d * d * (t - 4.0 / 29.0);
-}
-vec3 lab_to_xyz(vec3 lab) {
-    float Xn = 0.950489;
-    float Yn = 1.0;
-    float Zn = 0.825188;
-    float X = Xn * f2((lab.x + 16.0) / 116.0 + lab.y / 500.0);
-    float Y = Yn * f2((lab.x + 16.0) / 116.0);
-    float Z = Zn * f2((lab.x + 16.0) / 116.0 - lab.z / 200.0);
-    return vec3(X, Y, Z);
-}
-vec3 rgb_to_lab(vec3 rgb) {
-    return xyz_to_lab(rgb_to_xyz(rgb));
-}
-vec3 lab_to_rgb(vec3 lab) {
-    return xyz_to_rgb(lab_to_xyz(lab));
-}
-vec4 interpolateColor(vec4 a, vec4 b, float t) {
-    vec4 res;
-    res.a = mix(a.a, b.a, t);
+
+// Converts a srgb color to the color space set by uInterpolationMode
+vec4 toInterpolationSpace(vec4 color) {
     if(uInterpolationMode == 2.0) {
-         //  XYY
-        vec3 a_xyY = rgb_to_xyY(a.rgb);
-        vec3 b_xyY = rgb_to_xyY(b.rgb);
-        res.rgb = xyY_to_rgb(mix(a_xyY, b_xyY, t));
+        return vec4(rgb_to_xyY(color.rgb), color.a);
     } else if(uInterpolationMode == 1.0) {
-        // linear
-        res.rgb = mix(a.rgb, b.rgb, t);
-
-    } else {
-        // lab
-        vec3 a_lab = rgb_to_lab(a.rgb);
-        vec3 b_lab = rgb_to_lab(b.rgb);
-        res.rgb = lab_to_rgb(mix(a_lab, b_lab, t));
+        return color;
     }
-    return res;
+    return srgb_to_oklab(color);
 }
 
-float ssteppow(float x, float p) {
-    float ix = 1.0 - x;
-    x = pow(x, p);
-    return x / (x + pow(ix, p));
+// Converts a color in the color space set by uInterpolationMode to srgb
+vec4 fromInterpolationSpace(vec4 color) {
+    if(uInterpolationMode == 2.0) {
+        return vec4(xyY_to_rgb(color.xyz), color.a);
+    } else if(uInterpolationMode == 1.0) {
+        return color;
+    }
+    return oklab_to_srgb(color);
 }
 
-// Carlos Sainz
-float smoothOperator(float x) {
-    // this is too smooth
-    // return ssteppow(x * 0.99928 , 1.48);
-    return smoothstep(0.0, 1.0, x);
+// Calculates the slope of a color at a vertex from the colors of the
+// vertices before and after it. Each channel is calculated separately.
+//
+// The slope is the average of the differences to both neighbors
+// (Catmull-Rom). It is zero if the vertex is a local minimum or maximum, and
+// it is limited to 3 times the smallest of the two differences
+// (Fritsch-Carlson).
+vec4 colorSlope(vec4 before, vec4 current, vec4 after) {
+    vec4 a = current - before;
+    vec4 b = after - current;
+    vec4 slope = (a + b) * 0.5;
+    vec4 limit = 3.0 * min(abs(a), abs(b));
+    vec4 sameDirection = step(0.0, a * b);
+    return sign(slope) * min(abs(slope), limit) * sameDirection;
+}
+
+// Cubic Hermite interpolation from p0 to p1, with slopes m0 and m1
+vec4 hermite(vec4 p0, vec4 m0, vec4 p1, vec4 m1, float t) {
+    float t2 = t * t;
+    float t3 = t2 * t;
+    return (2.0 * t3 - 3.0 * t2 + 1.0) * p0 + (t3 - 2.0 * t2 + t) * m0 + (-2.0 * t3 + 3.0 * t2) * p1 + (t3 - t2) * m1;
+}
+
+// Interpolates the colors of the patch as a Coons patch: each edge is a
+// cubic Hermite curve between the colors of two corners, and the colors
+// inside the patch are a blend of the four edges.
+vec4 cubicColor(vec2 t) {
+    vec4 c00 = toInterpolationSpace(uColor00);
+    vec4 c01 = toInterpolationSpace(uColor01);
+    vec4 c10 = toInterpolationSpace(uColor10);
+    vec4 c11 = toInterpolationSpace(uColor11);
+
+    vec4 dx00 = colorSlope(toInterpolationSpace(uColorWest00), c00, c01);
+    vec4 dx01 = colorSlope(c00, c01, toInterpolationSpace(uColorEast01));
+    vec4 dx10 = colorSlope(toInterpolationSpace(uColorWest10), c10, c11);
+    vec4 dx11 = colorSlope(c10, c11, toInterpolationSpace(uColorEast11));
+
+    vec4 dy00 = colorSlope(toInterpolationSpace(uColorNorth00), c00, c10);
+    vec4 dy01 = colorSlope(toInterpolationSpace(uColorNorth01), c01, c11);
+    vec4 dy10 = colorSlope(c00, c10, toInterpolationSpace(uColorSouth10));
+    vec4 dy11 = colorSlope(c01, c11, toInterpolationSpace(uColorSouth11));
+
+    vec4 top = hermite(c00, dx00, c01, dx01, t.x);
+    vec4 bottom = hermite(c10, dx10, c11, dx11, t.x);
+    vec4 left = hermite(c00, dy00, c10, dy10, t.y);
+    vec4 right = hermite(c01, dy01, c11, dy11, t.y);
+    vec4 corners = mix(mix(c00, c01, t.x), mix(c10, c11, t.x), t.y);
+
+    return fromInterpolationSpace(mix(top, bottom, t.y) + mix(left, right, t.x) - corners);
+}
+
+// Interpolates the colors of the four corners of the patch bilinearly
+vec4 linearColor(vec2 t) {
+    vec4 top = mix(toInterpolationSpace(uColor00), toInterpolationSpace(uColor01), t.x);
+    vec4 bottom = mix(toInterpolationSpace(uColor10), toInterpolationSpace(uColor11), t.x);
+    return fromInterpolationSpace(mix(top, bottom, t.y));
 }
 
 void fragment(vec2 uv, vec2 pos, inout vec4 color) {
-    float hasSoroundingBias = uBias00 + uBias01 + uBias10 + uBias11;
     vec2 uvInSquare = (uv - uv00) / (uv11 - uv00);
 
-    vec4 a;
-    vec4 b;
-    if(hasSoroundingBias != 0.0) {
-        if(uBias00 != 0.0 || uBias01 != 0.0) {
-            a = interpolateColor(uColor00, uColor01, smoothOperator(uvInSquare.x));
-        } else {
-            a = interpolateColor(uColor00, uColor01, uvInSquare.x);
-        }
-
-        if(uBias10 != 0.0 || uBias11 != 0.0) {
-            b = interpolateColor(uColor10, uColor11, smoothOperator(uvInSquare.x));
-        } else {
-            b = interpolateColor(uColor10, uColor11, uvInSquare.x);
-        }
-
-        color = interpolateColor(a, b, smoothOperator(uvInSquare.y));
+    if(uSmoothColors != 0.0) {
+        color = cubicColor(uvInSquare);
     } else {
-        b = interpolateColor(uColor10, uColor11, uvInSquare.x);
-        a = interpolateColor(uColor00, uColor01, uvInSquare.x);
-        color = interpolateColor(a, b, uvInSquare.y);
+        color = linearColor(uvInSquare);
     }
-
 }
 
 void debugMode(vec2 uv, vec2 pos, inout vec4 color) {
