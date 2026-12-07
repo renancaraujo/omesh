@@ -12,12 +12,12 @@ Notation:
 - meshes:M2, one or more, up to the optional data or the end of the data
 - optional data:D2 (if present)
 
-(M2) Mesh, by its first byte:
-- 2..255: R2, a rectangular mesh, whose first byte is its width
-- 1: reserved for other types of meshes
+(M2) Mesh:
+- type:1B (0 rectangular)
+- mesh:R2
 
 (D2) Optional data:
-- marker:1B (0)
+- marker:1B (255)
 - content:up to the end of the data (none defined, skipped when reading)
 
 (R2) Rectangular mesh:
