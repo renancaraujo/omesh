@@ -1,7 +1,6 @@
 import 'package:binarize/binarize.dart'
     show ByteReader, ByteWriter, Endian, PayloadType;
 import 'package:mesh/mesh.dart';
-import 'package:mesh/src/hash/binary_payload/number_encoding.dart';
 import 'package:mesh/src/hash/binary_payload/omesh_rect_payload.dart';
 import 'package:mesh/src/hash/binary_payload/omesh_rect_v2_payload.dart';
 
@@ -18,18 +17,16 @@ typedef OMeshBinaryFormat = ({
 class OMeshBinaryFormatPayloadType extends PayloadType<OMeshBinaryFormat> {
   /// Creates a [PayloadType] for [OMeshBinaryFormat].
   ///
-  /// [maxDecimalPlaces] only affects writing spec version 2 and above,
-  /// see [OMeshRectV2PayloadType.maxDecimalPlaces]. Writing throws an
-  /// [ArgumentError] when it is not between 0 and [kMaxDecimalDigits].
-  const OMeshBinaryFormatPayloadType({this.maxDecimalPlaces});
+  /// [compact] only affects writing spec version 2 and above, see
+  /// [OMeshRectV2PayloadType.compact].
+  const OMeshBinaryFormatPayloadType({this.compact = false});
 
-  /// The singleton instance
+  /// The singleton lossless instance.
   static const OMeshBinaryFormatPayloadType instance =
       OMeshBinaryFormatPayloadType();
 
-  /// The maximum amount of fractional digits to keep for coordinates when
-  /// writing spec version 2, or `null` to write them losslessly.
-  final int? maxDecimalPlaces;
+  /// Whether to quantize coordinates when writing spec version 2.
+  final bool compact;
 
   @override
   OMeshBinaryFormat get(ByteReader reader, [Endian? endian]) {
@@ -50,19 +47,11 @@ class OMeshBinaryFormatPayloadType extends PayloadType<OMeshBinaryFormat> {
 
   @override
   void set(ByteWriter writer, OMeshBinaryFormat value, [Endian? endian]) {
-    final maxDecimalPlaces = this.maxDecimalPlaces;
-    if (maxDecimalPlaces != null &&
-        (maxDecimalPlaces < 0 || maxDecimalPlaces > kMaxDecimalDigits)) {
-      throw ArgumentError.value(
-        maxDecimalPlaces,
-        'maxDecimalPlaces',
-        'must be between 0 and $kMaxDecimalDigits',
-      );
-    }
-
     final meshPayloadType = switch (value.specVersion) {
       1 => OMeshRectPayloadType.instance,
-      2 => OMeshRectV2PayloadType(maxDecimalPlaces: maxDecimalPlaces),
+      2 => compact
+          ? OMeshRectV2PayloadType.quantized
+          : OMeshRectV2PayloadType.lossless,
       _ => throw ArgumentError.value(
           value.specVersion,
           'specVersion',

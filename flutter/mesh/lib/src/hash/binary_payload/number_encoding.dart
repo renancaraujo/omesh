@@ -1,99 +1,53 @@
-import 'package:binarize/binarize.dart' show ByteReader, ByteWriter;
+import 'dart:typed_data';
 
-/// Powers of ten used by the decimal number encoding, indexed by the amount
-/// of fractional digits.
-const List<int> kPow10 = <int>[
-  1,
-  10,
-  100,
-  1000,
-  10000,
-  100000,
-  1000000,
-  10000000,
-  100000000,
-  1000000000,
-];
-
-/// The maximum amount of fractional digits supported by the decimal number
-/// encoding.
-const int kMaxDecimalDigits = 9;
-
-/// Scaled integers are kept within 2^50 so that deltas between them, once
-/// zigzag encoded, stay below 2^53 and are exact on the web as well.
-const int _kMaxScaledMagnitude = 1125899906842624;
-
-/// The maximum amount of bytes a varint may take (7 bits each, 56 bits).
-const int _kMaxVarintBytes = 8;
-
-/// The exclusive upper bound of a varint, 2^53. Integers below it are exact
-/// on every platform.
-const int _kVarintLimit = 9007199254740992;
-
-/// Whether [value] can be scaled by 10^[digits] and still be represented as
-/// an integer that is safe on every platform.
-bool fitsDecimal(double value, int digits) =>
-    (value * kPow10[digits]).abs() <= _kMaxScaledMagnitude;
-
-/// Whether [value] is exactly `n / 10^digits` for some integer `n`, that is,
-/// whether encoding it with [digits] fractional digits is lossless.
+/// Scale factor for 16-bit signed fixed-point numbers (`n / 10000`).
 ///
-/// This is bit-exact: decoding computes `n / 10^digits`, which is the very
-/// expression compared here.
-bool isExactDecimal(double value, int digits) =>
-    fitsDecimal(value, digits) &&
-    toScaledInt(value, digits) / kPow10[digits] == value;
+/// Covers `[-3.2768, 3.2767]` at `0.0001` precision and represents every
+/// integer, 1/2, 1/4, 1/8, 1/16 and 1..4 decimal value in that range
+/// losslessly.
+const int kFixed16Scale = 10000;
 
-/// Scales [value] by 10^[digits] and rounds it to the nearest integer.
-int toScaledInt(double value, int digits) => (value * kPow10[digits]).round();
+const int _kInt16Min = -32768;
+const int _kInt16Max = 32767;
+const double _kFixed16Min = _kInt16Min / kFixed16Scale;
+const double _kFixed16Max = _kInt16Max / kFixed16Scale;
 
-/// Inverse of [toScaledInt].
-double fromScaledInt(int value, int digits) => value / kPow10[digits];
+final Float32List _float32Scratch = Float32List(1);
 
-/// Variable length integer helpers for [ByteWriter].
-///
-/// Uses arithmetic instead of bitwise operators on the value so that numbers
-/// above 32 bits are handled correctly on the web.
-extension VarintWriter on ByteWriter {
-  /// Writes a non-negative [value] as an unsigned LEB128 varint.
-  void varint(int value) {
-    assert(value >= 0, 'varint must not be negative');
-    var remaining = value;
-    while (remaining >= 0x80) {
-      uint8(remaining % 0x80 + 0x80);
-      remaining = remaining ~/ 0x80;
-    }
-    uint8(remaining);
-  }
+/// Whether [value] is within the representable range of fixed16
+/// (`[-3.2768, 3.2767]`). Returns false for `NaN` and infinities.
+bool fitsFixed16(double value) =>
+    value >= _kFixed16Min && value <= _kFixed16Max;
 
-  /// Writes a signed [value] as a zigzag encoded varint
-  /// (0, -1, 1, -2, 2 => 0, 1, 2, 3, 4).
-  void zigzag(int value) => varint(value >= 0 ? value * 2 : -value * 2 - 1);
+/// Quantizes [value] to the nearest fixed16 integer.
+int toFixed16(double value) => (value * kFixed16Scale).round();
+
+/// Decodes a fixed16 integer back to a [double].
+double fromFixed16(int value) => value / kFixed16Scale;
+
+/// Whether [value] round-trips through fixed16 with zero precision loss.
+bool isExactFixed16(double value) {
+  if (!fitsFixed16(value)) return false;
+  final scaled = toFixed16(value);
+  return scaled >= _kInt16Min &&
+      scaled <= _kInt16Max &&
+      fromFixed16(scaled) == value;
 }
 
-/// Variable length integer helpers for [ByteReader].
-extension VarintReader on ByteReader {
-  /// Reads an unsigned LEB128 varint.
-  int varint() {
-    var result = 0;
-    var multiplier = 1;
-    for (var i = 0; i < _kMaxVarintBytes; i++) {
-      final byte = uint8();
-      result += (byte % 0x80) * multiplier;
-      if (byte < 0x80) {
-        if (result >= _kVarintLimit) {
-          throw const FormatException('varint is too large');
-        }
-        return result;
-      }
-      multiplier *= 0x80;
-    }
-    throw const FormatException('varint is too long');
-  }
+/// Whether [value] round-trips through IEEE 754 float32 with zero precision
+/// loss.
+///
+/// Returns false for `NaN` so NaN payloads fall back to float64.
+bool isExactFloat32(double value) {
+  _float32Scratch[0] = value;
+  return _float32Scratch[0] == value;
+}
 
-  /// Reads a zigzag encoded varint.
-  int zigzag() {
-    final value = varint();
-    return value.isEven ? value ~/ 2 : -(value + 1) ~/ 2;
-  }
+/// Whether [value] is finite and fits in float32 without overflowing to
+/// infinity or underflowing a non-zero value to zero.
+bool fitsFiniteFloat32(double value) {
+  if (!value.isFinite) return false;
+  _float32Scratch[0] = value;
+  final rounded = _float32Scratch[0];
+  return rounded.isFinite && (value == 0 || rounded != 0);
 }

@@ -2,12 +2,8 @@
 
 Notation:
 - B: bytes, b: bits.
-- Multi-byte numbers are big-endian. Floats are IEEE 754.
-- varint: unsigned LEB128, 7 bits per byte, least significant group first,
-  highest bit set on every byte but the last. At most 8 bytes, with a value
-  below 2^53.
-- zz: signed integer, zigzag mapped (0, -1, 1, -2, 2 => 0, 1, 2, 3, 4) and
-  written as a varint.
+- Multi-byte integers are big-endian (two's complement for signed). Floats are
+  big-endian IEEE 754.
 - Vertices are listed row by row, from the top-left corner.
 
 # Binary format v2
@@ -23,51 +19,44 @@ Notation:
   - bit 3: smoothColors
   - bit 4: presence of fallback color
   - bit 5: presence of background color
-  - bits 6-7: reserved (0)
-- (k)number mode:1B
-  - 0..9: coordinates are decimals with k fractional digits
-  - 0xFF: coordinates are float64
+  - bits 6-7: coordinate encoding
+    - 0: fixed16 (signed int16, n / 10000)
+    - 1: float32 (4B IEEE 754)
+    - 2: float64 (8B IEEE 754)
 - (n,e,s,w)presence of control points:ceil(w*h/2)B
   - 4b per vertex: bit 0 north, bit 1 east, bit 2 south, bit 3 west
   - vertex 2i in the low nibble, vertex 2i+1 in the high nibble
 - positions & control points:w*h*V2
-- (p)palette length:varint (0..w*h)
+- (p)palette length:1B if w*h <= 255, else 2B (0..w*h)
 - palette:p*C2
-- color indices:w*h*varint (0 for no color, i for palette[i-1])
+- color indices:w*h*(1B if p <= 255, else 2B) (0 for no color, i for palette[i-1])
 - fallback color:C2 (if present)
 - background color:C2 (if present)
 
-(V2) Rectangular mesh vertex, at column c and row r:
-- decimal mode, with X = round(x * 10^k) and Y = round(y * 10^k):
-  - x:zz of X - floor((2 * c * 10^k + (w - 1)) / (2 * (w - 1)))
-  - y:zz of Y - floor((2 * r * 10^k + (h - 1)) / (2 * (h - 1)))
-  - north, east, south, west (if present):
-    - x:zz of round(control point x * 10^k) - X
-    - y:zz of round(control point y * 10^k) - Y
-  - every value decodes as integer / 10^k
-- float64 mode:
-  - x:8B
-  - y:8B
-  - north, east, south, west (if present):
-    - x:8B
-    - y:8B
+(V2) Rectangular mesh vertex:
+- x, y, and north, east, south, west (if present, in that order):
+  - fixed16 (mode 0): each coordinate is 2B int16, decoded as n / 10000
+  - float32 (mode 1): each coordinate is 4B float32
+  - float64 (mode 2): each coordinate is 8B float64
 
 (C2) Color:
 - header:1B
   - bits 0-2: color space (0 sRGB, 1 extendedSRGB, 2 displayP3)
   - bits 3-7: encoding
 - value, by encoding:
-  - 0: red, green, blue, alpha:4*1B (n / 255)
-  - 1: red, green, blue:3*1B (n / 255), alpha is 1
-  - 2: red, green, blue, alpha:4*8B float64
-  - 3..12: red, green, blue, alpha:4*zz (n / 10^(encoding - 3))
+  - 0: red, green, blue, alpha:4*1B uint8 (n / 255)
+  - 1: red, green, blue:3*1B uint8 (n / 255), alpha is 1
+  - 2: red, green, blue, alpha:4*2B int16 (n / 10000)
+  - 3: red, green, blue, alpha:4*4B float32
+  - 4: red, green, blue, alpha:4*8B float64
 
-Encoders are lossless by default: they pick the smallest k for which every
-coordinate decodes to the exact same value, or float64 when there is none.
-Each color uses the first lossless encoding out of 1/0, decimal and float64.
-A rounding encoder may pick a k that is not exact for coordinates.
-A decimal encoding with k fractional digits is used only when |v * 10^k| is
-at most 2^50 for every value v it encodes.
+Encoders are lossless by default: they pick the first lossless coordinate
+encoding out of fixed16, float32 and float64, and for each color the first
+lossless encoding out of uint8 (opaque or with alpha), fixed16, float32 and
+float64.
+A compact encoder quantizes coordinates to fixed16 when every coordinate is in
+[-3.2768, 3.2767], else float32 when every coordinate fits in finite float32,
+else float64, while keeping colors lossless.
 
 # Binary format v1 (legacy)
 
