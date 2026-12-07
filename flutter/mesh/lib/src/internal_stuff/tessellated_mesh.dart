@@ -18,6 +18,8 @@ class TessellatedMesh {
         ),
         _weights = _BernsteinWeights(tessellation),
         _indices = _gridIndices(tessellation),
+        _backwardIndices = _gridIndices(tessellation, backward: true),
+        _rowIsBackward = List.filled(tessellation, false),
         _positions = Float32List((tessellation + 1) * (tessellation + 1) * 2),
         _topX = Float64List(tessellation + 1),
         _topY = Float64List(tessellation + 1),
@@ -31,7 +33,18 @@ class TessellatedMesh {
   final int tessellation;
 
   final _BernsteinWeights _weights;
+
+  // The triangles of a patch, row after row. Along a row they go from the
+  // first column to the last in [_indices], and from the last to the first
+  // in [_backwardIndices].
   final Uint16List _indices;
+  final Uint16List _backwardIndices;
+
+  // Scratch space for the triangles of a patch whose rows do not all go the
+  // same way.
+  Uint16List? _mixedIndices;
+  final List<bool> _rowIsBackward;
+
   final Float32List _positions;
   Float32List? _textureCoordinates;
 
@@ -43,6 +56,20 @@ class TessellatedMesh {
 
   @visibleForTesting
   Uint16List get debugIndices => _indices;
+
+  /// The triangles of the given patch in the order they are painted.
+  @visibleForTesting
+  Uint16List debugPaintOrderForPatch({
+    required List<int> cornerIndices,
+    required RenderedOMeshRect verticesMesh,
+  }) {
+    writePatchGrid(
+      cornerIndices: cornerIndices,
+      mesh: verticesMesh,
+      output: _positions,
+    );
+    return Uint16List.fromList(_paintOrder(_positions));
+  }
 
   int get floatsPerPatch => _positions.length;
 
@@ -78,8 +105,54 @@ class TessellatedMesh {
       VertexMode.triangles,
       _positions,
       textureCoordinates: textureCoordinates,
-      indices: _indices,
+      indices: _paintOrder(_positions),
     );
+  }
+
+  /// The triangles of the patch written to [positions], ordered so that the
+  /// right part of the patch shows where it is folded over itself.
+  ///
+  /// The triangle painted last is the one that shows. Rows are painted from
+  /// the top of the patch to the bottom, so of two parts on the same spot the
+  /// one further down the patch wins. That alone leaves stripes when two
+  /// parts of the same rows overlap, as the rows take turns covering each
+  /// other. Each row is then painted from the side that keeps on top the
+  /// part that the rows below would also keep on top: if going along the row
+  /// moves the surface the way going down the patch does, a part further
+  /// along the row is higher up the patch on the same spot, and goes under.
+  Uint16List _paintOrder(Float32List positions) {
+    final tessellation = this.tessellation;
+    final rowIsBackward = _rowIsBackward;
+    final floatsPerRow = (tessellation + 1) * 2;
+    var backwardRows = 0;
+    for (var row = 0; row < tessellation; row++) {
+      var lean = 0.0;
+      var i = row * floatsPerRow;
+      for (var col = 0; col < tessellation; col++, i += 2) {
+        final x = positions[i];
+        final y = positions[i + 1];
+        lean += (positions[i + 2] - x) * (positions[i + floatsPerRow] - x) +
+            (positions[i + 3] - y) * (positions[i + floatsPerRow + 1] - y);
+      }
+      final backward = lean > 0;
+      rowIsBackward[row] = backward;
+      if (backward) backwardRows++;
+    }
+    if (backwardRows == 0) return _indices;
+    if (backwardRows == tessellation) return _backwardIndices;
+
+    final mixed = _mixedIndices ??= Uint16List(_indices.length);
+    final indicesPerRow = tessellation * 6;
+    for (var row = 0; row < tessellation; row++) {
+      final start = row * indicesPerRow;
+      mixed.setRange(
+        start,
+        start + indicesPerRow,
+        rowIsBackward[row] ? _backwardIndices : _indices,
+        start,
+      );
+    }
+    return mixed;
   }
 
   /// Returns a [Vertices] object with the given
@@ -197,12 +270,13 @@ class TessellatedMesh {
     }
   }
 
-  static Uint16List _gridIndices(int tessellation) {
+  static Uint16List _gridIndices(int tessellation, {bool backward = false}) {
     final side = tessellation + 1;
     final indices = Uint16List(tessellation * tessellation * 6);
     var i = 0;
     for (var row = 0; row < tessellation; row++) {
-      for (var col = 0; col < tessellation; col++) {
+      for (var step = 0; step < tessellation; step++) {
+        final col = backward ? tessellation - 1 - step : step;
         final topLeft = row * side + col;
         indices
           ..[i++] = topLeft

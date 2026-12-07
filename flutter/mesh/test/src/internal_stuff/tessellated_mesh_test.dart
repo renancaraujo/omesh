@@ -174,6 +174,125 @@ void main() {
       ]);
     });
 
+    group('paint order', () {
+      const rect = Rect.fromLTWH(0, 0, 100, 100);
+
+      Uint16List paintOrder(OMeshRect patch, {int tessellation = 2}) =>
+          TessellatedMesh(tessellation: tessellation).debugPaintOrderForPatch(
+            cornerIndices: const [0, 1, 2, 3],
+            verticesMesh: RenderedOMeshRect(mesh: patch, rect: rect),
+          );
+
+      OMeshRect patch(List<OVertex> vertices) => OMeshRect(
+            width: 2,
+            height: 2,
+            vertices: vertices,
+            colors: List.filled(4, null),
+          );
+
+      List<List<int>> triangles(Uint16List indices) => [
+            for (var i = 0; i < indices.length; i += 3)
+              indices.sublist(i, i + 3),
+          ];
+
+      test('goes along each row when the patch leans back', () {
+        // Going along a row moves the patch up it: to the left, which is
+        // where the rows above are.
+        final order = paintOrder(
+          patch([(0.3, 0).v, (1.3, 0).v, (0, 1).v, (1, 1).v]),
+        );
+
+        expect(order, TessellatedMesh(tessellation: 2).debugIndices);
+      });
+
+      test('goes back along each row when the patch leans forward', () {
+        // Going along a row moves the patch down it: to the right, which is
+        // where the rows below are.
+        final order = paintOrder(
+          patch([(0, 0).v, (1, 0).v, (0.3, 1).v, (1.3, 1).v]),
+        );
+
+        expect(order, [
+          1, 2, 5, 1, 4, 5, //
+          0, 1, 4, 0, 3, 4, //
+          4, 5, 8, 4, 7, 8, //
+          3, 4, 7, 3, 6, 7, //
+        ]);
+      });
+
+      test('decides for each row', () {
+        // The sides bow out to the right: the top half of the patch leans
+        // forward and the bottom half leans back.
+        final order = paintOrder(
+          patch([
+            (0, 0).v.bezier(south: (0.3, 1 / 3).v),
+            (1, 0).v.bezier(south: (1.3, 1 / 3).v),
+            (0, 1).v.bezier(north: (0.3, 2 / 3).v),
+            (1, 1).v.bezier(north: (1.3, 2 / 3).v),
+          ]),
+        );
+
+        expect(order, [
+          1, 2, 5, 1, 4, 5, //
+          0, 1, 4, 0, 3, 4, //
+          3, 4, 7, 3, 6, 7, //
+          4, 5, 8, 4, 7, 8, //
+        ]);
+      });
+
+      test('keeps the rows in order and paints every triangle once', () {
+        const tessellation = 6;
+        final forward =
+            TessellatedMesh(tessellation: tessellation).debugIndices;
+        final order = paintOrder(
+          patch([
+            (0, 0).v.bezier(south: (0.3, 1 / 3).v),
+            (1, 0).v.bezier(south: (1.3, 1 / 3).v),
+            (0, 1).v.bezier(north: (0.3, 2 / 3).v),
+            (1, 1).v.bezier(north: (1.3, 2 / 3).v),
+          ]),
+          tessellation: tessellation,
+        );
+
+        expect(order, isNot(forward));
+        const perRow = tessellation * 6;
+        for (var row = 0; row < tessellation; row++) {
+          String key(List<int> triangle) => triangle.join(',');
+          final expected = triangles(
+            forward.sublist(row * perRow, (row + 1) * perRow),
+          ).map(key).toSet();
+          final actual = triangles(
+            order.sublist(row * perRow, (row + 1) * perRow),
+          ).map(key).toSet();
+          expect(actual, expected, reason: 'row $row');
+        }
+      });
+
+      test('is not kept between patches', () {
+        final tessellated = TessellatedMesh(tessellation: 2);
+        Uint16List orderOf(OMeshRect patch) =>
+            tessellated.debugPaintOrderForPatch(
+              cornerIndices: const [0, 1, 2, 3],
+              verticesMesh: RenderedOMeshRect(mesh: patch, rect: rect),
+            );
+
+        final bowed = orderOf(
+          patch([
+            (0, 0).v.bezier(south: (0.3, 1 / 3).v),
+            (1, 0).v.bezier(south: (1.3, 1 / 3).v),
+            (0, 1).v.bezier(north: (0.3, 2 / 3).v),
+            (1, 1).v.bezier(north: (1.3, 2 / 3).v),
+          ]),
+        );
+        final leaningBack = orderOf(
+          patch([(0.3, 0).v, (1.3, 0).v, (0, 1).v, (1, 1).v]),
+        );
+
+        expect(bowed, isNot(tessellated.debugIndices));
+        expect(leaningBack, tessellated.debugIndices);
+      });
+    });
+
     test('accepts tessellations from 1 to 254', () {
       expect(() => TessellatedMesh(tessellation: 0), throwsRangeError);
       expect(() => TessellatedMesh(tessellation: -1), throwsRangeError);

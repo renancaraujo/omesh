@@ -74,6 +74,50 @@ OMeshRect _foldedMesh(Color folded, {Color? backgroundColor}) => OMeshRect(
       ],
     );
 
+/// A mesh of one patch that is folded over itself: its rows go right, come
+/// back left and go right again, so that three parts of the patch sit on top
+/// of each other in the middle of it.
+///
+/// Red grows along the rows and green down the columns. The rows go down by
+/// [slant] from the left side of the patch to the right side.
+OMeshRect _sFoldedPatch({required double slant}) {
+  const left = 0.1;
+  const right = 0.9;
+  const out = 1.5;
+  const back = -0.5;
+  OVertex onRow(double x, double y, double along) =>
+      OVertex(x, y + slant * (along - 0.5));
+
+  return OMeshRect(
+    width: 2,
+    height: 2,
+    colorSpace: OMeshColorSpace.linear,
+    smoothColors: false,
+    vertices: [
+      onRow(left, 0.2, 0).bezier(
+        east: onRow(out, 0.2, 1 / 3),
+        south: onRow(left, 0.4, 0),
+      ),
+      onRow(right, 0.2, 1).bezier(
+        west: onRow(back, 0.2, 2 / 3),
+        south: onRow(right, 0.4, 1),
+      ),
+      onRow(left, 0.8, 0).bezier(
+        east: onRow(out, 0.8, 1 / 3),
+        north: onRow(left, 0.6, 0),
+      ),
+      onRow(right, 0.8, 1).bezier(
+        west: onRow(back, 0.8, 2 / 3),
+        north: onRow(right, 0.6, 1),
+      ),
+    ],
+    colors: const [
+      Color(0xff000080), Color(0xffff0080), //
+      Color(0xff00ff80), Color(0xffffff80), //
+    ],
+  );
+}
+
 class _RecordingCanvas implements Canvas {
   final vertices = <Vertices>[];
   Error? errorOnDraw;
@@ -491,6 +535,67 @@ void main() {
         if (apart > furthest) furthest = apart;
       }
       expect(furthest, lessThanOrEqualTo(2));
+    });
+  });
+
+  group('patch folded over itself', () {
+    const size = Size(96, 96);
+    const rect = Rect.fromLTWH(0, 0, 96, 96);
+
+    // The red of the pixels down the middle of the patch, where three parts
+    // of it overlap. Red tells which part shows: it grows along the rows.
+    Future<List<int>> redDownTheMiddle(
+      WidgetTester tester, {
+      required double slant,
+      int tessellation = 12,
+    }) async {
+      final bytes = await _render(
+        tester,
+        painter(_sFoldedPatch(slant: slant), tessellation: tessellation),
+        rect,
+        size: size,
+      );
+      return [
+        for (var y = 26; y <= 70; y++) _pixel(bytes, 48, y, width: 96).$1,
+      ];
+    }
+
+    testWidgets('shows the part from further down the patch', (tester) async {
+      // The rows go down towards the right. On the same spot, the part that
+      // comes first along the rows is the one from further down the patch.
+      final red = await redDownTheMiddle(tester, slant: 0.02);
+      expect(red, everyElement(lessThan(90)));
+    });
+
+    testWidgets('shows the same part with rows going up', (tester) async {
+      // Now the part that comes last along the rows is from further down.
+      final red = await redDownTheMiddle(tester, slant: -0.02);
+      expect(red, everyElement(greaterThan(165)));
+    });
+
+    testWidgets('shows the part further along the rows on a tie',
+        (tester) async {
+      final red = await redDownTheMiddle(tester, slant: 0);
+      expect(red, everyElement(greaterThan(165)));
+    });
+
+    testWidgets('has no stripes at any tessellation', (tester) async {
+      for (final tessellation in [5, 12, 30]) {
+        for (final slant in [0.004, 0.02, 0.1, -0.004, -0.1]) {
+          final red = await redDownTheMiddle(
+            tester,
+            slant: slant,
+            tessellation: tessellation,
+          );
+          for (var i = 1; i < red.length; i++) {
+            expect(
+              (red[i] - red[i - 1]).abs(),
+              lessThan(40),
+              reason: 'tessellation $tessellation, slant $slant, row $i',
+            );
+          }
+        }
+      }
     });
   });
 }
