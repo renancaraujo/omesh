@@ -23,16 +23,17 @@ class MaskingUsage extends StatelessWidget {
       blendMode: BlendMode.dstATop,
       mask: Center(
         child: Box(
-          style: Style(
-            $box.padding(0, 10, 30),
-            $text.textAlign(TextAlign.center),
-            $text.style(
-              color: Colors.white,
-              fontSize: 84,
-              fontWeight: FontWeight.w800,
-            ),
+          style: BoxStyler().padding(
+            EdgeInsetsGeometryMix.fromLTRB(10, 0, 10, 30),
           ),
-          child: const StyledText('Mesh\nGradient'),
+          child: StyledText(
+            'Mesh\nGradient',
+            style: TextStyler()
+                .textAlign(TextAlign.center)
+                .color(Colors.white)
+                .fontSize(84)
+                .fontWeight(FontWeight.w800),
+          ),
         ),
       ),
       child: SizedBox(
