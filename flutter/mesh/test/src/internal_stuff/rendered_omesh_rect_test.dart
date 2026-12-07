@@ -203,19 +203,84 @@ void main() {
         );
       });
 
-      test(
-          'points straight at both neighbors of a line that goes back the '
-          'exact way it came', () {
-        final vertices = _render(
-          _mesh3x3([
-            (0, 0).v, (0.5, 0).v, (1, 0).v, //
-            (0, 0.5).v, (0.9, 0.5).v, (0.6, 0.5).v, //
-            (0, 1).v, (0.5, 1).v, (1, 1).v, //
-          ]),
-        );
+      group('on a line that goes back the exact way it came', () {
+        // The middle vertex slides along its row, past the one to its east
+        // at 0.6.
+        RenderedOVertex middleAt(double x) => _render(
+              _mesh3x3([
+                (0, 0).v, (0.5, 0).v, (1, 0).v, //
+                (0, 0.5).v, (x, 0.5).v, (0.6, 0.5).v, //
+                (0, 1).v, (0.5, 1).v, (1, 1).v, //
+              ]),
+            )[4];
 
-        expect(vertices[4].west, _closeToOffset(const Offset(600, 500)));
-        expect(vertices[4].east, _closeToOffset(const Offset(800, 500)));
+        test('leaves both control points on the vertex', () {
+          final middle = middleAt(0.9);
+
+          expect(middle.west, middle.p);
+          expect(middle.east, middle.p);
+          // The column through the vertex still bends as usual.
+          expect(middle.north, _closeToOffset(const Offset(900, 286.563)));
+          expect(middle.south, _closeToOffset(const Offset(900, 713.437)));
+        });
+
+        test('does the same on a column', () {
+          final middle = _render(
+            _mesh3x3([
+              (0, 0).v, (0.5, 0).v, (1, 0).v, //
+              (0, 0.5).v, (0.5, 0.9).v, (1, 0.5).v, //
+              (0, 1).v, (0.5, 0.6).v, (1, 1).v, //
+            ]),
+          )[4];
+
+          expect(middle.north, middle.p);
+          expect(middle.south, middle.p);
+        });
+
+        test('still points at both neighbors right after the crossing', () {
+          final middle = middleAt(0.6001);
+
+          // A third of the way to each neighbor, as just before the crossing.
+          expect(middle.west, _closeToOffset(const Offset(400.067, 500)));
+          expect(middle.east, _closeToOffset(const Offset(600.067, 500)));
+        });
+
+        test('lets go of the neighbors little by little', () {
+          var lastGrip = 1.0;
+          // The edge to the east grows from nothing to 15% of the one to the
+          // west, which is at 0.6 / 0.85.
+          for (var x = 0.601; x < 0.705; x += 0.004) {
+            final middle = middleAt(x);
+            final grip = (middle.west - middle.p).distance / (x * 1000 / 3);
+
+            expect(middle.west.dx, lessThan(middle.p.dx));
+            expect(middle.east.dx, lessThan(middle.p.dx));
+            expect(grip, lessThan(lastGrip));
+            expect(
+              (middle.east - middle.p).distance / ((x - 0.6) * 1000 / 3),
+              closeTo(grip, 1e-3),
+            );
+            lastGrip = grip;
+          }
+          expect(lastGrip, closeTo(0, 0.01));
+
+          final after = middleAt(0.6 / 0.85 + 0.001);
+          expect(after.west, after.p);
+          expect(after.east, after.p);
+        });
+
+        test('never moves a control point much from one step to the next', () {
+          const step = 0.002;
+          var last = middleAt(0.5);
+          for (var x = 0.5 + step; x < 0.9; x += step) {
+            final middle = middleAt(x);
+            // A step moves the vertex 2 px. The control points follow within
+            // a few times that, crossing or not.
+            expect((middle.west - last.west).distance, lessThan(12));
+            expect((middle.east - last.east).distance, lessThan(12));
+            last = middle;
+          }
+        });
       });
 
       test('copes with two vertices on the same spot', () {

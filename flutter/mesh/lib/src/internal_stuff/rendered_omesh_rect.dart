@@ -105,7 +105,9 @@ class RenderedOVertex {
   /// vertex without a kink, wherever the neighbors are, which is what keeps
   /// the mesh in shape when it is folded over itself.
   ///
-  /// A vertex at the end of the line points at its only neighbor.
+  /// A vertex at the end of the line points at its only neighbor. Where the
+  /// line goes back the exact way it came there is no bisector, and both
+  /// control points sit on the vertex.
   static (OVertex, OVertex) _inferControlPoints(
     OVertex? previous,
     OVertex vertex,
@@ -142,10 +144,21 @@ class RenderedOVertex {
     }
     final bisectorLength = sqrt(bisectorX * bisectorX + bisectorY * bisectorY);
     if (bisectorLength < 1e-9) {
-      // The line goes back the exact way it came, so no side is the bisector.
+      // The line goes back the exact way it came, so no side is the bisector
+      // and both control points sit on the vertex.
+      //
+      // A vertex gets here by sliding along the line through a neighbor, with
+      // control points a third of the way to each neighbor until then. They
+      // let go of that little by little while the edge to that neighbor is
+      // still short, so the mesh does not jump on the frame of the crossing.
+      final shorter = min(inLength, outLength);
+      final longer = max(inLength, outLength);
+      final grip = longer > 0
+          ? 1.0 - _smoothStep(shorter / (longer * _hairpinGripRatio))
+          : 0.0;
       return (
-        _aThirdOfTheWay(vertex, previous),
-        _aThirdOfTheWay(vertex, next),
+        _partOfTheWay(vertex, previous, _oneThird * grip),
+        _partOfTheWay(vertex, next, _oneThird * grip),
       );
     }
 
@@ -165,10 +178,25 @@ class RenderedOVertex {
 
   static const double _oneThird = 1 / 3;
 
-  static OVertex _aThirdOfTheWay(OVertex from, OVertex to) => OVertex(
-        from.x + (to.x - from.x) * _oneThird,
-        from.y + (to.y - from.y) * _oneThird,
+  /// On a line that goes back the exact way it came, how long the shorter
+  /// edge is, as a share of the longer one, when the control points have let
+  /// go of their neighbors.
+  static const double _hairpinGripRatio = 0.15;
+
+  static OVertex _aThirdOfTheWay(OVertex from, OVertex to) =>
+      _partOfTheWay(from, to, _oneThird);
+
+  static OVertex _partOfTheWay(OVertex from, OVertex to, double part) =>
+      OVertex(
+        from.x + (to.x - from.x) * part,
+        from.y + (to.y - from.y) * part,
       );
+
+  /// Eases from 0 to 1 as [x] goes from 0 to 1, with no kink at either end.
+  static double _smoothStep(double x) {
+    final t = x.clamp(0.0, 1.0);
+    return t * t * (3 - 2 * t);
+  }
 
   /// The position of the vertex.
   final ui.Offset p;
