@@ -58,9 +58,16 @@ class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
   /// Whether to quantize coordinates to fixed16/float32 for shorter output.
   final bool compact;
 
+  /// Whether [byte] is the first byte of a rectangular mesh, its width.
+  static bool isFirstByte(int byte) => _isValidDimension(byte);
+
   @override
   OMeshRect get(ByteReader reader, [Endian? endian]) {
-    final width = reader.uint8();
+    return getAfterWidth(reader, reader.uint8(), endian);
+  }
+
+  /// Reads a mesh whose first byte, its [width], was already read.
+  OMeshRect getAfterWidth(ByteReader reader, int width, [Endian? endian]) {
     final height = reader.uint8();
     if (!_isValidDimension(width) || !_isValidDimension(height)) {
       throw FormatException('Invalid mesh size ${width}x$height');

@@ -745,6 +745,133 @@ void main() {
         );
       }
     });
+
+    test('throws a FormatException on a hash with several meshes', () {
+      final hash = getHashFromMeshes([_verySimpleOMesh, _simpleOMesh]);
+
+      expect(
+        () => getMeshFromHash(hash),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            "O'Mesh data has 2 meshes, expected one",
+          ),
+        ),
+      );
+    });
+  });
+
+  group('getHashFromMeshes', () {
+    final meshes = [for (final fixture in _fixtures) fixture.mesh];
+
+    test('encodes several meshes that decode in the same order', () {
+      for (final codec in [
+        OMeshBinaryFormatCodec.v2,
+        OMeshBinaryFormatCodec.v2Compact,
+      ]) {
+        final hash = getHashFromMeshes(meshes, codec: codec);
+
+        expect(getMeshesFromHash(hash), meshes);
+        expect(getMeshesFromHash(hash.substring(3)), meshes);
+        expect(
+          getMeshesFromHash(getHashFromMeshes(meshes.reversed.toList())),
+          meshes.reversed,
+        );
+      }
+    });
+
+    test('of one mesh is the hash of that mesh', () {
+      for (final fixture in _fixtures) {
+        expect(
+          getHashFromMeshes([fixture.mesh]),
+          fixture.v2Hash,
+          reason: fixture.name,
+        );
+        expect(
+          getHashFromMeshes(
+            [fixture.mesh],
+            codec: OMeshBinaryFormatCodec.v1,
+          ),
+          fixture.v1Hash,
+          reason: fixture.name,
+        );
+      }
+    });
+
+    test('of several meshes is the same on every platform', () {
+      final hash = getHashFromMeshes(meshes);
+
+      expect(
+        getHashFromMeshes([_verySimpleOMesh, _verySimpleOMesh]),
+        'OM:wmNi4mQAA3UBCAmCjBxuk1cyMDIwMuGVBQDoHA',
+      );
+      expect(hash.length, 725);
+      expect(_digest(hash), 154269827);
+    });
+
+    test('of several meshes is shorter than a hash for each mesh', () {
+      final separate = [
+        for (final mesh in meshes) getHashFromMesh(mesh).length,
+      ].reduce((a, b) => a + b);
+
+      expect(getHashFromMeshes(meshes).length, lessThan(separate));
+    });
+
+    test('throws an ArgumentError without meshes', () {
+      for (final codec in [
+        OMeshBinaryFormatCodec.v1,
+        OMeshBinaryFormatCodec.v2,
+        OMeshBinaryFormatCodec.v2Compact,
+      ]) {
+        expect(
+          () => getHashFromMeshes([], codec: codec),
+          throwsArgumentError,
+        );
+      }
+    });
+
+    test('throws an ArgumentError on several meshes with the v1 codec', () {
+      expect(
+        () => getHashFromMeshes(
+          [_verySimpleOMesh, _simpleOMesh],
+          codec: OMeshBinaryFormatCodec.v1,
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
+  group('getMeshesFromHash', () {
+    test('decodes the hash of one mesh', () {
+      for (final fixture in _fixtures) {
+        expect(
+          getMeshesFromHash(fixture.v1Hash),
+          [fixture.mesh],
+          reason: fixture.name,
+        );
+        expect(
+          getMeshesFromHash(fixture.v2Hash),
+          [fixture.mesh],
+          reason: fixture.name,
+        );
+      }
+    });
+
+    test('throws a FormatException for any mistyped character', () {
+      final hash = getHashFromMeshes([_verySimpleOMesh, _verySimpleOMesh]);
+
+      for (var i = 3; i < hash.length; i++) {
+        final other = hash[i] == 'A' ? 'B' : 'A';
+        final mistyped = hash.replaceRange(i, i + 1, other);
+
+        expect(
+          () => getMeshesFromHash(mistyped),
+          throwsFormatException,
+          reason: 'character $i',
+        );
+      }
+    });
   });
 
   group('OMeshBinaryFormatCodec', () {
@@ -780,6 +907,21 @@ void main() {
     });
 
     group('v1', () {
+      test('holds exactly one mesh', () {
+        const codec = OMeshBinaryFormatCodec.v1;
+
+        expect(codec.encodeMeshes([_simpleOMesh]), codec.encode(_simpleOMesh));
+        expect(
+          codec.decodeMeshes(codec.encode(_simpleOMesh)),
+          [_simpleOMesh],
+        );
+        expect(() => codec.encodeMeshes([]), throwsArgumentError);
+        expect(
+          () => codec.encodeMeshes([_simpleOMesh, _simpleOMesh]),
+          throwsArgumentError,
+        );
+      });
+
       test('refuses meshes over 15 vertices in a dimension', () {
         expect(
           () => OMeshBinaryFormatCodec.v1.encode(_grid(16, 3)),
@@ -1110,6 +1252,127 @@ void main() {
         ]);
       });
 
+      test('writes several meshes one after the other', () {
+        const codec = OMeshBinaryFormatCodec.v2;
+        final plain = _grid(2, 2, colors: List.filled(4, null));
+        final other = _grid(3, 2);
+
+        expect(codec.encodeMeshes([plain]), _plainV2Data());
+        expect(codec.encodeMeshes([plain, other, plain]), [
+          ..._plainV2Data(),
+          ...codec.encode(other).skip(1),
+          ..._plainV2Data().skip(1),
+        ]);
+      });
+
+      test('reads several meshes in the order they were written', () {
+        final exact = [
+          _complexOMesh,
+          _grid(2, 2),
+          _colorSpacesOMesh,
+          _grid(2, 2),
+        ];
+        final cases = {
+          OMeshBinaryFormatCodec.v2: [...exact, _largeMesh(20)],
+          OMeshBinaryFormatCodec.v2Compact: exact,
+        };
+
+        for (final MapEntry(key: codec, value: meshes) in cases.entries) {
+          final data = codec.encodeMeshes(meshes);
+
+          expect(codec.decodeMeshes(data), meshes);
+          expect(OMeshBinaryFormatCodec.v1.decodeMeshes(data), meshes);
+        }
+      });
+
+      test('picks the coordinate encoding of each mesh on its own', () {
+        const codec = OMeshBinaryFormatCodec.v2;
+        final exact = _grid(2, 2);
+        final precise = _grid(2, 2, offset: (_) => 1 / 3);
+        final data = codec.encodeMeshes([exact, precise]);
+        final second = codec.encode(exact).length;
+
+        expect(data[3] >> 6, 0);
+        expect(data[second + 2] >> 6, 2);
+        expect(codec.decodeMeshes(data), [exact, precise]);
+      });
+
+      test('throws an ArgumentError without meshes', () {
+        expect(
+          () => OMeshBinaryFormatCodec.v2.encodeMeshes([]),
+          throwsArgumentError,
+        );
+        expect(
+          () => OMeshBinaryFormatCodec.v2Compact.encodeMeshes([]),
+          throwsArgumentError,
+        );
+      });
+
+      test('decode throws a FormatException on several meshes', () {
+        const codec = OMeshBinaryFormatCodec.v2;
+        final data = codec.encodeMeshes(List.filled(3, _simpleOMesh));
+
+        expect(
+          () => codec.decode(data),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'message',
+              "O'Mesh data has 3 meshes, expected one",
+            ),
+          ),
+        );
+      });
+
+      test('throws a FormatException on an unknown mesh type', () {
+        for (final type in [0, 1]) {
+          final first = _plainV2Data()..[1] = type;
+          final second = Uint8List.fromList(
+            [..._plainV2Data(), type, ..._plainV2Data().skip(2)],
+          );
+
+          for (final data in [first, second]) {
+            expect(
+              () => OMeshBinaryFormatCodec.v2.decodeMeshes(data),
+              throwsA(
+                isA<FormatException>().having(
+                  (e) => e.message,
+                  'message',
+                  'Unknown mesh type $type',
+                ),
+              ),
+            );
+          }
+        }
+      });
+
+      test('reads meshes up to the end of the data', () {
+        const codec = OMeshBinaryFormatCodec.v2;
+        final plain = _grid(2, 2, colors: List.filled(4, null));
+        final data = codec.encodeMeshes([plain, _complexOMesh]);
+        final boundary = _plainV2Data().length;
+
+        for (var length = 0; length < data.length; length++) {
+          final cut = Uint8List.sublistView(data, 0, length);
+
+          if (length == boundary) {
+            expect(codec.decodeMeshes(cut), [plain]);
+            continue;
+          }
+          expect(
+            () => codec.decodeMeshes(cut),
+            throwsA(
+              isA<FormatException>().having(
+                (e) => e.message,
+                'message',
+                startsWith("O'Mesh data is truncated or invalid: "),
+              ),
+            ),
+            reason: '$length of ${data.length} bytes',
+          );
+        }
+      });
+
       test('writes each color with its shortest exact fixed-width encoding',
           () {
         List<int> colorData(Color color) {
@@ -1249,7 +1512,9 @@ void main() {
         }
 
         final invalid = {
-          'Invalid mesh size 1x2': withByte(1, 1),
+          'Unknown mesh type 0': withByte(1, 0),
+          'Unknown mesh type 1': withByte(1, 1),
+          'Invalid mesh size 2x0': withByte(2, 0),
           'Invalid mesh size 2x1': withByte(2, 1),
           'Unknown mesh color space 3': withByte(3, 0x08 | 3),
           'Unknown mesh color space 4': withByte(3, 0x08 | 4),
