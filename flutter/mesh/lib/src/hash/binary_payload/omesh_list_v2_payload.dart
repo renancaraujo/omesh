@@ -3,7 +3,7 @@ import 'package:binarize/binarize.dart'
 import 'package:mesh/mesh.dart';
 import 'package:mesh/src/hash/binary_payload/omesh_rect_v2_payload.dart';
 
-/// The first byte of the optional data that can follow the meshes.
+// The byte that ends the meshes when there is data after them.
 const _kOptionalDataMarker = 0;
 
 /// {@template omesh_list_v2_payload_type}
@@ -11,10 +11,6 @@ const _kOptionalDataMarker = 0;
 ///
 /// The meshes are stored one after the other. The type of a mesh is told by
 /// its first byte, which for a rectangular mesh is its width.
-///
-/// After the last mesh comes the end of the data or the optional data, which
-/// goes up to the end of the data. Reading skips the optional data and
-/// writing does not write any.
 /// {@endtemplate}
 class OMeshListV2PayloadType extends PayloadType<List<OMeshRect>> {
   /// {@macro omesh_list_v2_payload_type}
