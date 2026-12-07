@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:example/examples/advanced.dart';
 import 'package:example/examples/basic.dart';
 import 'package:example/examples/custom_animation.dart';
+import 'package:example/examples/dither.dart';
 import 'package:example/examples/instrinsic_animation.dart';
 import 'package:example/examples/masking.dart';
 import 'package:material_ui/material_ui.dart';
@@ -51,6 +52,16 @@ An example to illustrate animation from an animation controller.''',
     title: 'Masking Usage',
     description: 'A simple example how to apply WidgetMask to OMeshGradient',
     code: MaskingUsage.code,
+  ),
+  dither(
+    view: DitherUsage(),
+    title: 'Dither',
+    description: '''
+Often, banding can occur in slow, dark gradients due to the limited color depth of 8-bit colors. Dither is a way to reduce this banding by adding a small amount of noise to the gradient.
+Dither is on by default, adding plus or minus one color step before colors are rounded to 8 bits. It should be invisible at normal brightness.
+To opt out of dithering, set dither: false.
+Drag across the image to compare dither off (left) and on (right). On Impeller, dither removes banding on opaque meshes but not on translucent ones.''',
+    code: DitherUsage.code,
   ),
   ;
 
@@ -101,7 +112,7 @@ class _MainState extends State<Main> {
                 style: BoxStyler()
                     .alignment(Alignment.center)
                     .width(145)
-                    .maxHeight(180)
+                    .maxHeight(216)
                     .borderRadius(
                       BorderRadiusGeometryMix.right(const Radius.circular(16)),
                     )

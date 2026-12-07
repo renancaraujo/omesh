@@ -25,6 +25,7 @@ uniform float uBias10;
 uniform float uBias11;
 uniform float uInterpolationMode;
 uniform float uDebugMode;
+uniform float uDitherLsb; // TPDF dither in 8-bit steps, not scaled by alpha (0 = off)
 
 out vec4 fragColor;
 
@@ -283,6 +284,16 @@ void debugMode(vec2 uv, vec2 pos, inout vec4 color) {
     }
 }
 
+// Dave Hoskins, "Hash without Sine" (MIT). Float-only: SkSL / GLES safe.
+// Two independent uniform [0,1) samples per pixel; their difference gives
+// exact zero-mean triangular-PDF white noise in (-1, 1) without the periodic
+// diagonal streaks of IGN (which moire when Impeller warps a patch snapshot).
+vec2 ditherHash22(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.xx + p3.yz) * p3.zy);
+}
+
 void main() {
     vec2 pos = FlutterFragCoord().xy;
     vec2 uv = pos / uSize;
@@ -291,6 +302,17 @@ void main() {
     fragment(uv, pos, color);
     if(uDebugMode > 0.0) {
         debugMode(uv, pos, color);
+    }
+    if(uDitherLsb > 0.0) {
+        // Last, and not scaled by alpha: it targets the 8-bit premultiplied store.
+        vec2 h = ditherHash22(mod(floor(pos), 4096.0));
+        float d = h.x - h.y;
+        // Keep the noise inside [0, alpha], but never pull a channel past its
+        // own value: lab and xyY can give translucent rgb above alpha, and
+        // that must stay as it is with dither off.
+        vec3 lo = min(color.rgb, vec3(0.0));
+        vec3 hi = max(color.rgb, vec3(color.a));
+        color.rgb = clamp(color.rgb + d * uDitherLsb / 255.0, lo, hi);
     }
     fragColor = color;
 }
