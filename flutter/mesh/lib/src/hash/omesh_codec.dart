@@ -48,15 +48,15 @@ class OMeshBinaryFormatCodec extends Codec<OMeshRect, Uint8List> {
     specVersion: 2,
   );
 
-  /// A [v2] codec that quantizes coordinates for shorter output.
+  /// A [v2] codec that rounds coordinates for shorter output.
   ///
-  /// Coordinates within `[-3.2768, 3.2767]` are quantized to steps of
-  /// `1 / 10000` (sub-pixel on 8K screens); coordinates outside that range
-  /// fall back to float32 (or float64 for extreme/non-finite values).
-  /// Coordinates that already fit `1 / 10000` and all colors are kept exactly.
+  /// When every coordinate of the mesh is within `[-3.2768, 3.2767]`, they
+  /// are all rounded to steps of `1 / 10000`. Otherwise they are all stored
+  /// as float32, or as float64 when one of them is not finite or does not
+  /// fit in a float32. Colors are kept exactly.
   ///
-  /// This is lossy for coordinates that need more precision than `1 / 10000`:
-  /// such a mesh is not equal to itself after encoding and decoding.
+  /// This is lossy: a mesh with coordinates that need more precision than
+  /// that is not equal to itself after encoding and decoding.
   static const v2Compact = OMeshBinaryFormatCodec._(
     specVersion: 2,
     compact: true,

@@ -28,8 +28,7 @@ const _kSpecVersionMask = 0x3F;
 /// By default the mesh is encoded with [OMeshBinaryFormatCodec.v2], which is
 /// lossless. Pass [codec] to choose another format:
 /// * [OMeshBinaryFormatCodec.v2Compact] for shorter hashes of meshes with
-///   high-precision coordinates, quantizing coordinates to steps of `1 / 10000`
-///   (or float32 outside `[-3.2768, 3.2767]`).
+///   very precise coordinates, at the cost of rounding them.
 /// * [OMeshBinaryFormatCodec.v1] for hashes that can be read by versions of
 ///   this package prior to the introduction of
 ///   [OMeshBinaryFormatCodec.v2].
