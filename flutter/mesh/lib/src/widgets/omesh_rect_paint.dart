@@ -5,8 +5,6 @@ import 'package:cached_value/cached_value.dart';
 
 import 'package:flutter/foundation.dart'
     show debugPrint, kDebugMode, visibleForTesting;
-import 'package:flutter/rendering.dart'
-    show BlendMode, Canvas, Color, Paint, Rect;
 
 import 'package:flutter_shaders/flutter_shaders.dart';
 import 'package:mesh/internal_stuff.dart';
@@ -200,7 +198,7 @@ class OMeshRectPaint {
     ),
   ).withDependency(() => _paintedTessellation);
 
-  Rect _paintRect = Rect.zero;
+  Size _paintSize = Size.zero;
 
   /// How many times the texture grid was built.
   @visibleForTesting
@@ -213,7 +211,7 @@ class OMeshRectPaint {
     final textureMesh = RenderedOMeshRect(
       mesh: meshRect,
       normalizedVerticesOverride: _textureVerticesCache.value,
-      rect: Rect.fromLTWH(0, 0, _paintRect.width, _paintRect.height),
+      rect: Offset.zero & _paintSize,
     );
     final patches = _patchesCache.value;
     final grid = Float32List(patches.length * floatsPerPatch);
@@ -227,13 +225,13 @@ class OMeshRectPaint {
     }
     return grid;
   }).withDependency(
-    () => (meshRect.width, meshRect.height, _paintRect, _paintedTessellation),
+    () => (meshRect.width, meshRect.height, _paintSize, _paintedTessellation),
   );
 
   /// Paints the mesh into the given [canvas] and [rect].
   void paint(Canvas canvas, Rect rect) {
     _needsRepaint = false;
-    _paintRect = rect;
+    _paintSize = rect.size;
 
     // Background color
     if (meshRect.backgroundColor != null) {
