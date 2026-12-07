@@ -284,14 +284,14 @@ void debugMode(vec2 uv, vec2 pos, inout vec4 color) {
     }
 }
 
-// Jorge Jimenez, Interleaved Gradient Noise (SIGGRAPH 2014).
-float ditherIgn(vec2 p) {
-    return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
-}
-// Uniform [0,1) -> triangular PDF [-1,1].
-float toTriangular(float v) {
-    float o = v * 2.0 - 1.0;
-    return sign(o) * (1.0 - sqrt(1.0 - abs(o)));
+// Dave Hoskins, "Hash without Sine" (MIT). Float-only: SkSL / GLES safe.
+// Two independent uniform [0,1) samples per pixel; their difference gives
+// exact zero-mean triangular-PDF white noise in (-1, 1) without the periodic
+// diagonal streaks of IGN (which moire when Impeller warps a patch snapshot).
+vec2 ditherHash22(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.xx + p3.yz) * p3.zy);
 }
 
 void main() {
@@ -305,7 +305,8 @@ void main() {
     }
     if(uDitherLsb > 0.0) {
         // Last, and not scaled by alpha: it targets the 8-bit premultiplied store.
-        float d = toTriangular(ditherIgn(mod(floor(pos), 4096.0)));
+        vec2 h = ditherHash22(mod(floor(pos), 4096.0));
+        float d = h.x - h.y;
         // Keep the noise inside [0, alpha], but never pull a channel past its
         // own value: lab and xyY can give translucent rgb above alpha, and
         // that must stay as it is with dither off.
