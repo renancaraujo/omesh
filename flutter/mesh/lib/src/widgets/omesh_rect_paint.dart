@@ -318,19 +318,28 @@ class OMeshRectPaint {
     final textureGrid = _textureGridCache.value;
     final floatsPerPatch = tessellated.floatsPerPatch;
 
+    // A patch replaces what is under it. Blending it over would show the
+    // patches it covers through any color that is not opaque. Replacing
+    // takes a layer of its own, or the mesh would also replace what was
+    // painted before it. A mesh of opaque colors covers what is under it
+    // either way, and is painted without the layer.
+    final isOpaque = colors.every((color) => color.a >= 1);
+
     // With dither on, the background is drawn inside the layer, so the
     // dithered patches are blended onto it before the only rounding to
     // 8 bits. Drawn under the layer, the layer's restore rounds a second
     // time without dither and the bands come back.
-    final backgroundInLayer = dither;
+    final backgroundInLayer = dither && !isOpaque;
     final backgroundColor = meshRect.backgroundColor;
     if (backgroundColor != null && !backgroundInLayer) {
       canvas.drawRect(rect, Paint()..color = backgroundColor);
     }
-    canvas.saveLayer(
-      rect,
-      Paint(),
-    );
+    if (!isOpaque) {
+      canvas.saveLayer(
+        rect,
+        Paint(),
+      );
+    }
     if (backgroundColor != null && backgroundInLayer) {
       canvas.drawRect(rect, Paint()..color = backgroundColor);
     }
@@ -355,6 +364,7 @@ class OMeshRectPaint {
         // of blending itself onto the background that is in there.
         layerBackground: backgroundInLayer ? backgroundColor : null,
         rect: rect,
+        blendMode: isOpaque ? BlendMode.srcOver : BlendMode.src,
       );
 
       final gridOffset = patchIndex * floatsPerPatch;
@@ -381,7 +391,9 @@ class OMeshRectPaint {
         vertices.dispose();
       }
     }
-    canvas.restore();
+    if (!isOpaque) {
+      canvas.restore();
+    }
   }
 
   Paint _getShaderPaint({
@@ -392,12 +404,12 @@ class OMeshRectPaint {
     required List<Color> neighborColors,
     required Color? layerBackground,
     required Rect rect,
+    required BlendMode blendMode,
   }) {
     return Paint()
-      // A patch replaces what is under it. Blending it over would show the
-      // patches it covers through any color that is not opaque. The shader
-      // blends it onto [layerBackground], which it replaces too.
-      ..blendMode = BlendMode.src
+      // The shader blends the patch onto [layerBackground], which the patch
+      // replaces along with the rest of what is under it in the layer.
+      ..blendMode = blendMode
       ..shader = (shaderProvider.getShaderFor(patchIndex)
         ..setFloatUniforms(
           (s) => s

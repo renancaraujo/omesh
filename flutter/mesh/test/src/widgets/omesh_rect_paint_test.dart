@@ -120,13 +120,23 @@ OMeshRect _sFoldedPatch({required double slant}) {
 
 class _RecordingCanvas implements Canvas {
   final vertices = <Vertices>[];
+  final blendModes = <BlendMode>[];
+  int layers = 0;
+  int restores = 0;
   Error? errorOnDraw;
 
   @override
   void drawVertices(Vertices vertices, BlendMode blendMode, Paint paint) {
     this.vertices.add(vertices);
+    blendModes.add(paint.blendMode);
     if (errorOnDraw case final error?) throw error;
   }
+
+  @override
+  void saveLayer(Rect? bounds, Paint paint) => layers++;
+
+  @override
+  void restore() => restores++;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
@@ -323,6 +333,69 @@ void main() {
       expect(canvas.vertices, hasLength(1));
       expect(canvas.vertices.single.debugDisposed, isTrue);
     });
+  });
+
+  group('layer', () {
+    const rect = Rect.fromLTWH(0, 0, 64, 64);
+
+    test('an opaque mesh is painted without one', () {
+      final canvas = _RecordingCanvas();
+      painter(_mesh3x3).paint(canvas, rect);
+
+      expect(canvas.layers, 0);
+      expect(canvas.restores, 0);
+      expect(canvas.blendModes, everyElement(BlendMode.srcOver));
+    });
+
+    test('a mesh with a color that is not opaque replaces on one', () {
+      final canvas = _RecordingCanvas();
+      painter(
+        _grid(3, 3, [
+          ..._mesh3x3.colors.take(8).cast(),
+          _green.withValues(alpha: 0.5),
+        ]),
+      ).paint(canvas, rect);
+
+      expect(canvas.layers, 1);
+      expect(canvas.restores, 1);
+      expect(canvas.blendModes, everyElement(BlendMode.src));
+    });
+
+    test('follows the colors on a reused painter', () {
+      final paint = painter(_mesh3x3);
+      final opaque = _RecordingCanvas();
+      paint.paint(opaque, rect);
+      expect(opaque.layers, 0);
+
+      final translucent = _RecordingCanvas();
+      paint
+        ..meshRect = _grid(3, 3, List.filled(9, const Color(0x80ff0000)))
+        ..paint(translucent, rect);
+      expect(translucent.layers, 1);
+    });
+
+    for (final dither in [true, false]) {
+      testWidgets(
+          'an opaque mesh is painted over its background, with dither '
+          '${dither ? 'on' : 'off'}', (tester) async {
+        final mesh = _grid(3, 3, _mesh3x3.colors.cast(), extent: 0.5)
+            .copyWith(backgroundColor: _green);
+        final canvas = _RecordingCanvas();
+        painter(mesh, dither: dither).paint(canvas, rect);
+        expect(canvas.layers, 0);
+        expect(canvas.blendModes, everyElement(BlendMode.srcOver));
+
+        final bytes = await _render(
+          tester,
+          painter(mesh, dither: dither),
+          rect,
+        );
+        _expectMatches(bytes, mesh, const Rect.fromLTWH(0, 0, 32, 32));
+        expect(_pixel(bytes, 48, 16), (0, 255, 0));
+        expect(_pixel(bytes, 16, 48), (0, 255, 0));
+        expect(_pixel(bytes, 48, 48), (0, 255, 0));
+      });
+    }
   });
 
   group('texture grid cache', () {
@@ -535,6 +608,27 @@ void main() {
         if (apart > furthest) furthest = apart;
       }
       expect(furthest, lessThanOrEqualTo(2));
+    });
+
+    testWidgets('an opaque mesh leaves what is around it alone',
+        (tester) async {
+      final mesh = _grid(3, 3, _mesh3x3.colors.cast(), extent: 0.5);
+      final recorder = PictureRecorder();
+      final canvas = Canvas(recorder)..drawPaint(Paint()..color = _green);
+      painter(mesh).paint(canvas, rect);
+      final picture = recorder.endRecording();
+      final bytes = (await tester.runAsync(() async {
+        final image = await picture.toImage(64, 64);
+        final bytes = await image.toByteData();
+        image.dispose();
+        return bytes;
+      }))!;
+      picture.dispose();
+
+      _expectMatches(bytes, mesh, const Rect.fromLTWH(0, 0, 32, 32));
+      expect(_pixel(bytes, 48, 16), (0, 255, 0));
+      expect(_pixel(bytes, 16, 48), (0, 255, 0));
+      expect(_pixel(bytes, 48, 48), (0, 255, 0));
     });
   });
 
