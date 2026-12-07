@@ -89,20 +89,15 @@ class OMeshGradient extends StatelessWidget {
   /// The mesh that will be rendered.
   final OMeshRect mesh;
 
-  /// Whether to add a plus or minus one color step dither that removes
-  /// banding.
+  /// Whether to enable dithering for the mesh gradient.
   ///
   /// {@template omesh-dither}
-  /// Defaults to true. Set it to false to draw the mesh as without dither.
+  /// Defaults to true. Set it to false to disable dithering.
   ///
   /// The dither is added in the mesh shader before colors are rounded to
   /// 8 bits, so it is invisible at normal contrast but breaks up the
   /// stair-steps of slow, dark gradients. While it is on, the background
   /// color is drawn inside the mesh layer.
-  ///
-  /// On Impeller it removes banding on opaque meshes but not on translucent
-  /// ones: Impeller rounds each translucent patch to 8 bits before blending
-  /// it over the background.
   /// {@endtemplate}
   final bool dither;
 

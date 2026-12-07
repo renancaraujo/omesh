@@ -386,7 +386,7 @@ class _MyWidgetState extends State<MyWidget> with SingleTickerProviderStateMixin
 
 ### 5. Dither
 
-Slow, dark gradients can show bands, because each color channel has only 256 levels. Dither adds plus or minus one color level before colors are rounded, which breaks up the bands. At normal brightness you can't see the dither itself.
+Slow, dark gradients can show bands, because each color channel has only 256 levels. Dither adds plus or minus one color level before colors are rounded, which breaks up the bands.
 
 Dither is on by default in `OMeshGradient`, `AnimatedOMeshGradient` and `OMeshRectPaint`.
 
@@ -453,7 +453,7 @@ See below the differences between different tessellation factors (3 and 30):
 
 Check that `dither` isn't set to `false`. See [Dither](#5-dither).
 
-On Impeller, dither cannot remove bands from translucent meshes, because Impeller rounds each translucent patch to 8 bits before blending it over the background. Use opaque colors (alpha `ff`) where bands show.
+On Impeller, dither cannot remove bands from transparent meshes, because Impeller rounds each translucent patch to 8 bits before blending it over the background. Use opaque colors where bands show.
 
 ---
 

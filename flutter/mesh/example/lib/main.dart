@@ -57,7 +57,10 @@ An example to illustrate animation from an animation controller.''',
     view: DitherUsage(),
     title: 'Dither',
     description: '''
-Dither is on by default and removes the bands of slow, dark gradients. It adds plus or minus one color step before colors are rounded to 8 bits, so it is invisible at normal brightness. Set dither: false to turn it off. Drag across the image to compare dither off (left) and on (right). On Impeller, dither removes banding on opaque meshes but not on translucent ones.''',
+Often, banding can occur in slow, dark gradients due to the limited color depth of 8-bit colors. Dither is a way to reduce this banding by adding a small amount of noise to the gradient.
+Dither is on by default, adding plus or minus one color step before colors are rounded to 8 bits. It should be invisible at normal brightness.
+To opt out of dithering, set dither: false.
+Drag across the image to compare dither off (left) and on (right). On Impeller, dither removes banding on opaque meshes but not on translucent ones.''',
     code: DitherUsage.code,
   ),
   ;

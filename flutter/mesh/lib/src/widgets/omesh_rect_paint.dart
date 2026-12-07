@@ -125,8 +125,7 @@ class OMeshRectPaint {
 
   DebugMode? _debugMode;
 
-  /// Whether to add a plus or minus one color step dither that removes
-  /// banding.
+  /// Whether to dither the mesh to remove banding.
   ///
   /// {@macro omesh-dither}
   bool get dither => _dither;
@@ -265,16 +264,6 @@ class OMeshRectPaint {
     _needsRepaint = false;
     _paintSize = rect.size;
 
-    // With dither on, the background is drawn inside the layer, so the
-    // dithered patches are blended onto it before the only rounding to
-    // 8 bits. Drawn under the layer, the layer's restore rounds a second
-    // time without dither and the bands come back.
-    final backgroundInLayer = dither;
-    final backgroundColor = meshRect.backgroundColor;
-    if (backgroundColor != null && !backgroundInLayer) {
-      canvas.drawRect(rect, Paint()..color = backgroundColor);
-    }
-
     // Extract the current texture vertices, patches and vertex colors
     // from the caches.
     final textureVertices = _textureVerticesCache.value;
@@ -290,6 +279,15 @@ class OMeshRectPaint {
     final textureGrid = _textureGridCache.value;
     final floatsPerPatch = tessellated.floatsPerPatch;
 
+    // With dither on, the background is drawn inside the layer, so the
+    // dithered patches are blended onto it before the only rounding to
+    // 8 bits. Drawn under the layer, the layer's restore rounds a second
+    // time without dither and the bands come back.
+    final backgroundInLayer = dither;
+    final backgroundColor = meshRect.backgroundColor;
+    if (backgroundColor != null && !backgroundInLayer) {
+      canvas.drawRect(rect, Paint()..color = backgroundColor);
+    }
     canvas.saveLayer(
       rect,
       Paint(),

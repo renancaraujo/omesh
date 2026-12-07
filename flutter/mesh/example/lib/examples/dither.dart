@@ -10,17 +10,18 @@ OMeshGradient(
   // gradients. Set it to false to turn it off.
   dither: false,
   mesh: OMeshRect(
-    width: 2,
+    width: 3,
     height: 2,
+    colorSpace: OMeshColorSpace.linear,
     vertices: [
-      (0.0, 0.0).v, (1.0, 0.0).v, // Row 1
+      (0.0, 0.0).v, (0.5, 0.0).v, (1.0, 0.0).v, // Row 1
 
-      (0.0, 1.0).v, (1.0, 1.0).v, // Row 2
+      (0.0, 1.0).v, (0.5, 1.0).v, (1.0, 1.0).v, // Row 2
     ],
     colors: const [
-      Color(0xff16141f), Color(0xff1f1a2e), // Row 1
+      Color(0xff0c0c14), Color(0xff0c0c14), Color(0xff0c0c14), // Row 1
 
-      Color(0xff1a1730), Color(0xff2a1f3a), // Row 2
+      Color(0xff0c0c14), Color(0xff202028), Color(0xff0c0c14), // Row 2
     ],
   ),
 );
@@ -31,8 +32,7 @@ OMeshGradient(
 }
 
 class _DitherUsageState extends State<DitherUsage> {
-  /// Where the split between the two halves is, from 0 (left) to 1 (right).
-  double split = 0.5;
+  double comparatorPosition = 0.5;
   bool boost = true;
 
   @override
@@ -41,7 +41,8 @@ class _DitherUsageState extends State<DitherUsage> {
       builder: (context, constraints) {
         void moveSplit(Offset position) {
           setState(() {
-            split = (position.dx / constraints.maxWidth).clamp(0.0, 1.0);
+            comparatorPosition =
+                (position.dx / constraints.maxWidth).clamp(0.0, 1.0);
           });
         }
 
@@ -59,14 +60,14 @@ class _DitherUsageState extends State<DitherUsage> {
                   mesh: ditherExampleMesh,
                 ),
                 ClipRect(
-                  clipper: _RightOf(split),
+                  clipper: _RightClipper(comparatorPosition),
                   child: OMeshGradient(
                     tessellation: 20,
                     mesh: ditherExampleMesh,
                   ),
                 ),
                 Align(
-                  alignment: Alignment(split * 2 - 1, 0),
+                  alignment: Alignment(comparatorPosition * 2 - 1, 0),
                   child: Container(width: 2, color: Colors.white),
                 ),
                 const Positioned(
@@ -132,26 +133,24 @@ const _boost4x = <double>[
   0, 0, 0, 1, 0, //
 ];
 
-/// A dark, fully opaque mesh with slow color changes: the case where
-/// 8-bit colors show bands.
 final ditherExampleMesh = OMeshRect(
-  width: 2,
+  width: 3,
   height: 2,
+  colorSpace: OMeshColorSpace.linear,
   vertices: [
-    (0.0, 0.0).v, (1.0, 0.0).v, // Row 1
+    (0.0, 0.0).v, (0.5, 0.0).v, (1.0, 0.0).v, // Row 1
 
-    (0.0, 1.0).v, (1.0, 1.0).v, // Row 2
+    (0.0, 1.0).v, (0.5, 1.0).v, (1.0, 1.0).v, // Row 2
   ],
   colors: const [
-    Color(0xff16141f), Color(0xff1f1a2e), // Row 1
+    Color(0xff0c0c14), Color(0xff0c0c14), Color(0xff0c0c14), // Row 1
 
-    Color(0xff1a1730), Color(0xff2a1f3a), // Row 2
+    Color(0xff0c0c14), Color(0xff202028), Color(0xff0c0c14), // Row 2
   ],
 );
 
-/// Clips to the part of the box right of [fraction] of its width.
-class _RightOf extends CustomClipper<Rect> {
-  const _RightOf(this.fraction);
+class _RightClipper extends CustomClipper<Rect> {
+  const _RightClipper(this.fraction);
 
   final double fraction;
 
@@ -160,7 +159,8 @@ class _RightOf extends CustomClipper<Rect> {
       Rect.fromLTRB(size.width * fraction, 0, size.width, size.height);
 
   @override
-  bool shouldReclip(_RightOf oldClipper) => oldClipper.fraction != fraction;
+  bool shouldReclip(_RightClipper oldClipper) =>
+      oldClipper.fraction != fraction;
 }
 
 class _Label extends StatelessWidget {
