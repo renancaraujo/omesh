@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:binarize/binarize.dart' show ByteReader, Payload, binarize;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mesh/hash.dart';
 import 'package:mesh/mesh.dart';
@@ -302,6 +303,26 @@ OMeshRect _grid(
 
 OMeshRect _roundTrip(OMeshRect mesh, OMeshBinaryFormatCodec codec) {
   return codec.decode(codec.encode(mesh));
+}
+
+/// The binary format of [specVersion] with [meshes] in it.
+Uint8List _writeMeshes(
+  List<OMeshRect> meshes, {
+  int specVersion = 2,
+  bool compact = false,
+}) {
+  final writer = Payload.write()
+    ..set<OMeshBinaryFormat>(
+      OMeshBinaryFormatPayloadType(compact: compact),
+      (specVersion: specVersion, meshes: meshes),
+    );
+  return binarize(writer);
+}
+
+/// Every mesh in [data].
+List<OMeshRect> _readMeshes(List<int> data) {
+  final reader = Payload.read(data);
+  return reader.get(OMeshBinaryFormatPayloadType.instance).meshes;
 }
 
 /// Applies [change] to the bytes encoded in [hash].
@@ -747,10 +768,10 @@ void main() {
     });
 
     test('throws a FormatException on a hash with several meshes', () {
-      final hash = getHashFromMeshes([_verySimpleOMesh, _simpleOMesh]);
+      final content = _writeMeshes([_verySimpleOMesh, _simpleOMesh]).skip(1);
 
       expect(
-        () => getMeshFromHash(hash),
+        () => getMeshFromHash(_v2Hash([0x80 | 2, ...content])),
         throwsA(
           isA<FormatException>().having(
             (e) => e.message,
@@ -760,117 +781,14 @@ void main() {
         ),
       );
     });
-  });
 
-  group('getHashFromMeshes', () {
-    final meshes = [for (final fixture in _fixtures) fixture.mesh];
-
-    test('encodes several meshes that decode in the same order', () {
-      for (final codec in [
-        OMeshBinaryFormatCodec.v2,
-        OMeshBinaryFormatCodec.v2Compact,
-      ]) {
-        final hash = getHashFromMeshes(meshes, codec: codec);
-
-        expect(getMeshesFromHash(hash), meshes);
-        expect(getMeshesFromHash(hash.substring(3)), meshes);
-        expect(
-          getMeshesFromHash(getHashFromMeshes(meshes.reversed.toList())),
-          meshes.reversed,
-        );
-      }
-    });
-
-    test('of one mesh is the hash of that mesh', () {
-      for (final fixture in _fixtures) {
-        expect(
-          getHashFromMeshes([fixture.mesh]),
-          fixture.v2Hash,
-          reason: fixture.name,
-        );
-        expect(
-          getHashFromMeshes(
-            [fixture.mesh],
-            codec: OMeshBinaryFormatCodec.v1,
-          ),
-          fixture.v1Hash,
-          reason: fixture.name,
-        );
-      }
-    });
-
-    test('of several meshes is the same on every platform', () {
-      final hash = getHashFromMeshes(meshes);
+    test('decodes a hash with optional data after the mesh', () {
+      final content = _plainV2Data().skip(1);
 
       expect(
-        getHashFromMeshes([_verySimpleOMesh, _verySimpleOMesh]),
-        'OM:wmNi4mQAA3UBCAmCjBxuk1cyMDIwMuGVBQDoHA',
+        getMeshFromHash(_v2Hash([0x80 | 2, ...content, 0, 1, 2, 3])),
+        _grid(2, 2, colors: List.filled(4, null)),
       );
-      expect(hash.length, 725);
-      expect(_digest(hash), 154269827);
-    });
-
-    test('of several meshes is shorter than a hash for each mesh', () {
-      final separate = [
-        for (final mesh in meshes) getHashFromMesh(mesh).length,
-      ].reduce((a, b) => a + b);
-
-      expect(getHashFromMeshes(meshes).length, lessThan(separate));
-    });
-
-    test('throws an ArgumentError without meshes', () {
-      for (final codec in [
-        OMeshBinaryFormatCodec.v1,
-        OMeshBinaryFormatCodec.v2,
-        OMeshBinaryFormatCodec.v2Compact,
-      ]) {
-        expect(
-          () => getHashFromMeshes([], codec: codec),
-          throwsArgumentError,
-        );
-      }
-    });
-
-    test('throws an ArgumentError on several meshes with the v1 codec', () {
-      expect(
-        () => getHashFromMeshes(
-          [_verySimpleOMesh, _simpleOMesh],
-          codec: OMeshBinaryFormatCodec.v1,
-        ),
-        throwsArgumentError,
-      );
-    });
-  });
-
-  group('getMeshesFromHash', () {
-    test('decodes the hash of one mesh', () {
-      for (final fixture in _fixtures) {
-        expect(
-          getMeshesFromHash(fixture.v1Hash),
-          [fixture.mesh],
-          reason: fixture.name,
-        );
-        expect(
-          getMeshesFromHash(fixture.v2Hash),
-          [fixture.mesh],
-          reason: fixture.name,
-        );
-      }
-    });
-
-    test('throws a FormatException for any mistyped character', () {
-      final hash = getHashFromMeshes([_verySimpleOMesh, _verySimpleOMesh]);
-
-      for (var i = 3; i < hash.length; i++) {
-        final other = hash[i] == 'A' ? 'B' : 'A';
-        final mistyped = hash.replaceRange(i, i + 1, other);
-
-        expect(
-          () => getMeshesFromHash(mistyped),
-          throwsFormatException,
-          reason: 'character $i',
-        );
-      }
     });
   });
 
@@ -907,21 +825,6 @@ void main() {
     });
 
     group('v1', () {
-      test('holds exactly one mesh', () {
-        const codec = OMeshBinaryFormatCodec.v1;
-
-        expect(codec.encodeMeshes([_simpleOMesh]), codec.encode(_simpleOMesh));
-        expect(
-          codec.decodeMeshes(codec.encode(_simpleOMesh)),
-          [_simpleOMesh],
-        );
-        expect(() => codec.encodeMeshes([]), throwsArgumentError);
-        expect(
-          () => codec.encodeMeshes([_simpleOMesh, _simpleOMesh]),
-          throwsArgumentError,
-        );
-      });
-
       test('refuses meshes over 15 vertices in a dimension', () {
         expect(
           () => OMeshBinaryFormatCodec.v1.encode(_grid(16, 3)),
@@ -1252,68 +1155,11 @@ void main() {
         ]);
       });
 
-      test('writes several meshes one after the other', () {
-        const codec = OMeshBinaryFormatCodec.v2;
-        final plain = _grid(2, 2, colors: List.filled(4, null));
-        final other = _grid(3, 2);
-
-        expect(codec.encodeMeshes([plain]), _plainV2Data());
-        expect(codec.encodeMeshes([plain, other, plain]), [
-          ..._plainV2Data(),
-          ...codec.encode(other).skip(1),
-          ..._plainV2Data().skip(1),
-        ]);
-      });
-
-      test('reads several meshes in the order they were written', () {
-        final exact = [
-          _complexOMesh,
-          _grid(2, 2),
-          _colorSpacesOMesh,
-          _grid(2, 2),
-        ];
-        final cases = {
-          OMeshBinaryFormatCodec.v2: [...exact, _largeMesh(20)],
-          OMeshBinaryFormatCodec.v2Compact: exact,
-        };
-
-        for (final MapEntry(key: codec, value: meshes) in cases.entries) {
-          final data = codec.encodeMeshes(meshes);
-
-          expect(codec.decodeMeshes(data), meshes);
-          expect(OMeshBinaryFormatCodec.v1.decodeMeshes(data), meshes);
-        }
-      });
-
-      test('picks the coordinate encoding of each mesh on its own', () {
-        const codec = OMeshBinaryFormatCodec.v2;
-        final exact = _grid(2, 2);
-        final precise = _grid(2, 2, offset: (_) => 1 / 3);
-        final data = codec.encodeMeshes([exact, precise]);
-        final second = codec.encode(exact).length;
-
-        expect(data[3] >> 6, 0);
-        expect(data[second + 2] >> 6, 2);
-        expect(codec.decodeMeshes(data), [exact, precise]);
-      });
-
-      test('throws an ArgumentError without meshes', () {
-        expect(
-          () => OMeshBinaryFormatCodec.v2.encodeMeshes([]),
-          throwsArgumentError,
-        );
-        expect(
-          () => OMeshBinaryFormatCodec.v2Compact.encodeMeshes([]),
-          throwsArgumentError,
-        );
-      });
-
       test('decode throws a FormatException on several meshes', () {
-        const codec = OMeshBinaryFormatCodec.v2;
-        final data = codec.encodeMeshes(List.filled(3, _simpleOMesh));
+        final data = _writeMeshes(List.filled(3, _simpleOMesh));
 
         expect(
-          () => codec.decode(data),
+          () => OMeshBinaryFormatCodec.v2.decode(data),
           throwsA(
             isA<FormatException>().having(
               (e) => e.message,
@@ -1324,43 +1170,58 @@ void main() {
         );
       });
 
-      test('throws a FormatException on an unknown mesh type', () {
-        for (final type in [0, 1]) {
-          final first = _plainV2Data()..[1] = type;
-          final second = Uint8List.fromList(
-            [..._plainV2Data(), type, ..._plainV2Data().skip(2)],
-          );
+      test('throws a FormatException on an unknown mesh type after a mesh', () {
+        final data = Uint8List.fromList(
+          [..._plainV2Data(), 1, ..._plainV2Data().skip(2)],
+        );
 
-          for (final data in [first, second]) {
-            expect(
-              () => OMeshBinaryFormatCodec.v2.decodeMeshes(data),
-              throwsA(
-                isA<FormatException>().having(
-                  (e) => e.message,
-                  'message',
-                  'Unknown mesh type $type',
-                ),
-              ),
-            );
-          }
+        expect(
+          () => OMeshBinaryFormatCodec.v2.decode(data),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'message',
+              'Unknown mesh type 1',
+            ),
+          ),
+        );
+      });
+
+      test('skips the optional data after the mesh', () {
+        final plain = _grid(2, 2, colors: List.filled(4, null));
+
+        for (final content in [
+          <int>[],
+          [0],
+          [1, 2, 3],
+          List.filled(300, 255),
+          _plainV2Data().sublist(1),
+        ]) {
+          final data = Uint8List.fromList([..._plainV2Data(), 0, ...content]);
+
+          expect(
+            OMeshBinaryFormatCodec.v2.decode(data),
+            plain,
+            reason: '${content.length} bytes of optional data',
+          );
         }
       });
 
       test('reads meshes up to the end of the data', () {
         const codec = OMeshBinaryFormatCodec.v2;
         final plain = _grid(2, 2, colors: List.filled(4, null));
-        final data = codec.encodeMeshes([plain, _complexOMesh]);
+        final data = _writeMeshes([plain, _complexOMesh]);
         final boundary = _plainV2Data().length;
 
         for (var length = 0; length < data.length; length++) {
           final cut = Uint8List.sublistView(data, 0, length);
 
           if (length == boundary) {
-            expect(codec.decodeMeshes(cut), [plain]);
+            expect(codec.decode(cut), plain);
             continue;
           }
           expect(
-            () => codec.decodeMeshes(cut),
+            () => codec.decode(cut),
             throwsA(
               isA<FormatException>().having(
                 (e) => e.message,
@@ -1693,6 +1554,101 @@ void main() {
         final decoded = _roundTrip(mesh, OMeshBinaryFormatCodec.v2Compact);
         expect(decoded.colors, mesh.colors);
       });
+    });
+  });
+
+  group('OMeshBinaryFormatPayloadType', () {
+    test('writes one mesh as the codecs do', () {
+      for (final fixture in _fixtures) {
+        final mesh = fixture.mesh;
+        final v1Data = OMeshBinaryFormatCodec.v1.encode(mesh);
+        final v2Data = OMeshBinaryFormatCodec.v2.encode(mesh);
+
+        expect(
+          _writeMeshes([mesh], specVersion: 1),
+          v1Data,
+          reason: fixture.name,
+        );
+        expect(_writeMeshes([mesh]), v2Data, reason: fixture.name);
+        expect(
+          _writeMeshes([mesh], compact: true),
+          OMeshBinaryFormatCodec.v2Compact.encode(mesh),
+          reason: fixture.name,
+        );
+        expect(_readMeshes(v1Data), [mesh], reason: fixture.name);
+        expect(_readMeshes(v2Data), [mesh], reason: fixture.name);
+      }
+    });
+
+    test('writes several meshes one after the other', () {
+      final plain = _grid(2, 2, colors: List.filled(4, null));
+      final other = _grid(3, 2);
+
+      expect(_writeMeshes([plain, other, plain]), [
+        ..._plainV2Data(),
+        ...OMeshBinaryFormatCodec.v2.encode(other).skip(1),
+        ..._plainV2Data().skip(1),
+      ]);
+    });
+
+    test('reads several meshes in the order they were written', () {
+      final exact = [
+        _complexOMesh,
+        _grid(2, 2),
+        _colorSpacesOMesh,
+        _grid(2, 2),
+      ];
+      final precise = [...exact, _largeMesh(20)];
+
+      expect(_readMeshes(_writeMeshes(precise)), precise);
+      expect(_readMeshes(_writeMeshes(exact, compact: true)), exact);
+      expect(
+        _readMeshes(_writeMeshes(precise.reversed.toList())),
+        precise.reversed,
+      );
+    });
+
+    test('picks the coordinate encoding of each mesh on its own', () {
+      final exact = _grid(2, 2);
+      final precise = _grid(2, 2, offset: (_) => 1 / 3);
+      final data = _writeMeshes([exact, precise]);
+      final second = OMeshBinaryFormatCodec.v2.encode(exact).length;
+
+      expect(data[3] >> 6, 0);
+      expect(data[second + 2] >> 6, 2);
+      expect(_readMeshes(data), [exact, precise]);
+    });
+
+    test('skips the optional data after the meshes', () {
+      final meshes = [_simpleOMesh, _complexOMesh];
+      final data = _writeMeshes(meshes);
+
+      for (final content in [
+        <int>[],
+        [1, 255],
+        data.sublist(1),
+      ]) {
+        final reader = ByteReader(
+          ByteData.sublistView(Uint8List.fromList([...data, 0, ...content])),
+        );
+        final format = OMeshBinaryFormatPayloadType.instance.get(reader);
+
+        expect(format.meshes, meshes);
+        expect(reader.isDone, isTrue);
+      }
+    });
+
+    test('throws an ArgumentError without meshes', () {
+      expect(() => _writeMeshes([], specVersion: 1), throwsArgumentError);
+      expect(() => _writeMeshes([]), throwsArgumentError);
+      expect(() => _writeMeshes([], compact: true), throwsArgumentError);
+    });
+
+    test('throws an ArgumentError on several meshes with spec version 1', () {
+      expect(
+        () => _writeMeshes([_simpleOMesh, _simpleOMesh], specVersion: 1),
+        throwsArgumentError,
+      );
     });
   });
 }

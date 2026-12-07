@@ -9,11 +9,16 @@ Notation:
 # Binary format v2
 
 - spec version:1B (2)
-- meshes:M2, one or more, up to the end of the data
+- meshes:M2, one or more, up to the optional data or the end of the data
+- optional data:D2 (if present)
 
 (M2) Mesh, by its first byte:
 - 2..255: R2, a rectangular mesh, whose first byte is its width
-- 0..1: reserved for other types of meshes
+- 1: reserved for other types of meshes
+
+(D2) Optional data:
+- marker:1B (0)
+- content:up to the end of the data (none defined, skipped when reading)
 
 (R2) Rectangular mesh:
 - (w)width:1B (2..255)

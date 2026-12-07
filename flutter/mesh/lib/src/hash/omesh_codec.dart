@@ -22,6 +22,9 @@ export 'package:mesh/src/hash/binary_payload/omesh_binary_format_payload.dart'
 /// The codecs differ only on how they encode. Every codec decodes every
 /// known spec version, so data encoded by [v1], [v2] or [v2Compact] can be
 /// decoded by any of them.
+///
+/// Decoding throws a [FormatException] when the data holds more than one
+/// mesh.
 class OMeshBinaryFormatCodec extends Codec<OMeshRect, Uint8List> {
   const OMeshBinaryFormatCodec._({
     required this.specVersion,
@@ -44,8 +47,6 @@ class OMeshBinaryFormatCodec extends Codec<OMeshRect, Uint8List> {
   /// Supports meshes up to 255 vertices in each dimension and preserves
   /// every coordinate and color exactly, including the color space of each
   /// color.
-  ///
-  /// Holds one or more meshes, see [encodeMeshes] and [decodeMeshes].
   static const v2 = OMeshBinaryFormatCodec._(
     specVersion: 2,
   );
@@ -70,60 +71,29 @@ class OMeshBinaryFormatCodec extends Codec<OMeshRect, Uint8List> {
   /// Whether this codec quantizes coordinates for shorter output.
   final bool compact;
 
-  /// Encodes [meshes], in the given order, into a single piece of data.
-  ///
-  /// Throws an [ArgumentError] when [meshes] is empty, or when this codec is
-  /// [v1] and there is more than one mesh.
-  Uint8List encodeMeshes(List<OMeshRect> meshes) {
-    final format = (
-      specVersion: specVersion,
-      meshes: meshes,
-    );
+  @override
+  Converter<Uint8List, OMeshRect> get decoder => _OMeshBinaryFormatDecoder();
 
-    final writer = Payload.write()
-      ..set<OMeshBinaryFormat>(
-        OMeshBinaryFormatPayloadType(compact: compact),
-        format,
+  @override
+  Converter<OMeshRect, Uint8List> get encoder => _OMeshBinaryFormatEncoder(
+        specVersion: specVersion,
+        compact: compact,
       );
+}
 
-    return binarize(writer);
-  }
-
-  /// Decodes every mesh in [data], in the order they were encoded.
-  ///
-  /// Data of spec version 1 always holds one mesh.
-  ///
-  /// Throws a [FormatException] when [data] is truncated or invalid.
-  List<OMeshRect> decodeMeshes(Uint8List data) {
-    final reader = Payload.read(data);
+class _OMeshBinaryFormatDecoder extends Converter<Uint8List, OMeshRect> {
+  @override
+  OMeshRect convert(Uint8List input) {
+    final reader = Payload.read(input);
+    final List<OMeshRect> meshes;
     try {
-      final format = reader.get(OMeshBinaryFormatPayloadType.instance);
-      return format.meshes;
+      meshes = reader.get(OMeshBinaryFormatPayloadType.instance).meshes;
       // Reading past the end of the data throws a different error on each
       // platform, each of them an ArgumentError.
       // ignore: avoid_catching_errors
     } on ArgumentError catch (error) {
       throw FormatException("O'Mesh data is truncated or invalid: $error");
     }
-  }
-
-  @override
-  Converter<Uint8List, OMeshRect> get decoder =>
-      _OMeshBinaryFormatDecoder(this);
-
-  @override
-  Converter<OMeshRect, Uint8List> get encoder =>
-      _OMeshBinaryFormatEncoder(this);
-}
-
-class _OMeshBinaryFormatDecoder extends Converter<Uint8List, OMeshRect> {
-  _OMeshBinaryFormatDecoder(this.codec);
-
-  final OMeshBinaryFormatCodec codec;
-
-  @override
-  OMeshRect convert(Uint8List input) {
-    final meshes = codec.decodeMeshes(input);
     if (meshes.length != 1) {
       throw FormatException(
         "O'Mesh data has ${meshes.length} meshes, expected one",
@@ -134,10 +104,28 @@ class _OMeshBinaryFormatDecoder extends Converter<Uint8List, OMeshRect> {
 }
 
 class _OMeshBinaryFormatEncoder extends Converter<OMeshRect, Uint8List> {
-  _OMeshBinaryFormatEncoder(this.codec);
+  _OMeshBinaryFormatEncoder({
+    required this.specVersion,
+    required this.compact,
+  });
 
-  final OMeshBinaryFormatCodec codec;
+  final int specVersion;
+
+  final bool compact;
 
   @override
-  Uint8List convert(OMeshRect input) => codec.encodeMeshes([input]);
+  Uint8List convert(OMeshRect input) {
+    final format = (
+      specVersion: specVersion,
+      meshes: [input],
+    );
+
+    final writer = Payload.write()
+      ..set<OMeshBinaryFormat>(
+        OMeshBinaryFormatPayloadType(compact: compact),
+        format,
+      );
+
+    return binarize(writer);
+  }
 }

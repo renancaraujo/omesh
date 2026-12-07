@@ -17,7 +17,8 @@ typedef OMeshBinaryFormat = ({
 /// Reading accepts every known spec version. Writing uses the spec version
 /// of the given [OMeshBinaryFormat].
 ///
-/// Reading spec version 2 reads meshes up to the end of the data.
+/// Reading spec version 2 reads every mesh and skips the optional data after
+/// them.
 class OMeshBinaryFormatPayloadType extends PayloadType<OMeshBinaryFormat> {
   /// Creates a [PayloadType] for [OMeshBinaryFormat].
   ///
