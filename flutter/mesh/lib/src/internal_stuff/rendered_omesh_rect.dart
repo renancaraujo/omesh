@@ -18,16 +18,17 @@ class RenderedOMeshRect {
     required ui.Rect rect,
     List<OVertex>? normalizedVerticesOverride,
   }) {
-    final denormalizedVertices = (normalizedVerticesOverride ?? mesh.vertices)
-        .map((ov) => ov.denormalize(rect))
-        .toList();
+    final normalizedVertices = normalizedVerticesOverride ?? mesh.vertices;
+    final meshWidth = mesh.width;
 
     vertices = List.generate(
-      denormalizedVertices.length,
-      (index) => RenderedOVertex._fromVerticeOnMesh(
+      growable: false,
+      normalizedVertices.length,
+      (index) => RenderedOVertex._fromVertexOnMesh(
         index,
-        mesh.width,
-        denormalizedVertices,
+        meshWidth,
+        normalizedVertices,
+        rect,
       ),
     );
   }
@@ -57,146 +58,117 @@ class RenderedOVertex {
     required this.west,
   });
 
-  factory RenderedOVertex._fromVerticeOnMesh(
+  factory RenderedOVertex._fromVertexOnMesh(
     int index,
     int meshWidth,
-    List<_DeNormalizedOVertex> denormalizedVertices,
+    List<OVertex> normalizedVertices,
+    ui.Rect rect,
   ) {
-    final position = denormalizedVertices[index];
+    final vertex = normalizedVertices[index];
+    final column = index % meshWidth;
 
-    ui.Offset? vertexToTheNorth;
-    final ovNorthIndex = index - meshWidth;
-    if (ovNorthIndex >= 0) {
-      vertexToTheNorth = denormalizedVertices[ovNorthIndex].toOffset();
-    }
+    final toTheWest = column > 0 ? normalizedVertices[index - 1] : null;
+    final toTheEast =
+        column < meshWidth - 1 ? normalizedVertices[index + 1] : null;
+    final toTheNorth =
+        index >= meshWidth ? normalizedVertices[index - meshWidth] : null;
+    final toTheSouth = index + meshWidth < normalizedVertices.length
+        ? normalizedVertices[index + meshWidth]
+        : null;
 
-    ui.Offset? vertexToTheEast;
-    final ovEastIndex = index + 1;
-    if (ovEastIndex % meshWidth != 0) {
-      vertexToTheEast = denormalizedVertices[ovEastIndex].toOffset();
-    }
+    // Control points are inferred before the mesh is stretched over the rect,
+    // which keeps the shape of the mesh the same on any aspect ratio.
+    final (west, east) = _inferControlPoints(toTheWest, vertex, toTheEast);
+    final (north, south) = _inferControlPoints(toTheNorth, vertex, toTheSouth);
 
-    ui.Offset? vertexToTheSouth;
-    final ovSouthIndex = index + meshWidth;
-    if (ovSouthIndex < denormalizedVertices.length) {
-      vertexToTheSouth = denormalizedVertices[ovSouthIndex].toOffset();
-    }
+    final bezier = vertex is BezierOVertex ? vertex : null;
 
-    ui.Offset? vertexToTheWest;
-    final ovWestIndex = index - 1;
-    if (ovWestIndex % meshWidth != meshWidth - 1) {
-      vertexToTheWest = denormalizedVertices[ovWestIndex].toOffset();
-    }
-
-    return RenderedOVertex._fromRelativeVertices(
-      position,
-      vertexToTheNorth: vertexToTheNorth,
-      vertexToTheEast: vertexToTheEast,
-      vertexToTheSouth: vertexToTheSouth,
-      vertexToTheWest: vertexToTheWest,
-      distanceFactor: 0.3,
-    );
-  }
-
-  factory RenderedOVertex._fromRelativeVertices(
-    _DeNormalizedOVertex denormalizedVertex, {
-    required ui.Offset? vertexToTheNorth,
-    required ui.Offset? vertexToTheEast,
-    required ui.Offset? vertexToTheSouth,
-    required ui.Offset? vertexToTheWest,
-    required double distanceFactor,
-  }) {
-    final positionOffset = denormalizedVertex.toOffset();
-
-    ui.Offset inferCp({
-      ({
-        ui.Offset relativeVertexOffset,
-        ui.Offset guide,
-      })? relativeInfo,
-    }) {
-      if (relativeInfo == null) {
-        return positionOffset;
-      }
-
-      final (:relativeVertexOffset, :guide) = relativeInfo;
-
-      final ogRotationRad = _angleBetween(guide, positionOffset);
-      final rotationRad = _angleBetween(relativeVertexOffset, positionOffset);
-      final rotationRadLerp = _radiusLerp(rotationRad, ogRotationRad, 0.8);
-
-      final distance = positionOffset.distanceTo(relativeVertexOffset);
-
-      final rotatedRelativeVertex = ui.Offset(
-        positionOffset.dx + cos(rotationRadLerp) * distance * distanceFactor,
-        positionOffset.dy + sin(rotationRadLerp) * distance * distanceFactor,
-      );
-
-      return rotatedRelativeVertex;
-    }
-
-    final north = denormalizedVertex.north?.toOffset() ??
-        inferCp(
-          relativeInfo: vertexToTheNorth != null
-              ? (
-                  relativeVertexOffset: vertexToTheNorth,
-                  guide: positionOffset - const ui.Offset(0, 1)
-                )
-              : null,
-        );
-
-    final east = denormalizedVertex.east?.toOffset() ??
-        inferCp(
-          relativeInfo: vertexToTheEast != null
-              ? (
-                  relativeVertexOffset: vertexToTheEast,
-                  guide: positionOffset + const ui.Offset(1, 0)
-                )
-              : null,
-        );
-
-    final south = denormalizedVertex.south?.toOffset() ??
-        inferCp(
-          relativeInfo: vertexToTheSouth != null
-              ? (
-                  relativeVertexOffset: vertexToTheSouth,
-                  guide: positionOffset + const ui.Offset(0, 1)
-                )
-              : null,
-        );
-
-    final west = denormalizedVertex.west?.toOffset() ??
-        inferCp(
-          relativeInfo: vertexToTheWest != null
-              ? (
-                  relativeVertexOffset: vertexToTheWest,
-                  guide: positionOffset - const ui.Offset(1, 0)
-                )
-              : null,
+    ui.Offset within(OVertex v) => ui.Offset(
+          v.x * rect.width + rect.left,
+          v.y * rect.height + rect.top,
         );
 
     return RenderedOVertex(
-      p: positionOffset,
-      north: north,
-      east: east,
-      south: south,
-      west: west,
+      p: within(vertex),
+      north: within(bezier?.north ?? north),
+      east: within(bezier?.east ?? east),
+      south: within(bezier?.south ?? south),
+      west: within(bezier?.west ?? west),
     );
   }
 
-  static double _angleBetween(ui.Offset a, ui.Offset b) {
-    return atan2(a.dy - b.dy, a.dx - b.dx);
+  /// Infers the control points of [vertex] along a row or a column of the
+  /// mesh: the one towards [previous] and the one towards [next].
+  ///
+  /// Both sit on the bisector of the angle the line makes on [vertex], each a
+  /// third of the way to its own neighbor. The line then goes through the
+  /// vertex without a kink, wherever the neighbors are, which is what keeps
+  /// the mesh in shape when it is folded over itself.
+  ///
+  /// A vertex at the end of the line points at its only neighbor.
+  static (OVertex, OVertex) _inferControlPoints(
+    OVertex? previous,
+    OVertex vertex,
+    OVertex? next,
+  ) {
+    if (previous == null) {
+      return (
+        vertex,
+        next == null ? vertex : _aThirdOfTheWay(vertex, next),
+      );
+    }
+    if (next == null) {
+      return (_aThirdOfTheWay(vertex, previous), vertex);
+    }
+
+    final inX = vertex.x - previous.x;
+    final inY = vertex.y - previous.y;
+    final outX = next.x - vertex.x;
+    final outY = next.y - vertex.y;
+    final inLength = sqrt(inX * inX + inY * inY);
+    final outLength = sqrt(outX * outX + outY * outY);
+
+    // The directions the line arrives and leaves in, added up. A neighbor on
+    // the very spot of the vertex has no direction to add.
+    var bisectorX = 0.0;
+    var bisectorY = 0.0;
+    if (inLength > 0) {
+      bisectorX += inX / inLength;
+      bisectorY += inY / inLength;
+    }
+    if (outLength > 0) {
+      bisectorX += outX / outLength;
+      bisectorY += outY / outLength;
+    }
+    final bisectorLength = sqrt(bisectorX * bisectorX + bisectorY * bisectorY);
+    if (bisectorLength < 1e-9) {
+      // The line goes back the exact way it came, so no side is the bisector.
+      return (
+        _aThirdOfTheWay(vertex, previous),
+        _aThirdOfTheWay(vertex, next),
+      );
+    }
+
+    final towardsPrevious = -inLength * _oneThird / bisectorLength;
+    final towardsNext = outLength * _oneThird / bisectorLength;
+    return (
+      OVertex(
+        vertex.x + bisectorX * towardsPrevious,
+        vertex.y + bisectorY * towardsPrevious,
+      ),
+      OVertex(
+        vertex.x + bisectorX * towardsNext,
+        vertex.y + bisectorY * towardsNext,
+      ),
+    );
   }
 
-  static double _radiusLerp(double a, double b, double t) {
-    final diff = b - a;
-    if (diff > pi) {
-      return a + (diff - 2 * pi) * t;
-    } else if (diff < -pi) {
-      return a + (diff + 2 * pi) * t;
-    } else {
-      return a + diff * t;
-    }
-  }
+  static const double _oneThird = 1 / 3;
+
+  static OVertex _aThirdOfTheWay(OVertex from, OVertex to) => OVertex(
+        from.x + (to.x - from.x) * _oneThird,
+        from.y + (to.y - from.y) * _oneThird,
+      );
 
   /// The position of the vertex.
   final ui.Offset p;
@@ -232,45 +204,5 @@ class RenderedOVertex {
   String toString() {
     return '''
 RenderedOVertex(p: $p, north: $north, east: $east, south: $south, west: $west)''';
-  }
-}
-
-extension on OVertex {
-  _DeNormalizedOVertex denormalize(ui.Rect rect) {
-    final denormalized = _DeNormalizedOVertex(
-      BezierOVertex(
-        x * rect.width + rect.left,
-        y * rect.height + rect.top,
-      ),
-    );
-    final t = this;
-    if (t is BezierOVertex) {
-      denormalized
-        ..north = t.north?.withinV(rect)
-        ..east = t.east?.withinV(rect)
-        ..south = t.south?.withinV(rect)
-        ..west = t.west?.withinV(rect);
-    }
-
-    return denormalized;
-  }
-}
-
-extension type _DeNormalizedOVertex(BezierOVertex vertex)
-    implements BezierOVertex {}
-
-extension on ui.Offset {
-  /// Compute the euclidian distance between [other] and this.
-  double distanceTo(ui.Offset other) {
-    return sqrt(pow(other.dx - dx, 2) + pow(other.dy - dy, 2));
-  }
-}
-
-extension on OVertex {
-  OVertex withinV(ui.Rect rect) {
-    return OVertex(
-      x * rect.width + rect.left,
-      y * rect.height + rect.top,
-    );
   }
 }

@@ -53,6 +53,27 @@ final OMeshRect _bentMesh = OMeshRect(
   colors: const [_red, _green, _blue, _white],
 );
 
+/// A mesh of two patches, where the second one comes back over the first.
+///
+/// The first patch covers the whole rect in red. The second starts on the
+/// right side, where the first one ends, and comes all the way back to the
+/// left side, half a rect lower, turning into [folded] on the way.
+OMeshRect _foldedMesh(Color folded, {Color? backgroundColor}) => OMeshRect(
+      width: 3,
+      height: 2,
+      colorSpace: OMeshColorSpace.linear,
+      smoothColors: false,
+      backgroundColor: backgroundColor,
+      vertices: [
+        (0.0, 0.0).v, (1.0, 0.0).v, (0.0, 0.5).v, //
+        (0.0, 1.0).v, (1.0, 1.0).v, (0.0, 1.5).v, //
+      ],
+      colors: [
+        _red, _red, folded, //
+        _red, _red, folded, //
+      ],
+    );
+
 class _RecordingCanvas implements Canvas {
   final vertices = <Vertices>[];
   Error? errorOnDraw;
@@ -144,12 +165,14 @@ void main() {
     OMeshRect mesh, {
     int tessellation = 4,
     DebugMode? debugMode,
+    bool dither = true,
   }) {
     return OMeshRectPaint(
       shaderProvider: provider,
       meshRect: mesh,
       tessellation: tessellation,
       debugMode: debugMode,
+      dither: dither,
     );
   }
 
@@ -377,6 +400,97 @@ void main() {
       paint.tessellation = 9;
       final bytes = await _render(tester, paint, rect);
       _expectMatches(bytes, _mesh3x3, rect);
+    });
+  });
+  group('folded mesh', () {
+    const rect = Rect.fromLTWH(0, 0, 64, 64);
+    // Near the left side of the rect: inside the part of the second patch
+    // that came back over the first one, and above it.
+    const foldX = 6;
+    const foldY = 51;
+    const clearX = 6;
+    const clearY = 10;
+
+    int alpha(ByteData bytes, int x, int y) =>
+        bytes.getUint8((y * 64 + x) * 4 + 3);
+
+    testWidgets('a patch covers the ones before it', (tester) async {
+      final bytes = await _render(
+        tester,
+        painter(_foldedMesh(_blue), tessellation: 12),
+        rect,
+      );
+
+      final (r, _, b) = _pixel(bytes, foldX, foldY);
+      expect(b, greaterThan(170));
+      expect(r, lessThan(85));
+      expect(_pixel(bytes, clearX, clearY), (255, 0, 0));
+    });
+
+    testWidgets('a translucent patch replaces the ones it covers',
+        (tester) async {
+      final bytes = await _render(
+        tester,
+        painter(_foldedMesh(_blue.withValues(alpha: 0.5)), tessellation: 12),
+        rect,
+      );
+
+      // Not blended over the red patch under it: little red is left, and the
+      // pixel is as translucent as the patch on top.
+      final (r, _, b) = _pixel(bytes, foldX, foldY);
+      expect(r, lessThan(50));
+      expect(b, inInclusiveRange(90, 128));
+      expect(alpha(bytes, foldX, foldY), inInclusiveRange(128, 170));
+      expect(alpha(bytes, clearX, clearY), 255);
+    });
+
+    // The background is inside the layer of the mesh with dither on, and
+    // under it with dither off.
+    for (final dither in [true, false]) {
+      testWidgets(
+          'a translucent fold shows the background, not the patch it '
+          'covers, with dither ${dither ? 'on' : 'off'}', (tester) async {
+        final bytes = await _render(
+          tester,
+          painter(
+            _foldedMesh(
+              _blue.withValues(alpha: 0.5),
+              backgroundColor: _white,
+            ),
+            tessellation: 12,
+            dither: dither,
+          ),
+          rect,
+        );
+
+        // White comes through, which red would have kept out of green and
+        // blue. Half of the blue on top of it leaves half of the white.
+        final (r, g, b) = _pixel(bytes, foldX, foldY);
+        expect(r, inInclusiveRange(90, 150));
+        expect(g, inInclusiveRange(90, 150));
+        expect(b, greaterThan(215));
+        expect(alpha(bytes, foldX, foldY), 255);
+      });
+    }
+
+    testWidgets(
+        'a translucent mesh is blended onto a translucent background the '
+        'same with dither on and off', (tester) async {
+      final mesh = _grid(3, 3, const [
+        Color(0x80ff0000), Color(0x4000ff00), Color(0xc00000ff), //
+        Color(0x60ffffff), Color(0x80000000), Color(0xa0ffff00), //
+        Color(0x8000ff00), Color(0x40ff0000), Color(0xc0ffffff), //
+      ]).copyWith(backgroundColor: const Color(0x66e61a1a));
+      final on = await _render(tester, painter(mesh), rect);
+      final off = await _render(tester, painter(mesh, dither: false), rect);
+
+      // Dither moves a channel by one step at most, and so can rounding.
+      var furthest = 0;
+      for (var i = 0; i < on.lengthInBytes; i++) {
+        final apart = (on.getUint8(i) - off.getUint8(i)).abs();
+        if (apart > furthest) furthest = apart;
+      }
+      expect(furthest, lessThanOrEqualTo(2));
     });
   });
 }

@@ -19,6 +19,7 @@ Offset _referencePoint(List<RenderedOVertex> corners, double u, double v) {
     );
   }
 
+  // A Coons patch: opposite edges blended, minus what the corners add twice.
   final top = bezier(topLeft.p, topLeft.east, topRight.west, topRight.p, u);
   final bottom = bezier(
     bottomLeft.p,
@@ -27,15 +28,21 @@ Offset _referencePoint(List<RenderedOVertex> corners, double u, double v) {
     bottomRight.p,
     u,
   );
-  final topControl =
-      lerp(topLeft.south - topLeft.p, topRight.south - topRight.p, u) + top;
-  final bottomControl = lerp(
-        bottomLeft.north - bottomLeft.p,
-        bottomRight.north - bottomRight.p,
-        u,
-      ) +
-      bottom;
-  return bezier(top, topControl, bottomControl, bottom, v);
+  final left =
+      bezier(topLeft.p, topLeft.south, bottomLeft.north, bottomLeft.p, v);
+  final right = bezier(
+    topRight.p,
+    topRight.south,
+    bottomRight.north,
+    bottomRight.p,
+    v,
+  );
+  final flat = lerp(
+    lerp(topLeft.p, topRight.p, u),
+    lerp(bottomLeft.p, bottomRight.p, u),
+    v,
+  );
+  return lerp(top, bottom, v) + lerp(left, right, u) - flat;
 }
 
 final _mesh = OMeshRect(
@@ -91,6 +98,58 @@ void main() {
         }
       });
     }
+
+    test('treats rows and columns alike', () {
+      // A patch with x and y swapped, which also swaps its rows with its
+      // columns, has to come out as the same points with x and y swapped.
+      RenderedOVertex flip(RenderedOVertex v) => RenderedOVertex(
+            p: Offset(v.p.dy, v.p.dx),
+            north: Offset(v.west.dy, v.west.dx),
+            east: Offset(v.south.dy, v.south.dx),
+            south: Offset(v.east.dy, v.east.dx),
+            west: Offset(v.north.dy, v.north.dx),
+          );
+      final flipped = RenderedOMeshRect(
+        mesh: OMeshRect(
+          width: 2,
+          height: 2,
+          vertices: [(0, 0).v, (1, 0).v, (0, 1).v, (1, 1).v],
+          colors: List.filled(4, null),
+        ),
+        rect: const Rect.fromLTWH(0, 0, 1, 1),
+      );
+      // Top left, top right, bottom left and bottom right of the flipped
+      // patch are top left, bottom left, top right and bottom right of the
+      // original one.
+      for (final (i, index) in const [4, 7, 5, 8].indexed) {
+        flipped.vertices[i] = flip(rendered.vertices[index]);
+      }
+
+      const tessellation = 8;
+      const side = tessellation + 1;
+      final tessellated = TessellatedMesh(tessellation: tessellation);
+      final grid = Float32List(tessellated.floatsPerPatch);
+      final flippedGrid = Float32List(tessellated.floatsPerPatch);
+      tessellated
+        ..writePatchGrid(
+          cornerIndices: const [4, 5, 7, 8],
+          mesh: rendered,
+          output: grid,
+        )
+        ..writePatchGrid(
+          cornerIndices: const [0, 1, 2, 3],
+          mesh: flipped,
+          output: flippedGrid,
+        );
+      for (var row = 0; row < side; row++) {
+        for (var col = 0; col < side; col++) {
+          final i = (row * side + col) * 2;
+          final j = (col * side + row) * 2;
+          expect(flippedGrid[j], closeTo(grid[i + 1], 1e-3));
+          expect(flippedGrid[j + 1], closeTo(grid[i], 1e-3));
+        }
+      }
+    });
 
     test('writes at the given offset', () {
       final tessellated = TessellatedMesh(tessellation: 2);

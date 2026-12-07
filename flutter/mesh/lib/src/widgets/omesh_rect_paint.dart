@@ -68,6 +68,8 @@ class OMeshRectPaint {
   static int clampTessellation(int tessellation) =>
       tessellation.clamp(minTessellation, maxTessellation);
 
+  static const _noBackground = Color(0x00000000);
+
   static final _warnedTessellations = <int>{};
 
   static void _debugWarnAboveMax(int tessellation) {
@@ -333,8 +335,9 @@ class OMeshRectPaint {
       canvas.drawRect(rect, Paint()..color = backgroundColor);
     }
 
-    // Draw each patch one at a time.
-    for (final tuple in patches.reversed.indexed) {
+    // Draw each patch one at a time, in reading order. Where the mesh is
+    // folded over itself, a patch covers the ones that come before it.
+    for (final tuple in patches.indexed) {
       final (patchIndex, [index00, index01, index10, index11]) = tuple;
 
       final patchColors = [
@@ -347,11 +350,14 @@ class OMeshRectPaint {
         textureTopLeft: textureVertices[index00],
         textureBottomRight: textureVertices[index11],
         patchColors: patchColors,
-        neighborColors: neighborColors[patches.length - 1 - patchIndex],
+        neighborColors: neighborColors[patchIndex],
+        // A patch replaces what is in the layer under it, so it takes care
+        // of blending itself onto the background that is in there.
+        layerBackground: backgroundInLayer ? backgroundColor : null,
         rect: rect,
       );
 
-      final gridOffset = (patches.length - 1 - patchIndex) * floatsPerPatch;
+      final gridOffset = patchIndex * floatsPerPatch;
       final vertices = tessellated.getVerticesForPatch(
         cornerIndices: [
           index00, index01, //
@@ -384,9 +390,14 @@ class OMeshRectPaint {
     required OVertex textureBottomRight,
     required List<Color> patchColors,
     required List<Color> neighborColors,
+    required Color? layerBackground,
     required Rect rect,
   }) {
     return Paint()
+      // A patch replaces what is under it. Blending it over would show the
+      // patches it covers through any color that is not opaque. The shader
+      // blends it onto [layerBackground], which it replaces too.
+      ..blendMode = BlendMode.src
       ..shader = (shaderProvider.getShaderFor(patchIndex)
         ..setFloatUniforms(
           (s) => s
@@ -408,7 +419,8 @@ class OMeshRectPaint {
             )
             ..setFloat(dither ? 1.0 : 0.0)
             ..setBool(meshRect.smoothColors)
-            ..setColorsWide(neighborColors),
+            ..setColorsWide(neighborColors)
+            ..setColorsWide([layerBackground ?? _noBackground]),
         ));
   }
 }

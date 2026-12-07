@@ -37,6 +37,10 @@ uniform vec4 uColorNorth01;
 uniform vec4 uColorSouth10;
 uniform vec4 uColorSouth11;
 
+// What is in the layer under the patch, with premultiplied alpha. A patch
+// replaces what is under it, so it is blended onto this color here.
+uniform vec4 uBackground;
+
 out vec4 fragColor;
 
 const float lineThickness = 0.8;
@@ -343,6 +347,7 @@ void main() {
     vec4 color;
 
     fragment(uv, pos, color);
+    color += uBackground * (1.0 - color.a);
     if(uDebugMode > 0.0) {
         debugMode(uv, pos, color);
     }
