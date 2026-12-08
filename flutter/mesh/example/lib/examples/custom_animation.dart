@@ -22,10 +22,14 @@ typedef C = Colors;
 
 
 class MyWidget extends StatefulWidget {
-...
+  const MyWidget({super.key});
+
+  @override
+  State<MyWidget> createState() => _MyWidgetState();
 }
-....
-class _MyWidgetState extends State<MyWidget> with SingleTickerProviderStateMixin {
+
+class _MyWidgetState extends State<MyWidget>
+    with SingleTickerProviderStateMixin {
   late final AnimationController controller = AnimationController(vsync: this)
     ..duration = const Duration(seconds: 5)
     ..forward()
@@ -37,6 +41,12 @@ class _MyWidgetState extends State<MyWidget> with SingleTickerProviderStateMixin
         controller.animateTo(1, curve: Curves.easeInOutCubic);
       }
     });
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -122,9 +132,8 @@ class _CustomAnimationState extends State<CustomAnimation>
 
   @override
   void dispose() {
-    super.dispose();
-
     controller.dispose();
+    super.dispose();
   }
 
   @override

@@ -157,7 +157,7 @@ class OMeshGradient extends StatelessWidget {
 /// ```dart
 ///
 /// // state value
-/// double center = 0.0;
+/// double center = 0.5;
 ///
 /// // in the build method
 ///

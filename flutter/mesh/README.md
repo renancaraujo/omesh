@@ -207,9 +207,12 @@ Code:
 
 ```dart
 class MyWidget extends StatefulWidget {
-...
+  const MyWidget({super.key});
+
+  @override
+  State<MyWidget> createState() => _MyWidgetState();
 }
-....
+
 class _MyWidgetState extends State<MyWidget> {
   bool distorted = false;
 
@@ -290,7 +293,7 @@ Code:
 // Some syntax-sugarring
 
 extension on OVertex {
-  OVertex to(OVertex b, double t) => OVertex.lerp(this, b, t);
+  OVertex to(OVertex b, double t) => lerpTo(b, t);
 }
 
 extension on Color? {
@@ -303,10 +306,14 @@ typedef C = Colors;
 
 
 class MyWidget extends StatefulWidget {
-...
+  const MyWidget({super.key});
+
+  @override
+  State<MyWidget> createState() => _MyWidgetState();
 }
-....
-class _MyWidgetState extends State<MyWidget> with SingleTickerProviderStateMixin {
+
+class _MyWidgetState extends State<MyWidget>
+    with SingleTickerProviderStateMixin {
   late final AnimationController controller = AnimationController(vsync: this)
     ..duration = const Duration(seconds: 5)
     ..forward()
@@ -318,6 +325,12 @@ class _MyWidgetState extends State<MyWidget> with SingleTickerProviderStateMixin
         controller.animateTo(1, curve: Curves.easeInOutCubic);
       }
     });
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -405,24 +418,9 @@ OMeshGradient(
 
 On Impeller, dither removes bands on opaque meshes but not on translucent ones.
 
-## About impeller
-
-O'Mesh has had issues when running on the [Impeller Rendering Engine](https://docs.flutter.dev/perf/impeller) in previous versions.
-These issues were caused by some instability on Impeller, specifically in the Vertices API, which O'Mesh uses in a unique way.
-
-Since Flutter 3.24.3, these issues are fixed 🎉
-
 ## Troubleshooting
 
 Known situations where O'Mesh doesn't seem to behave the way it is supposed to.
-
-### Panic! I am having Impeller issues
-
-O'Mesh had some issues when running on the [Impeller Rendering Engine](https://docs.flutter.dev/perf/impeller) in previous versions.
-These issues were supposed to be fixed in the latest version of O'Mesh. If you are facing a problem that can only be observed when the impeller is ON,
-report it in the Issues tab on [Github](https://github.com/renancaraujo/omesh).
-
-Learn about O'Mesh support on impeller [here](#about-impeller).
 
 ### Holy smokes, my mesh animation is slow
 
