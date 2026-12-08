@@ -200,64 +200,45 @@ class OMeshRectPaint {
     ),
   );
 
-  /// A [CachedValue] that holds the vertex colors of the mesh.
+  /// A [CachedValue] that holds the vertex colors of the mesh, premultiplied
+  /// and converted to [OMeshRect.colorSpace] as 4 floats per vertex.
   ///
   /// It is dependent on the [meshRect].
-  late final CachedValue<List<Color>> _inferredColorsCache =
-      CachedValue<List<Color>>(() {
+  late final CachedValue<Float32List> _shaderColorsCache =
+      CachedValue<Float32List>(() {
     final colorMixer = OMeshRectColorMixer(meshRect);
+    final colorSpace = meshRect.colorSpace;
+    final length = meshRect.width * meshRect.height;
 
-    final mw = meshRect.width;
-    final mh = meshRect.height;
-
-    return List.generate(
-      growable: false,
-      mw * mh,
-      colorMixer.getVertexColor,
-    );
+    final shaderColors = Float32List(length * 4);
+    for (var index = 0; index < length; index++) {
+      colorSpace.writeShaderColor(
+        colorMixer.getVertexColor(index),
+        shaderColors,
+        index * 4,
+      );
+    }
+    return shaderColors;
   })
           .withDependency(() => meshRect.colors)
+          .withDependency(() => meshRect.fallbackColor)
           .withDependency(() => meshRect.colorSpace)
           .withDependency(() => (meshRect.width, meshRect.height));
 
-  /// A [CachedValue] that holds, for each patch of the mesh, the colors of
-  /// the 8 vertices that surround it.
+  /// A [CachedValue] that holds the per-vertex horizontal and vertical cubic
+  /// Hermite color slopes in [OMeshRect.colorSpace].
   ///
-  /// When a patch is on the border of the mesh, the color of the patch
-  /// corner is used in place of the missing neighbor.
-  ///
-  /// It is dependent on the vertex colors and the [meshRect]'s width and
-  /// height.
-  late final CachedValue<List<List<Color>>> _neighborColorsCache =
-      CachedValue<List<List<Color>>>(() {
-    final mw = meshRect.width;
-    final mh = meshRect.height;
-    final patches = _patchesCache.value;
-    final colors = _inferredColorsCache.value;
-
-    Color neighborOf(int index, {int dx = 0, int dy = 0}) {
-      final x = index % mw + dx;
-      final y = index ~/ mw + dy;
-      final isOnGrid = x >= 0 && x < mw && y >= 0 && y < mh;
-      return colors[isOnGrid ? (x, y).onGrid(mw, mh) : index];
-    }
-
-    return List.generate(
-      growable: false,
-      patches.length,
-      (index) {
-        final [index00, index01, index10, index11] = patches[index];
-
-        return [
-          neighborOf(index00, dx: -1), neighborOf(index01, dx: 1), //
-          neighborOf(index10, dx: -1), neighborOf(index11, dx: 1), //
-          neighborOf(index00, dy: -1), neighborOf(index01, dy: -1), //
-          neighborOf(index10, dy: 1), neighborOf(index11, dy: 1), //
-        ];
-      },
-    );
-  })
-          .withDependency(() => _inferredColorsCache.value)
+  /// It is dependent on the converted vertex colors and the [meshRect]'s width
+  /// and height.
+  late final CachedValue<(Float32List dx, Float32List dy)> _colorSlopesCache =
+      CachedValue<(Float32List dx, Float32List dy)>(
+    () => computeShaderColorSlopes(
+      shaderColors: _shaderColorsCache.value,
+      width: meshRect.width,
+      height: meshRect.height,
+    ),
+  )
+          .withDependency(() => _shaderColorsCache.value)
           .withDependency(() => (meshRect.width, meshRect.height));
 
   /// A [CachedValue] that holds the tessellated mesh.
@@ -302,12 +283,12 @@ class OMeshRectPaint {
     _needsRepaint = false;
     _paintSize = rect.size;
 
-    // Extract the current texture vertices, patches, vertex colors and
-    // neighbor colors from the caches.
+    // Extract the current texture vertices, patches, shader colors and
+    // (when smoothing is enabled) color slopes from the caches.
     final textureVertices = _textureVerticesCache.value;
     final patches = _patchesCache.value;
-    final colors = _inferredColorsCache.value;
-    final neighborColors = _neighborColorsCache.value;
+    final shaderColors = _shaderColorsCache.value;
+    final colorSlopes = meshRect.smoothColors ? _colorSlopesCache.value : null;
 
     // Denormalize the vertices and infer control points.
     final verticesMesh = RenderedOMeshRect(
@@ -338,19 +319,16 @@ class OMeshRectPaint {
     // Draw each patch one at a time, in reading order. Where the mesh is
     // folded over itself, a patch covers the ones that come before it.
     for (final tuple in patches.indexed) {
-      final (patchIndex, [index00, index01, index10, index11]) = tuple;
-
-      final patchColors = [
-        colors[index00], colors[index01], //
-        colors[index10], colors[index11], //
-      ];
+      final (patchIndex, cornerIndices) = tuple;
+      final [index00, _, _, index11] = cornerIndices;
 
       final gradientPaint = _getShaderPaint(
         patchIndex: patchIndex,
         textureTopLeft: textureVertices[index00],
         textureBottomRight: textureVertices[index11],
-        patchColors: patchColors,
-        neighborColors: neighborColors[patchIndex],
+        cornerIndices: cornerIndices,
+        shaderColors: shaderColors,
+        colorSlopes: colorSlopes,
         // A patch replaces what is in the layer under it, so it takes care
         // of blending itself onto the background that is in there.
         layerBackground: backgroundInLayer ? backgroundColor : null,
@@ -359,10 +337,7 @@ class OMeshRectPaint {
 
       final gridOffset = patchIndex * floatsPerPatch;
       final vertices = tessellated.getVerticesForPatch(
-        cornerIndices: [
-          index00, index01, //
-          index10, index11, //
-        ],
+        cornerIndices: cornerIndices,
         verticesMesh: verticesMesh,
         textureCoordinates: Float32List.sublistView(
           textureGrid,
@@ -381,15 +356,73 @@ class OMeshRectPaint {
         vertices.dispose();
       }
     }
+    if (debugMode?.enableDots ?? false) {
+      _paintDebugDots(canvas, verticesMesh);
+    }
     canvas.restore();
+  }
+
+  /// The radius of a debug dot, in logical pixels.
+  static const _debugDotRadius = 0.8;
+
+  /// Paints a dot on each vertex of the tessellated mesh, with the inverse
+  /// of the color under it.
+  void _paintDebugDots(Canvas canvas, RenderedOMeshRect verticesMesh) {
+    final tessellated = _tessellatedMeshCache.value;
+    final patches = _patchesCache.value;
+    final patchesPerRow = meshRect.width - 1;
+    final patchesPerColumn = meshRect.height - 1;
+    final tessellation = _paintedTessellation;
+    final side = tessellation + 1;
+
+    final patchGrid = Float32List(tessellated.floatsPerPatch);
+    final dots = Float32List(
+      (patchesPerRow * tessellation + 1) *
+          (patchesPerColumn * tessellation + 1) *
+          2,
+    );
+    var length = 0;
+    for (final (index, cornerIndices) in patches.indexed) {
+      tessellated.writePatchGrid(
+        cornerIndices: cornerIndices,
+        mesh: verticesMesh,
+        output: patchGrid,
+      );
+
+      // Neighboring patches share the vertices on the edge between them.
+      // Each one is taken from the patch on its east and south, so that it
+      // is painted once.
+      final isLastInRow = index % patchesPerRow == patchesPerRow - 1;
+      final isLastInColumn = index ~/ patchesPerRow == patchesPerColumn - 1;
+      final columns = isLastInRow ? side : tessellation;
+      final rows = isLastInColumn ? side : tessellation;
+      for (var row = 0; row < rows; row++) {
+        for (var column = 0; column < columns; column++) {
+          final i = (row * side + column) * 2;
+          dots[length++] = patchGrid[i];
+          dots[length++] = patchGrid[i + 1];
+        }
+      }
+    }
+
+    canvas.drawRawPoints(
+      PointMode.points,
+      dots,
+      Paint()
+        ..color = const Color(0xffffffff)
+        ..blendMode = BlendMode.difference
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = _debugDotRadius * 2,
+    );
   }
 
   Paint _getShaderPaint({
     required int patchIndex,
     required OVertex textureTopLeft,
     required OVertex textureBottomRight,
-    required List<Color> patchColors,
-    required List<Color> neighborColors,
+    required List<int> cornerIndices,
+    required Float32List shaderColors,
+    required (Float32List dx, Float32List dy)? colorSlopes,
     required Color? layerBackground,
     required Rect rect,
   }) {
@@ -400,27 +433,30 @@ class OMeshRectPaint {
       ..blendMode = BlendMode.src
       ..shader = (shaderProvider.getShaderFor(patchIndex)
         ..setFloatUniforms(
-          (s) => s
-            ..setSize(rect.size)
-            ..setFloats([
-              textureTopLeft.x,
-              textureTopLeft.y,
-            ])
-            ..setFloats([
-              textureBottomRight.x,
-              textureBottomRight.y,
-            ])
-            ..setColorsWide(patchColors)
-            ..setColorSpace(meshRect.colorSpace)
-            ..setFloat(
-              debugMode?.enableDots ?? false
-                  ? _paintedTessellation.toDouble()
-                  : 0.0,
-            )
-            ..setFloat(dither ? 1.0 : 0.0)
-            ..setBool(meshRect.smoothColors)
-            ..setColorsWide(neighborColors)
-            ..setColorsWide([layerBackground ?? _noBackground]),
+          (s) {
+            s
+              ..setSize(rect.size)
+              ..setFloats([
+                textureTopLeft.x,
+                textureTopLeft.y,
+              ])
+              ..setFloats([
+                textureBottomRight.x,
+                textureBottomRight.y,
+              ])
+              ..setShaderVec4s(shaderColors, cornerIndices)
+              ..setColorSpace(meshRect.colorSpace)
+              ..setFloat(dither ? 1.0 : 0.0)
+              ..setBool(meshRect.smoothColors);
+            if (colorSlopes case (final dx, final dy)) {
+              s
+                ..setShaderVec4s(dx, cornerIndices)
+                ..setShaderVec4s(dy, cornerIndices);
+            } else {
+              s.setZeros(32);
+            }
+            s.setPremultiplied(layerBackground ?? _noBackground);
+          },
         ));
   }
 }
@@ -442,20 +478,32 @@ extension on UniformsSetter {
         OMeshColorSpace.lab => 0.0,
         OMeshColorSpace.linear => 1.0,
         OMeshColorSpace.xyY => 2.0,
+        OMeshColorSpace.oklab => 3.0,
       },
     );
   }
 
-  void setColor(Color color) {
-    final multiplier = color.a;
+  void setShaderVec4s(Float32List values, List<int> indices) {
+    for (final index in indices) {
+      final offset = index * 4;
+      setFloat(values[offset]);
+      setFloat(values[offset + 1]);
+      setFloat(values[offset + 2]);
+      setFloat(values[offset + 3]);
+    }
+  }
 
-    setFloat(color.r * multiplier);
-    setFloat(color.g * multiplier);
-    setFloat(color.b * multiplier);
+  /// Sets [color] with premultiplied alpha.
+  void setPremultiplied(Color color) {
+    setFloat(color.r * color.a);
+    setFloat(color.g * color.a);
+    setFloat(color.b * color.a);
     setFloat(color.a);
   }
 
-  void setColorsWide(List<Color> colors) {
-    colors.forEach(setColor);
+  void setZeros(int count) {
+    for (var i = 0; i < count; i++) {
+      setFloat(0);
+    }
   }
 }

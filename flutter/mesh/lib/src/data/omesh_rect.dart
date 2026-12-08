@@ -39,7 +39,7 @@ class OMeshRect {
           colors: colors,
           fallbackColor: fallbackColor,
           backgroundColor: backgroundColor,
-          colorSpace: colorSpace ?? OMeshColorSpace.lab,
+          colorSpace: colorSpace ?? OMeshColorSpace.oklab,
           smoothColors: smoothColors ?? true,
         );
 
@@ -194,14 +194,17 @@ class OMeshRect {
 
   /// The color space used to interpolate colors.
   ///
-  /// Defaults to [OMeshColorSpace.lab].
+  /// Defaults to [OMeshColorSpace.oklab].
   final OMeshColorSpace colorSpace;
 
   /// Whether to interpolate colors smoothly. If false, colors will be
   /// interpolated in a linear fashion from the lines of the mesh.
   ///
-  /// If true, colors are interpolated with cubic curves that take the colors
-  /// of the neighboring vertices into account.
+  /// If true, each patch edge is a monotone cubic Hermite curve (with slopes
+  /// limited so 1D edges do not overshoot) derived from neighboring vertices,
+  /// and the interior is a bilinearly blended Coons patch (`C0` across shared
+  /// interior edges, `C1` at vertices). Note that the 2D Coons interior can
+  /// still slightly overshoot `[0, 1]`.
   final bool smoothColors;
 
   /// Returns a hash string that represents the mesh.
