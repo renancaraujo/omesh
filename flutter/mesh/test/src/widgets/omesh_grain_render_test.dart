@@ -986,6 +986,39 @@ void main() {
       );
       expect(_std(pixels.redOffsets(0x80)), greaterThan(5));
     });
+
+    testWidgets('animates to a new grain', (t) async {
+      await load(t);
+      const from = OMeshGrain(amount: 0.1, scatter: 0);
+      const to = OMeshGrain(amount: 0.2, scatter: 8, shadows: 1, seed: 3);
+      Widget gradient(OMeshGrain? grain) => Center(
+            child: SizedBox.square(
+              dimension: 32,
+              child: AnimatedOMeshGradient(
+                mesh: _flat(_mid),
+                duration: const Duration(milliseconds: 100),
+                grain: grain,
+              ),
+            ),
+          );
+      OMeshGrain? shown() =>
+          t.widget<OMeshGradient>(find.byType(OMeshGradient)).grain;
+
+      await t.pumpWidget(gradient(from));
+      expect(shown(), from);
+
+      await t.pumpWidget(gradient(to));
+      await t.pump(const Duration(milliseconds: 50));
+      expect(shown(), OMeshGrain.lerp(from, to, 0.5));
+      await t.pump(const Duration(milliseconds: 50));
+      expect(shown(), to);
+
+      await t.pumpWidget(gradient(null));
+      await t.pump(const Duration(milliseconds: 50));
+      expect(shown(), OMeshGrain.lerp(to, null, 0.5));
+      await t.pump(const Duration(milliseconds: 50));
+      expect(shown(), OMeshGrain.none);
+    });
   });
 }
 

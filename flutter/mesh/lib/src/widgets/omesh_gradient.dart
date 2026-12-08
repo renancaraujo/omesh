@@ -248,7 +248,8 @@ class AnimatedOMeshGradient extends StatelessWidget {
           'tessellation must be at least 1',
         );
 
-  /// Grain and scatter applied to the mesh.
+  /// Grain and scatter applied to the mesh. A change is animated like a
+  /// change of [mesh], with [OMeshGrain.lerp].
   ///
   /// {@macro omesh-grain}
   final OMeshGrain? grain;
@@ -284,25 +285,45 @@ class AnimatedOMeshGradient extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final curve = this.curve ?? Curves.linear;
+    final grain = this.grain ?? OMeshGrain.none;
     return RepaintBoundary(
-      child: TweenAnimationBuilder<OMeshRect>(
-        tween: OMeshRectTween(begin: mesh, end: mesh),
+      child: TweenAnimationBuilder<OMeshGrain>(
+        tween: _OMeshGrainTween(begin: grain, end: grain),
         duration: duration,
-        curve: curve ?? Curves.linear,
-        builder: (context, mesh, _) {
-          return OMeshGradient(
-            size: size,
-            mesh: mesh,
-            debugMode: debugMode,
-            tessellation: tessellation,
-            addRepaintBoundary: false,
-            dither: dither,
-            grain: grain,
+        curve: curve,
+        builder: (context, grain, _) {
+          return TweenAnimationBuilder<OMeshRect>(
+            tween: OMeshRectTween(begin: mesh, end: mesh),
+            duration: duration,
+            curve: curve,
+            builder: (context, mesh, _) {
+              return OMeshGradient(
+                size: size,
+                mesh: mesh,
+                debugMode: debugMode,
+                tessellation: tessellation,
+                addRepaintBoundary: false,
+                dither: dither,
+                grain: grain,
+              );
+            },
           );
         },
       ),
     );
   }
+}
+
+/// Interpolates between two [OMeshGrain] with [OMeshGrain.lerp].
+class _OMeshGrainTween extends Tween<OMeshGrain> {
+  _OMeshGrainTween({
+    required OMeshGrain super.begin,
+    required OMeshGrain super.end,
+  });
+
+  @override
+  OMeshGrain lerp(double t) => OMeshGrain.lerp(begin, end, t)!;
 }
 
 /// A class responsible for loading and caching the fragment shader
