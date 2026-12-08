@@ -427,19 +427,17 @@ class OMeshShaderProvider {
 
   final Map<int, FragmentShader> _shaders = {};
 
-  FragmentShader? _grainShader;
-
-  /// The shader that draws grain over the finished mesh.
+  /// Creates a shader that draws grain over the finished mesh.
   ///
   /// Null until the shader has loaded, or if it could not be loaded. The
-  /// first read starts loading it.
-  FragmentShader? get grainShader {
+  /// first call starts loading it. The caller disposes the shader.
+  FragmentShader? createGrainShader() {
     final program = _grainProgramCache;
     if (program == null) {
       unawaited(_loadGrainProgram());
       return null;
     }
-    return _grainShader ??= program.fragmentShader();
+    return program.fragmentShader();
   }
 
   /// Returns the shader for the given patch index.
@@ -452,8 +450,6 @@ class OMeshShaderProvider {
     for (final shader in _shaders.values) {
       shader.dispose();
     }
-    _grainShader?.dispose();
-    _grainShader = null;
   }
 }
 

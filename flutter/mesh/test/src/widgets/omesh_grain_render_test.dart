@@ -260,7 +260,9 @@ void main() {
     provider = (await tester.runAsync(OMeshShaderProvider.load))!;
     addTearDown(provider.dispose);
     await tester.runAsync(provider.loadGrainShader);
-    expect(provider.grainShader, isNotNull);
+    final shader = provider.createGrainShader();
+    expect(shader, isNotNull);
+    shader!.dispose();
   }
 
   group('grain off', () {
@@ -800,6 +802,38 @@ void main() {
           ..grain = _even
           ..dispose();
       });
+    });
+
+    testWidgets('holds its grain shader only while it holds the image',
+        (t) async {
+      await load(t);
+      final painter = OMeshRectPaint(
+        shaderProvider: provider,
+        meshRect: _flat(_mid),
+        tessellation: 4,
+        debugMode: null,
+        grain: _even,
+      );
+      void paint() {
+        final recorder = ui.PictureRecorder();
+        painter.paint(Canvas(recorder), const Rect.fromLTWH(0, 0, 16, 16));
+        recorder.endRecording().dispose();
+      }
+
+      expect(painter.debugHasGrainShader, isFalse);
+      paint();
+      expect(painter.debugHasGrainShader, isTrue);
+
+      painter.grain = null;
+      paint();
+      expect(painter.debugHasGrainShader, isFalse);
+
+      painter.grain = _even;
+      paint();
+      expect(painter.debugHasGrainShader, isTrue);
+
+      painter.dispose();
+      expect(painter.debugHasGrainShader, isFalse);
     });
 
     testWidgets('paint after dispose fails an assertion', (t) async {

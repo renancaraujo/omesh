@@ -183,15 +183,25 @@ class OMeshRectPaint {
   /// it. The seed is part of it only with scatter on.
   Object? _grainImageSource;
 
+  /// The shader that draws [_grainImage] with grain. It keeps the image it
+  /// was last given alive, so it is disposed with the image.
+  FragmentShader? _grainShader;
+
+  /// Whether this paint holds a grain shader.
+  @visibleForTesting
+  bool get debugHasGrainShader => _grainShader != null;
+
   bool _disposed = false;
 
   void _disposeGrainImage() {
     _grainImage?.dispose();
     _grainImage = null;
     _grainImageSource = null;
+    _grainShader?.dispose();
+    _grainShader = null;
   }
 
-  /// Releases the offscreen image used for grain.
+  /// Releases the offscreen image and the shader used for grain.
   ///
   /// Call it when this paint is no longer used. Do not call [paint] after
   /// this.
@@ -351,7 +361,7 @@ class OMeshRectPaint {
       _paintMesh(canvas, rect);
       return;
     }
-    final grainShader = shaderProvider.grainShader;
+    final grainShader = _grainShader ??= shaderProvider.createGrainShader();
     final dpr = devicePixelRatio;
     final width = (rect.width * dpr).ceil();
     final height = (rect.height * dpr).ceil();
