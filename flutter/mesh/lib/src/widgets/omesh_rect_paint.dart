@@ -165,7 +165,8 @@ class OMeshRectPaint {
   ///
   /// Used to draw [OMeshGrain.amount] grain at one cell per physical pixel.
   /// A canvas does not carry this value, so widgets pass
-  /// `MediaQuery.devicePixelRatioOf(context)`. Defaults to 1.
+  /// `MediaQuery.devicePixelRatioOf(context)`. Defaults to 1. A value that
+  /// is not finite or not above 0 draws the mesh without that grain.
   double get devicePixelRatio => _devicePixelRatio;
   set devicePixelRatio(double value) {
     if (value == _devicePixelRatio) return;
@@ -356,13 +357,18 @@ class OMeshRectPaint {
   void paint(Canvas canvas, Rect rect) {
     assert(!_disposed, 'OMeshRectPaint.paint was called after dispose.');
     final grain = this.grain;
-    if (_disposed || grain == null || grain.amount <= 0 || !rect.isFinite) {
+    final dpr = devicePixelRatio;
+    if (_disposed ||
+        grain == null ||
+        grain.amount <= 0 ||
+        !rect.isFinite ||
+        !dpr.isFinite ||
+        dpr <= 0) {
       _disposeGrainImage();
       _paintMesh(canvas, rect);
       return;
     }
     final grainShader = _grainShader ??= shaderProvider.createGrainShader();
-    final dpr = devicePixelRatio;
     final width = (rect.width * dpr).ceil();
     final height = (rect.height * dpr).ceil();
     if (grainShader == null || width <= 0 || height <= 0) {

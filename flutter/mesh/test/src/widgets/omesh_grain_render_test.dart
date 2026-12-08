@@ -794,6 +794,44 @@ void main() {
       }
     });
 
+    testWidgets('paints without grain at a pixel ratio that is not above 0',
+        (t) async {
+      await load(t);
+      const rect = Rect.fromLTWH(0, 0, 16, 16);
+      final plain = await _paint(
+        t,
+        provider,
+        _flat(_mid),
+        rect: rect,
+        dither: false,
+      );
+      for (final ratio in const [
+        double.nan,
+        double.infinity,
+        double.negativeInfinity,
+        0.0,
+        -2.0,
+      ]) {
+        final painter = OMeshRectPaint(
+          shaderProvider: provider,
+          meshRect: _flat(_mid),
+          tessellation: 8,
+          debugMode: null,
+          dither: false,
+          grain: _even,
+          devicePixelRatio: ratio,
+        );
+        final pixels = await _record(
+          t,
+          rect.size,
+          1,
+          (canvas) => painter.paint(canvas, rect),
+        );
+        expect(pixels.maxDifference(plain), 0, reason: '$ratio');
+        painter.dispose();
+      }
+    });
+
     testWidgets('frees the offscreen image when grain is turned off',
         (t) async {
       await load(t);
