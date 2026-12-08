@@ -362,10 +362,14 @@ void main() {
         expect(noisy.bytes[i], plain.bytes[i]);
       }
     });
-    for (final colorSpace in [OMeshColorSpace.lab, OMeshColorSpace.xyY]) {
+    for (final colorSpace in [
+      OMeshColorSpace.oklab,
+      OMeshColorSpace.lab,
+      OMeshColorSpace.xyY,
+    ]) {
       testWidgets('keeps the colours of translucent $colorSpace', (t) async {
         await load(t);
-        // Mixing these in lab and xyY gives premultiplied red above alpha.
+        // Mixing these in $colorSpace gives premultiplied red above alpha.
         final mesh = _mesh(
           colorSpace: colorSpace,
           colors: const [
