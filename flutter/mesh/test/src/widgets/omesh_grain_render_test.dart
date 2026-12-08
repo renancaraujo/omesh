@@ -568,6 +568,26 @@ void main() {
         );
       }
     });
+
+    testWidgets('gives the first pixel noise like any other at seed 0',
+        (t) async {
+      await load(t);
+      const grain = OMeshGrain(
+        amount: 0.2,
+        scatter: 0,
+        shadows: 1,
+        highlights: 1,
+      );
+      final pixels = await _paint(
+        t,
+        provider,
+        _flat(_mid),
+        grain: grain,
+        dither: false,
+      );
+      final darkest = 0x80 - (grain.amount * 255).round();
+      expect(pixels.red(0, 0), isNot(darkest));
+    });
   });
 
   group('scatter', () {

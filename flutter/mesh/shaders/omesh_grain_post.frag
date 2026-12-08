@@ -42,7 +42,7 @@ void main() {
         vec3 lo = min(c, vec3(0.0));
         vec3 hi = max(c, vec3(1.0));
         vec2 cell = mod(floor(local * uDpr), 4096.0);
-        float n = toTriangular(hash13(vec3(cell, uSeed)));
+        float n = toTriangular(hash13(vec3(cell, uSeed + 0.5)));
         float y = dot(clamp(c, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
         c = clamp(c + uAmount * response3(y, vec3(uShadows, uMidtones, uHighlights)) * n, lo, hi);
         base.rgb = c * base.a;
