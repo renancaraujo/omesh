@@ -1,7 +1,7 @@
 meta:
   id: omesh
   title: O'Mesh Binary Format v2
-  ks-version: 0.10
+  ks-version: '0.10'
   endian: be
   bit-endian: be
 
@@ -96,7 +96,7 @@ types:
       - id: control_point_presence
         type: u1
         repeat: expr
-        repeat-expr: (vertex_count + 1) / 2
+        repeat-expr: (num_vertices + 1) / 2
         doc: |
           Nibble-packed 4-bit control point masks (bit 0 north, bit 1 east,
           bit 2 south, bit 3 west). Vertex 2i is in the low nibble, vertex
@@ -110,29 +110,29 @@ types:
               : ((control_point_presence[_index / 2] >> 4) & 0x0f)
           )
         repeat: expr
-        repeat-expr: vertex_count
-      - id: palette_length
+        repeat-expr: num_vertices
+      - id: num_palette
         type:
-          switch-on: vertex_count <= 255
+          switch-on: num_vertices <= 255
           cases:
             true: u1
             false: u2
         valid:
-          max: vertex_count
+          max: num_vertices
       - id: palette
         type: color
         repeat: expr
-        repeat-expr: palette_length
+        repeat-expr: num_palette
       - id: color_indices
         type:
-          switch-on: palette_length <= 255
+          switch-on: num_palette <= 255
           cases:
             true: u1
             false: u2
         repeat: expr
-        repeat-expr: vertex_count
+        repeat-expr: num_vertices
         valid:
-          max: palette_length
+          max: num_palette
         doc: 0 for no color; i for palette[i - 1].
       - id: fallback_color
         type: color
@@ -141,7 +141,7 @@ types:
         type: color
         if: has_background_color
     instances:
-      vertex_count:
+      num_vertices:
         value: width * height
 
   vertex:

@@ -1,12 +1,12 @@
 meta:
   id: omesh_v1
   title: O'Mesh Binary Format v1 (legacy)
-  ks-version: 0.10
+  ks-version: '0.10'
   endian: be
   bit-endian: be
 
 doc: |
-  Legacy binary format v1 for O'Mesh gradients.
+  Legacy binary format v1 for O'Mesh  mesh gradients.
 
   Vertices are listed row by row, from the top-left corner.
 
@@ -46,9 +46,9 @@ types:
       - id: vertices
         type: vertex
         repeat: expr
-        repeat-expr: vertex_count
+        repeat-expr: num_vertices
       - id: colors
-        type: color_dict(vertex_count)
+        type: color_dict(num_vertices)
       - id: color_space
         type: b3
         enum: mesh_color_space
@@ -77,7 +77,7 @@ types:
         type: color
         if: has_background_color
     instances:
-      vertex_count:
+      num_vertices:
         value: width * height
 
   vertex:
@@ -123,21 +123,21 @@ types:
 
   color_dict:
     params:
-      - id: color_slots
+      - id: num_color_indices
         type: u4
     seq:
-      - id: palette_length
+      - id: num_palette
         type: u1
       - id: palette
         type: color
         repeat: expr
-        repeat-expr: palette_length
+        repeat-expr: num_palette
       - id: color_indices
         type: u1
         repeat: expr
-        repeat-expr: color_slots
+        repeat-expr: num_color_indices
         valid:
-          max: palette_length
+          max: num_palette
         doc: 0 for no color; i for palette[i - 1].
 
   color:
