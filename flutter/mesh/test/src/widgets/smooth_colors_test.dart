@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui show ColorSpace, PictureRecorder;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mesh/internal_stuff.dart';
 import 'package:mesh/mesh.dart';
 
 import 'reference_samples.dart';
@@ -164,7 +166,7 @@ void main() {
   group('smooth colors', () {
     for (final (colorSpace, samples) in [
       (OMeshColorSpace.linear, linearReferenceSamples),
-      (OMeshColorSpace.lab, labReferenceSamples),
+      (OMeshColorSpace.oklab, oklabReferenceSamples),
     ]) {
       testWidgets(
           'paint the reference colors in the ${colorSpace.name} color space',
@@ -336,8 +338,8 @@ void main() {
     }
 
     testWidgets(
-        'do not spike transparent pixels when Coons alpha crosses zero in lab',
-        (tester) async {
+        'do not spike transparent pixels when Coons alpha crosses zero in '
+        'oklab', (tester) async {
       final colors = List<Color>.filled(16, const Color(0xff000000));
       colors[5] = const Color(0x1affffff);
       colors[6] = const Color(0x00000000);
@@ -348,7 +350,7 @@ void main() {
         width: 4,
         height: 4,
         colors: colors,
-        colorSpace: OMeshColorSpace.lab,
+        colorSpace: OMeshColorSpace.oklab,
       );
 
       const size = 200;
@@ -378,12 +380,12 @@ void main() {
       }
     });
 
-    testWidgets('preserve 1/255 alpha in lab', (tester) async {
+    testWidgets('preserve 1/255 alpha in oklab', (tester) async {
       final mesh = _regularMesh(
         width: 2,
         height: 2,
         colors: List<Color>.filled(4, const Color(0x01ffffff)),
-        colorSpace: OMeshColorSpace.lab,
+        colorSpace: OMeshColorSpace.oklab,
       );
       final pixels = await _render(tester, mesh, size: 16, dither: false);
       const offset = (8 * 16 + 8) * 4;
@@ -391,6 +393,386 @@ void main() {
       expect(pixels.getUint8(offset + 1), 1);
       expect(pixels.getUint8(offset + 2), 1);
       expect(pixels.getUint8(offset + 3), 1);
+    });
+
+    testWidgets('mirror negative extendedSRGB channels when mixing in oklab',
+        (tester) async {
+      const extGreen = Color.from(
+        alpha: 1,
+        red: -0.5,
+        green: 1,
+        blue: 0,
+        colorSpace: ui.ColorSpace.extendedSRGB,
+      );
+      const red = Color(0xffff0000);
+      final mesh = _regularMesh(
+        width: 2,
+        height: 2,
+        colors: const [extGreen, red, extGreen, red],
+        colorSpace: OMeshColorSpace.oklab,
+        smoothColors: false,
+      );
+
+      const size = 64;
+      final pixels = await _render(tester, mesh, size: size, dither: false);
+      const offset = (32 * size + 31) * 4;
+      // With the unmirrored linear branch (-0.5 / 12.92 instead of extended
+      // sRGB -((0.5 + 0.055) / 1.055)^2.4), red measured 204 instead of 188.
+      expect(pixels.getUint8(offset), closeTo(188, 2));
+      expect(pixels.getUint8(offset + 1), closeTo(172, 2));
+      expect(pixels.getUint8(offset + 2), closeTo(1, 2));
+    });
+
+    testWidgets('blend bilinearly in oklab when smoothColors is false',
+        (tester) async {
+      const colors = [
+        Color(0xff000000), Color(0xffffffff), //
+        Color(0xff000000), Color(0xffffffff), //
+      ];
+      const size = 64;
+      final pixels = await _render(
+        tester,
+        _regularMesh(
+          width: 2,
+          height: 2,
+          colors: colors,
+          colorSpace: OMeshColorSpace.oklab,
+          smoothColors: false,
+        ),
+        size: size,
+        dither: false,
+      );
+      // Midpoint in LMS' between 0 and 1 is ~0.5 -> linear ~0.125 -> sRGB ~99.
+      const offset = (32 * size + 31) * 4;
+      expect(pixels.getUint8(offset), closeTo(98, 2));
+      expect(pixels.getUint8(offset + 1), closeTo(98, 2));
+      expect(pixels.getUint8(offset + 2), closeTo(98, 2));
+    });
+
+    testWidgets('blend from black and transparent corners in oklab',
+        (tester) async {
+      const size = 64;
+      for (final dark in const [Color(0xff000000), Color(0x00000000)]) {
+        final pixels = await _render(
+          tester,
+          _regularMesh(
+            width: 2,
+            height: 2,
+            colors: [
+              dark, const Color(0xffffffff), //
+              dark, const Color(0xffffffff), //
+            ],
+            colorSpace: OMeshColorSpace.oklab,
+          ),
+          size: size,
+          dither: false,
+        );
+        const offset = (32 * size + 32) * 4;
+        final r = pixels.getUint8(offset);
+        final g = pixels.getUint8(offset + 1);
+        final b = pixels.getUint8(offset + 2);
+        expect(r, inInclusiveRange(80, 180));
+        expect((r - g).abs(), lessThanOrEqualTo(2));
+        expect((r - b).abs(), lessThanOrEqualTo(2));
+      }
+    });
+
+    testWidgets('paint a 4x4 oklab mesh matching CPU slope and Coons math',
+        (tester) async {
+      const colors = [
+        Color(0xff102030), Color(0xff405060), Color(0xffd0e0f0),
+        Color(0xffff0000), //
+        Color(0xff00ff00), Color(0xff0000ff), Color(0xffffffff),
+        Color(0xff000000), //
+        Color(0xff808080), Color(0xff906030), Color(0xffa04010),
+        Color(0xffb02000), //
+        Color(0xfff44336), Color(0xff4caf50), Color(0xff2196f3),
+        Color(0xffffeb3b), //
+      ];
+      const size = 96;
+      final pixels = await _render(
+        tester,
+        _regularMesh(
+          width: 4,
+          height: 4,
+          colors: colors,
+          colorSpace: OMeshColorSpace.oklab,
+        ),
+        size: size,
+        dither: false,
+      );
+
+      final encoded = Float32List(16 * 4);
+      for (var i = 0; i < 16; i++) {
+        OMeshColorSpace.oklab.writeShaderColor(colors[i], encoded, i * 4);
+      }
+      final (dx, dy) = computeShaderColorSlopes(
+        shaderColors: encoded,
+        width: 4,
+        height: 4,
+      );
+
+      double hermite(double p0, double m0, double p1, double m1, double t) {
+        final t2 = t * t;
+        final t3 = t2 * t;
+        return (2 * t3 - 3 * t2 + 1) * p0 +
+            (t3 - 2 * t2 + t) * m0 +
+            (-2 * t3 + 3 * t2) * p1 +
+            (t3 - t2) * m1;
+      }
+
+      double l2s(double c) {
+        final a = c.abs();
+        final s =
+            a <= 0.0031308 ? 12.92 * a : 1.055 * math.pow(a, 1 / 2.4) - 0.055;
+        return c < 0 ? -s : s;
+      }
+
+      // Sample across the whole mesh including the interior patch (1,1)..(2,2).
+      for (var y = 4; y < size; y += 7) {
+        for (var x = 4; x < size; x += 7) {
+          final gx = (x + 0.5) / size * 3;
+          final gy = (y + 0.5) / size * 3;
+          final col = math.min(gx.floor(), 2);
+          final row = math.min(gy.floor(), 2);
+          final u = gx - col;
+          final v = gy - row;
+          final i00 = (row * 4 + col) * 4;
+          final i01 = i00 + 4;
+          final i10 = i00 + 16;
+          final i11 = i10 + 4;
+          final lms = [
+            for (var c = 0; c < 3; c++)
+              () {
+                final top = hermite(
+                  encoded[i00 + c],
+                  dx[i00 + c],
+                  encoded[i01 + c],
+                  dx[i01 + c],
+                  u,
+                );
+                final bottom = hermite(
+                  encoded[i10 + c],
+                  dx[i10 + c],
+                  encoded[i11 + c],
+                  dx[i11 + c],
+                  u,
+                );
+                final left = hermite(
+                  encoded[i00 + c],
+                  dy[i00 + c],
+                  encoded[i10 + c],
+                  dy[i10 + c],
+                  v,
+                );
+                final right = hermite(
+                  encoded[i01 + c],
+                  dy[i01 + c],
+                  encoded[i11 + c],
+                  dy[i11 + c],
+                  v,
+                );
+                final corners =
+                    (encoded[i00 + c] * (1 - u) + encoded[i01 + c] * u) *
+                            (1 - v) +
+                        (encoded[i10 + c] * (1 - u) + encoded[i11 + c] * u) * v;
+                return top * (1 - v) +
+                    bottom * v +
+                    left * (1 - u) +
+                    right * u -
+                    corners;
+              }(),
+          ];
+          final l = lms[0] * lms[0] * lms[0];
+          final m = lms[1] * lms[1] * lms[1];
+          final s = lms[2] * lms[2] * lms[2];
+          final expected = [
+            l2s(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s)
+                    .clamp(0.0, 1.0) *
+                255,
+            l2s(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s)
+                    .clamp(0.0, 1.0) *
+                255,
+            l2s(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
+                    .clamp(0.0, 1.0) *
+                255,
+          ];
+          final offset = (y * size + x) * 4;
+          for (var c = 0; c < 3; c++) {
+            expect(
+              pixels.getUint8(offset + c),
+              closeTo(expected[c], 2),
+              reason: 'pixel ($x, $y), channel $c',
+            );
+          }
+        }
+      }
+    });
+
+    testWidgets('paint a 2x2 mesh smoothly using zero border slopes',
+        (tester) async {
+      const colors = [
+        Color(0xff000000), Color(0xffffffff), //
+        Color(0xff000000), Color(0xff000000), //
+      ];
+      final pixels = await _render(
+        tester,
+        _regularMesh(width: 2, height: 2, colors: colors),
+        dither: false,
+      );
+      for (var y = 5; y < _size; y += 11) {
+        for (var x = 5; x < _size; x += 11) {
+          final expected = _expectedSmoothColor(
+            colors,
+            2,
+            2,
+            (x + 0.5) / _size,
+            (y + 0.5) / _size,
+          );
+          final pixel = _pixel(pixels, x, y);
+          for (var c = 0; c < 3; c++) {
+            expect(
+              pixel[c],
+              closeTo(expected[c].clamp(0, 255), 2),
+              reason: 'pixel ($x, $y), channel $c',
+            );
+          }
+        }
+      }
+    });
+
+    testWidgets('paint smooth interior pixels distinctly in lab, oklab and xyY',
+        (tester) async {
+      const colors = [
+        Color(0xffff0000), Color(0xff0000ff), //
+        Color(0xffff0000), Color(0xff0000ff), //
+      ];
+      const size = 64;
+      Future<List<int>> sample(
+        OMeshColorSpace space, {
+        required bool smooth,
+        required int x,
+      }) async {
+        final bytes = await _render(
+          tester,
+          _regularMesh(
+            width: 2,
+            height: 2,
+            colors: colors,
+            colorSpace: space,
+            smoothColors: smooth,
+          ),
+          size: size,
+          dither: false,
+        );
+        final offset = (32 * size + x) * 4;
+        return [
+          bytes.getUint8(offset),
+          bytes.getUint8(offset + 1),
+          bytes.getUint8(offset + 2),
+        ];
+      }
+
+      // Quarter-way interior pixel: smoothstep differs from linear in both
+      // CIELAB (lab) and xyY.
+      final labSmooth = await sample(OMeshColorSpace.lab, smooth: true, x: 16);
+      final labLinear = await sample(OMeshColorSpace.lab, smooth: false, x: 16);
+      expect((labSmooth[0] - labLinear[0]).abs(), greaterThan(10));
+
+      final xyySmooth = await sample(OMeshColorSpace.xyY, smooth: true, x: 16);
+      final xyyLinear = await sample(OMeshColorSpace.xyY, smooth: false, x: 16);
+      expect((xyySmooth[0] - xyyLinear[0]).abs(), greaterThan(10));
+
+      // CIELAB (lab) is restored and renders differently from oklab at center.
+      final labMid = await sample(OMeshColorSpace.lab, smooth: true, x: 32);
+      final oklabMid = await sample(OMeshColorSpace.oklab, smooth: true, x: 32);
+      final maxDiff = [
+        for (var c = 0; c < 3; c++) (labMid[c] - oklabMid[c]).abs(),
+      ].reduce(math.max);
+      expect(maxDiff, greaterThan(15));
+    });
+
+    testWidgets(
+        'invalidate cached shader colors and slopes on a reused painter',
+        (tester) async {
+      final provider = (await tester.runAsync(OMeshShaderProvider.load))!;
+      const size = 64;
+      const rect = Rect.fromLTWH(0, 0, 64, 64);
+
+      Future<List<int>> paintCenter(
+        OMeshRectPaint painter, {
+        int x = 16,
+      }) async {
+        final recorder = ui.PictureRecorder();
+        painter.paint(Canvas(recorder), rect);
+        final picture = recorder.endRecording();
+        final bytes = await tester.runAsync(() async {
+          final image = await picture.toImage(size, size);
+          final data = await image.toByteData();
+          image.dispose();
+          return data!;
+        });
+        picture.dispose();
+        final offset = (32 * size + x) * 4;
+        return [
+          bytes!.getUint8(offset),
+          bytes.getUint8(offset + 1),
+          bytes.getUint8(offset + 2),
+        ];
+      }
+
+      final initial = OMeshRect(
+        width: 2,
+        height: 2,
+        colorSpace: OMeshColorSpace.linear,
+        smoothColors: false,
+        fallbackColor: const Color(0xff000000),
+        vertices: [
+          (0.0, 0.0).v, (1.0, 0.0).v, //
+          (0.0, 1.0).v, (1.0, 1.0).v, //
+        ],
+        colors: const [
+          null, Color(0xffffffff), //
+          null, Color(0xffffffff), //
+        ],
+      );
+      final painter = OMeshRectPaint(
+        shaderProvider: provider,
+        meshRect: initial,
+        tessellation: 4,
+        debugMode: null,
+        dither: false,
+      );
+
+      final beforeFallback = await paintCenter(painter);
+      expect(beforeFallback[0], closeTo(66, 3));
+
+      // Changing only fallbackColor must refresh cached shader colors.
+      painter.meshRect = initial.copyWith(
+        fallbackColor: const Color(0xffff0000),
+      );
+      final afterFallback = await paintCenter(painter);
+      expect(afterFallback[0], closeTo(255, 2));
+      expect(afterFallback[1], closeTo(66, 3));
+
+      // Enabling smoothColors must compute and apply color slopes.
+      painter.meshRect = painter.meshRect.setSmoothColors(true);
+      final afterSmooth = await paintCenter(painter);
+      expect(afterSmooth[1], lessThan(beforeFallback[0] - 10));
+
+      // Switching colorSpace must re-encode shader colors.
+      painter.meshRect = painter.meshRect.setColorSpace(OMeshColorSpace.oklab);
+      final afterSpace = await paintCenter(painter, x: 32);
+      painter.meshRect = painter.meshRect.setColorSpace(OMeshColorSpace.linear);
+      final backToLinear = await paintCenter(painter, x: 32);
+      expect((afterSpace[1] - backToLinear[1]).abs(), greaterThan(10));
+
+      // Updating colors must refresh cached colors and slopes.
+      painter.meshRect = painter.meshRect.setColors(
+        List<Color>.filled(4, const Color(0xff00ff00)),
+      );
+      final afterColors = await paintCenter(painter, x: 32);
+      expect(afterColors, [0, 255, 0]);
     });
   });
 }

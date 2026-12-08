@@ -81,7 +81,7 @@ void main() {
           null,
         );
         expect(mesh.backgroundColor, null);
-        expect(mesh.colorSpace, OMeshColorSpace.lab);
+        expect(mesh.colorSpace, OMeshColorSpace.oklab);
         expect(mesh.smoothColors, true);
       });
     });
