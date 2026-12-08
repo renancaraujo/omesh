@@ -42,7 +42,10 @@ const int _kPresenceMask = 0x0F;
 ///
 /// When [compact] is true, coordinates are quantized to fixed16 whenever every
 /// coordinate fits in `[-3.2768, 3.2767]`, else float32 when every coordinate
-/// fits in finite float32, else float64. Colors are always stored losslessly.
+/// is finite and fits in float32 without overflowing or underflowing a
+/// non-zero value to zero. Otherwise it falls back to lossless encoding
+/// (float32 when every coordinate is exact in float32, including `±Infinity`,
+/// else float64). Colors are always stored losslessly.
 /// {@endtemplate}
 class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
   /// {@macro omesh_rect_v2_payload_type}

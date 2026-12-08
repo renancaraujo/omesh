@@ -51,9 +51,12 @@ class OMeshBinaryFormatCodec extends Codec<OMeshRect, Uint8List> {
   /// A [v2] codec that rounds coordinates for shorter output.
   ///
   /// When every coordinate of the mesh is within `[-3.2768, 3.2767]`, they
-  /// are all rounded to steps of `1 / 10000`. Otherwise they are all stored
-  /// as float32, or as float64 when one of them is not finite or does not
-  /// fit in a float32. Colors are kept exactly.
+  /// are all rounded to steps of `1 / 10000`. Otherwise, when every
+  /// coordinate is finite and fits in float32 (without overflowing or
+  /// underflowing a non-zero value to zero), they are all stored as float32.
+  /// Otherwise it falls back to lossless encoding: float32 when every
+  /// coordinate is exact in float32 (including `±Infinity`), or float64.
+  /// Colors are kept exactly.
   ///
   /// This is lossy: a mesh with coordinates that need more precision than
   /// that is not equal to itself after encoding and decoding.
