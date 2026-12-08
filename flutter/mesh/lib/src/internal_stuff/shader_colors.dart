@@ -9,13 +9,14 @@ const double _whiteX = 0.3127;
 const double _whiteY = 0.3290;
 
 const double _srgbAlpha = 0.055;
+const double _labD = 6 / 29;
 
 /// Converts vertex colors to the space interpolated by the mesh shader.
 extension OMeshShaderColorSpace on OMeshColorSpace {
   /// Writes [color], premultiplied and converted to this color space, into
   /// [output] starting at [offset] as four floats.
   ///
-  /// For [OMeshColorSpace.lab], colors are written as premultiplied Oklab
+  /// For [OMeshColorSpace.oklab], colors are written as premultiplied Oklab
   /// non-linear cone responses `(l', m', s')`. With linear interpolation
   /// (`smoothColors == false`), `(L, a, b)` is a linear transform of
   /// `(l', m', s')` so either produces the same color. With cubic smoothing
@@ -33,6 +34,30 @@ extension OMeshShaderColorSpace on OMeshColorSpace {
           ..[offset + 1] = color.g * alpha
           ..[offset + 2] = color.b * alpha;
       case OMeshColorSpace.lab:
+        final (x, y, z) = _rgbToXyz(
+          color.r * alpha,
+          color.g * alpha,
+          color.b * alpha,
+        );
+        final fx = _labF(x / 0.950489);
+        final fy = _labF(y);
+        final fz = _labF(z / 0.825188);
+        output
+          ..[offset] = 116 * fy - 16
+          ..[offset + 1] = 500 * (fx - fy)
+          ..[offset + 2] = 200 * (fy - fz);
+      case OMeshColorSpace.xyY:
+        final (x, y, z) = _rgbToXyz(
+          color.r * alpha,
+          color.g * alpha,
+          color.b * alpha,
+        );
+        final sum = x + y + z;
+        output
+          ..[offset] = sum == 0 ? _whiteX : x / sum
+          ..[offset + 1] = sum == 0 ? _whiteY : y / sum
+          ..[offset + 2] = y;
+      case OMeshColorSpace.oklab:
         if (alpha <= 0) {
           output
             ..[offset] = 0
@@ -50,18 +75,6 @@ extension OMeshShaderColorSpace on OMeshColorSpace {
             ..[offset + 1] = _cbrt(m) * alpha
             ..[offset + 2] = _cbrt(s) * alpha;
         }
-      case OMeshColorSpace.xyY:
-        final r = color.r * alpha;
-        final g = color.g * alpha;
-        final b = color.b * alpha;
-        final x = 0.4124564 * r + 0.3575761 * g + 0.1804375 * b;
-        final y = 0.2126729 * r + 0.7151522 * g + 0.0721750 * b;
-        final z = 0.0193339 * r + 0.1191920 * g + 0.9503041 * b;
-        final sum = x + y + z;
-        output
-          ..[offset] = sum == 0 ? _whiteX : x / sum
-          ..[offset + 1] = sum == 0 ? _whiteY : y / sum
-          ..[offset + 2] = y;
     }
     output[offset + 3] = alpha;
   }
@@ -114,6 +127,21 @@ extension OMeshShaderColorSpace on OMeshColorSpace {
   }
 
   return (dx, dy);
+}
+
+(double, double, double) _rgbToXyz(double r, double g, double b) {
+  return (
+    0.4124564 * r + 0.3575761 * g + 0.1804375 * b,
+    0.2126729 * r + 0.7151522 * g + 0.0721750 * b,
+    0.0193339 * r + 0.1191920 * g + 0.9503041 * b,
+  );
+}
+
+double _labF(double t) {
+  if (t > _labD * _labD * _labD) {
+    return math.pow(t, 1 / 3).toDouble();
+  }
+  return t / (3 * _labD * _labD) + 4 / 29;
 }
 
 /// Converts a single extended sRGB channel to extended linear sRGB, mirroring
