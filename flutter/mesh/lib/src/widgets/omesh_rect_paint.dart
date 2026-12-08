@@ -350,7 +350,64 @@ class OMeshRectPaint {
         vertices.dispose();
       }
     }
+    if (debugMode?.enableDots ?? false) {
+      _paintDebugDots(canvas, verticesMesh);
+    }
     canvas.restore();
+  }
+
+  /// The radius of a debug dot, in logical pixels.
+  static const _debugDotRadius = 0.8;
+
+  /// Paints a dot on each vertex of the tessellated mesh, with the inverse
+  /// of the color under it.
+  void _paintDebugDots(Canvas canvas, RenderedOMeshRect verticesMesh) {
+    final tessellated = _tessellatedMeshCache.value;
+    final patches = _patchesCache.value;
+    final patchesPerRow = meshRect.width - 1;
+    final patchesPerColumn = meshRect.height - 1;
+    final tessellation = _paintedTessellation;
+    final side = tessellation + 1;
+
+    final patchGrid = Float32List(tessellated.floatsPerPatch);
+    final dots = Float32List(
+      (patchesPerRow * tessellation + 1) *
+          (patchesPerColumn * tessellation + 1) *
+          2,
+    );
+    var length = 0;
+    for (final (index, cornerIndices) in patches.indexed) {
+      tessellated.writePatchGrid(
+        cornerIndices: cornerIndices,
+        mesh: verticesMesh,
+        output: patchGrid,
+      );
+
+      // Neighboring patches share the vertices on the edge between them.
+      // Each one is taken from the patch on its east and south, so that it
+      // is painted once.
+      final isLastInRow = index % patchesPerRow == patchesPerRow - 1;
+      final isLastInColumn = index ~/ patchesPerRow == patchesPerColumn - 1;
+      final columns = isLastInRow ? side : tessellation;
+      final rows = isLastInColumn ? side : tessellation;
+      for (var row = 0; row < rows; row++) {
+        for (var column = 0; column < columns; column++) {
+          final i = (row * side + column) * 2;
+          dots[length++] = patchGrid[i];
+          dots[length++] = patchGrid[i + 1];
+        }
+      }
+    }
+
+    canvas.drawRawPoints(
+      PointMode.points,
+      dots,
+      Paint()
+        ..color = const Color(0xffffffff)
+        ..blendMode = BlendMode.difference
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = _debugDotRadius * 2,
+    );
   }
 
   Paint _getShaderPaint({
@@ -378,11 +435,6 @@ class OMeshRectPaint {
               ])
               ..setShaderVec4s(shaderColors, cornerIndices)
               ..setColorSpace(meshRect.colorSpace)
-              ..setFloat(
-                debugMode?.enableDots ?? false
-                    ? _paintedTessellation.toDouble()
-                    : 0.0,
-              )
               ..setFloat(dither ? 1.0 : 0.0)
               ..setBool(meshRect.smoothColors);
             if (colorSlopes case (final dx, final dy)) {
