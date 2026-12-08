@@ -17,6 +17,7 @@ typedef _Fixture = ({
 final _verySimpleOMesh = OMeshRect(
   width: 2,
   height: 2,
+  colorSpace: OMeshColorSpace.lab,
   vertices: [
     (0.0, 0.0).v, (1.0, 0.0).v, // Row 1
     (0.0, 1.0).v, (1.0, 1.0).v, // Row 2
@@ -30,6 +31,7 @@ final _verySimpleOMesh = OMeshRect(
 final _simpleOMesh = OMeshRect(
   width: 3,
   height: 3,
+  colorSpace: OMeshColorSpace.lab,
   vertices: [
     (0.00, -0.08).v,
     (0.58, -0.05).v,
@@ -108,6 +110,7 @@ final _customOMesh = OMeshRect(
 final _complexOMesh = OMeshRect(
   width: 5,
   height: 5,
+  colorSpace: OMeshColorSpace.lab,
   fallbackColor: const Color(0xffade3fa),
   backgroundColor: const Color(0xffcae3ec),
   vertices: [
@@ -280,11 +283,13 @@ OMeshRect _grid(
   int height, {
   double Function(int index)? offset,
   List<Color?>? colors,
+  OMeshColorSpace colorSpace = OMeshColorSpace.lab,
 }) {
   final count = width * height;
   return OMeshRect(
     width: width,
     height: height,
+    colorSpace: colorSpace,
     vertices: [
       for (var i = 0; i < count; i++)
         (
@@ -1519,7 +1524,6 @@ void main() {
         final invalid = {
           'Invalid mesh size 1x2': withByte(1, 1),
           'Invalid mesh size 2x1': withByte(2, 1),
-          'Unknown mesh color space 3': withByte(3, 0x08 | 3),
           'Unknown mesh color space 4': withByte(3, 0x08 | 4),
           'Unknown mesh color space 7': withByte(3, 0x08 | 7),
           'Unknown coordinate encoding 3': withByte(3, (3 << 6) | 9),
@@ -1756,5 +1760,19 @@ void main() {
         expect(OMeshBinaryFormatCodec.v2Compact.decode(f64Encoded), needsF64);
       });
     });
+  });
+
+  test('preserves color space indices and round-trips every color space', () {
+    expect(OMeshColorSpace.linear.index, 0);
+    expect(OMeshColorSpace.lab.index, 1);
+    expect(OMeshColorSpace.xyY.index, 2);
+    expect(OMeshColorSpace.oklab.index, 3);
+
+    for (final colorSpace in OMeshColorSpace.values) {
+      final mesh = _grid(2, 2, colorSpace: colorSpace);
+      final decoded = getMeshFromHash(getHashFromMesh(mesh));
+      expect(decoded, mesh);
+      expect(decoded.colorSpace, colorSpace);
+    }
   });
 }

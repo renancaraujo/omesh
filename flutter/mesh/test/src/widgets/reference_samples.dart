@@ -99,7 +99,7 @@ const linearReferenceSamples = [
 ];
 
 /// Samples of the render with colors interpolated in Oklab.
-const labReferenceSamples = [
+const oklabReferenceSamples = [
   0xf24835, 0xee5334, 0xe66032, 0xd87030, 0xc87e2e, //
   0xb48c30, 0x9f9833, 0x88a138, 0x6ea840, 0x56ae4c, //
   0x47ae5a, 0x36ae6e, 0x27ac81, 0x18ab97, 0x08a8ac, //

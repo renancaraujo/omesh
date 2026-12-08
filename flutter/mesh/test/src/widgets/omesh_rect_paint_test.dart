@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mesh/internal_stuff.dart';
 import 'package:mesh/mesh.dart';
 
 const _red = Color(0xffff0000);
@@ -121,9 +122,15 @@ OMeshRect _sFoldedPatch({required double slant}) {
 class _RecordingCanvas implements Canvas {
   final vertices = <Vertices>[];
   final blendModes = <BlendMode>[];
+  final points = <Float32List>[];
   int layers = 0;
   int restores = 0;
   Error? errorOnDraw;
+
+  @override
+  void drawRawPoints(PointMode pointMode, Float32List points, Paint paint) {
+    this.points.add(points);
+  }
 
   @override
   void drawVertices(Vertices vertices, BlendMode blendMode, Paint paint) {
@@ -394,6 +401,64 @@ void main() {
         expect(_pixel(bytes, 48, 16), (0, 255, 0));
         expect(_pixel(bytes, 16, 48), (0, 255, 0));
         expect(_pixel(bytes, 48, 48), (0, 255, 0));
+      });
+    }
+  });
+
+  group('debug dots', () {
+    const rect = Rect.fromLTWH(10, 20, 64, 64);
+
+    test('paints no dots without a debug mode', () {
+      for (final debugMode in [null, DebugMode.none]) {
+        final canvas = _RecordingCanvas();
+        painter(_mesh3x3, debugMode: debugMode).paint(canvas, rect);
+        expect(canvas.points, isEmpty);
+      }
+    });
+
+    for (final (name, mesh) in [('flat', _mesh3x3), ('bent', _bentMesh)]) {
+      test('paints one dot on each tessellated vertex of a $name mesh', () {
+        const tessellation = 5;
+        final canvas = _RecordingCanvas();
+        painter(
+          mesh,
+          tessellation: tessellation,
+          debugMode: DebugMode.dots,
+        ).paint(canvas, rect);
+
+        final tessellated = TessellatedMesh(tessellation: tessellation);
+        final rendered = RenderedOMeshRect(mesh: mesh, rect: rect);
+        final grid = Float32List(tessellated.floatsPerPatch);
+        final vertices = <(double, double)>{};
+        for (var row = 0; row < mesh.height - 1; row++) {
+          for (var column = 0; column < mesh.width - 1; column++) {
+            final topLeft = row * mesh.width + column;
+            tessellated.writePatchGrid(
+              cornerIndices: [
+                topLeft, topLeft + 1, //
+                topLeft + mesh.width, topLeft + mesh.width + 1, //
+              ],
+              mesh: rendered,
+              output: grid,
+            );
+            for (var i = 0; i < grid.length; i += 2) {
+              vertices.add((grid[i], grid[i + 1]));
+            }
+          }
+        }
+
+        final dots = canvas.points.single;
+        final painted = [
+          for (var i = 0; i < dots.length; i += 2) (dots[i], dots[i + 1]),
+        ];
+        expect(
+          painted,
+          hasLength(
+            ((mesh.width - 1) * tessellation + 1) *
+                ((mesh.height - 1) * tessellation + 1),
+          ),
+        );
+        expect(painted, unorderedEquals(vertices));
       });
     }
   });
