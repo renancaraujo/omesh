@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart'
-    show Deflate, DeflateLevel, Inflate, ZLibDecoderWeb, ZLibEncoderWeb;
+    show Deflate, DeflateLevel, ZLibDecoderWeb, ZLibEncoderWeb;
 import 'package:mesh/mesh.dart';
 
 const _kPrefix = 'OM:';
@@ -155,12 +155,23 @@ Uint8List _unpack(Uint8List packed) {
   }
 
   final header = packed[0];
+  final specVersion = header & _kSpecVersionMask;
+  if (specVersion < 2) {
+    throw FormatException(
+      "Unsupported O'Mesh binary format version $specVersion",
+    );
+  }
   final content = Uint8List.sublistView(packed, 1, end);
-  final body =
-      header & _kDeflatedFlag != 0 ? Inflate(content).getBytes() : content;
+  final body = header & _kDeflatedFlag != 0
+      ? const ZLibDecoderWeb().decodeBytes(
+          content,
+          raw: true,
+          throwOnError: true,
+        )
+      : content;
 
   return Uint8List(body.length + 1)
-    ..[0] = header & _kSpecVersionMask
+    ..[0] = specVersion
     ..setRange(1, body.length + 1, body);
 }
 

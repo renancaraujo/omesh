@@ -663,12 +663,58 @@ void main() {
       }
     });
 
+    test('throw a FormatException on an incomplete or corrupt deflate stream',
+        () {
+      List<int> storedBlock(List<int> data, {required bool isFinal}) {
+        final len = data.length;
+        final nlen = len ^ 0xFFFF;
+        return [
+          if (isFinal) 0x01 else 0x00,
+          len & 0xFF,
+          len >> 8,
+          nlen & 0xFF,
+          nlen >> 8,
+          ...data,
+        ];
+      }
+
+      final plain = _plainV2Data().sublist(1);
+      expect(
+        getMeshFromHash(_v2Hash([0xC2, ...storedBlock(plain, isFinal: true)])),
+        _grid(2, 2, colors: List.filled(4, null)),
+      );
+      // Valid mesh bytes, but the DEFLATE stream never reaches a final block.
+      expect(
+        () => getMeshFromHash(
+          _v2Hash([0xC2, ...storedBlock(plain, isFinal: false)]),
+        ),
+        throwsFormatException,
+      );
+      // Valid mesh bytes followed by a reserved (invalid) block type (BTYPE=3).
+      expect(
+        () => getMeshFromHash(
+          _v2Hash([0xC2, ...storedBlock(plain, isFinal: false), 0x07]),
+        ),
+        throwsFormatException,
+      );
+      // Truncated deflated payload with a valid checksum.
+      final bytes = _hashBytes(_fixtures.first.v2Hash);
+      final content = bytes.sublist(1, bytes.length - 2);
+      for (var length = 0; length < content.length; length++) {
+        expect(
+          () => getMeshFromHash(_v2Hash([0xC2, ...content.take(length)])),
+          throwsFormatException,
+          reason: '$length of ${content.length} bytes',
+        );
+      }
+    });
+
     test('throw a FormatException on an unknown spec version', () {
       final bytes = _hashBytes(_fixtures.first.v2Hash);
       final content = bytes.sublist(1, bytes.length - 2);
 
       expect(getMeshFromHash(_v2Hash([0xC2, ...content])), _verySimpleOMesh);
-      for (final version in [0, for (var i = 3; i < 64; i++) i]) {
+      for (final version in [0, 1, for (var i = 3; i < 64; i++) i]) {
         expect(
           () => getMeshFromHash(_v2Hash([0xC0 | version, ...content])),
           throwsA(
@@ -678,6 +724,35 @@ void main() {
               endsWith('format version $version'),
             ),
           ),
+        );
+      }
+
+      // A valid v1 payload in the v2 envelope (raw or deflated) is rejected.
+      final v1Body =
+          OMeshBinaryFormatCodec.v1.encode(_verySimpleOMesh).sublist(1);
+      final len = v1Body.length;
+      final nlen = len ^ 0xFFFF;
+      final v1Deflated = [
+        0x01,
+        len & 0xFF,
+        len >> 8,
+        nlen & 0xFF,
+        nlen >> 8,
+        ...v1Body,
+      ];
+      for (final header in [0x81, 0xC1]) {
+        expect(
+          () => getMeshFromHash(
+            _v2Hash([header, ...(header == 0x81 ? v1Body : v1Deflated)]),
+          ),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'message',
+              endsWith('format version 1'),
+            ),
+          ),
+          reason: 'header 0x${header.toRadixString(16)}',
         );
       }
     });
