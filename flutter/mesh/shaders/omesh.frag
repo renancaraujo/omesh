@@ -131,8 +131,8 @@ vec3 xyY_to_rgb(vec3 xyY) {
 // linear transform of (l', m', s') so either gives the same color. For cubic
 // smoothing (uSmoothColors != 0.0), per-channel extrema zeroing and
 // Fritsch-Carlson clamping are nonlinear, so (l', m', s') and (L, a, b) do
-// not give the same color; we use (l', m', s') to match macOS 26 SwiftUI
-// MeshGradient.
+// not give the same color; we use (l', m', s') to match the native mesh
+// gradient of macOS 26.
 
 // Used to convert from cone responses to linear RGB
 const mat3 LMS_2_RGB = (mat3(4.0767416621, -1.2684380046, -0.0041960863, -3.3077115913, 2.6097574011, -0.7034186147, 0.2309699292, -0.3413193965, 1.7076147010));

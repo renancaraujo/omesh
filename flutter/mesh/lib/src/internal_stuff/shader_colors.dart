@@ -21,8 +21,8 @@ extension OMeshShaderColorSpace on OMeshColorSpace {
   /// `(l', m', s')` so either produces the same color. With cubic smoothing
   /// (`smoothColors == true`), [computeShaderColorSlopes] applies nonlinear
   /// per-channel extrema zeroing and Fritsch-Carlson clamping, so the two are
-  /// not equivalent; `(l', m', s')` is used because macOS 26 SwiftUI
-  /// `MeshGradient` clamps slopes in `(l', m', s')`.
+  /// not equivalent; `(l', m', s')` is used because the native mesh gradient
+  /// of macOS 26 limits slopes in `(l', m', s')`.
   void writeShaderColor(Color color, Float32List output, int offset) {
     final alpha = color.a;
 
