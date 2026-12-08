@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' show ColorSpace;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -391,6 +392,34 @@ void main() {
       expect(pixels.getUint8(offset + 1), 1);
       expect(pixels.getUint8(offset + 2), 1);
       expect(pixels.getUint8(offset + 3), 1);
+    });
+
+    testWidgets('mirror negative extendedSRGB channels when mixing in lab',
+        (tester) async {
+      const extGreen = Color.from(
+        alpha: 1,
+        red: -0.5,
+        green: 1,
+        blue: 0,
+        colorSpace: ColorSpace.extendedSRGB,
+      );
+      const red = Color(0xffff0000);
+      final mesh = _regularMesh(
+        width: 2,
+        height: 2,
+        colors: const [extGreen, red, extGreen, red],
+        colorSpace: OMeshColorSpace.lab,
+        smoothColors: false,
+      );
+
+      const size = 64;
+      final pixels = await _render(tester, mesh, size: size, dither: false);
+      const offset = (32 * size + 31) * 4;
+      // With the unmirrored linear branch (-0.5 / 12.92 instead of extended
+      // sRGB -((0.5 + 0.055) / 1.055)^2.4), red measured 204 instead of 188.
+      expect(pixels.getUint8(offset), closeTo(188, 2));
+      expect(pixels.getUint8(offset + 1), closeTo(172, 2));
+      expect(pixels.getUint8(offset + 2), closeTo(1, 2));
     });
   });
 }
