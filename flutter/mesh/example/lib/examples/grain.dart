@@ -16,7 +16,7 @@ OMeshGradient(
   mesh: OMeshRect(
     width: 3,
     height: 3,
-    colorSpace: OMeshColorSpace.lab,
+    colorSpace: OMeshColorSpace.oklab,
     vertices: [
       (0.0, 0.0).v, (0.5, 0.0).v, (1.0, 0.0).v, // Row 1
 
@@ -85,7 +85,7 @@ class _GrainUsageState extends State<GrainUsage> {
 final grainExampleMesh = OMeshRect(
   width: 3,
   height: 3,
-  colorSpace: OMeshColorSpace.lab,
+  colorSpace: OMeshColorSpace.oklab,
   vertices: [
     (0.0, 0.0).v, (0.5, 0.0).v, (1.0, 0.0).v, // Row 1
 
