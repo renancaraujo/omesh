@@ -1,3 +1,13 @@
+# v0.5.4
+
+- perf: key texture grid cache on paint size instead of rect origin [#75](https://github.com/renancaraujo/omesh/pull/75)
+- perf: tessellate each patch point once and draw indexed triangles [#52](https://github.com/renancaraujo/omesh/pull/52)
+
+# v0.5.3
+
+- fix(hash): generate identical hashes on VM and web [#64](https://github.com/renancaraujo/omesh/pull/64)
+- fix: paint the right colors when the rect is away from the origin [#68](https://github.com/renancaraujo/omesh/pull/68)
+
 # v0.5.2
 
 - fix: render xyY meshes with black or transparent corners [#61](https://github.com/renancaraujo/omesh/pull/61)

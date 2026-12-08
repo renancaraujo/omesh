@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:example/examples/advanced.dart';
 import 'package:example/examples/basic.dart';
 import 'package:example/examples/custom_animation.dart';
+import 'package:example/examples/dither.dart';
 import 'package:example/examples/instrinsic_animation.dart';
 import 'package:example/examples/masking.dart';
 import 'package:material_ui/material_ui.dart';
@@ -52,6 +53,16 @@ An example to illustrate animation from an animation controller.''',
     description: 'A simple example how to apply WidgetMask to OMeshGradient',
     code: MaskingUsage.code,
   ),
+  dither(
+    view: DitherUsage(),
+    title: 'Dither',
+    description: '''
+Often, banding can occur in slow, dark gradients due to the limited color depth of 8-bit colors. Dither is a way to reduce this banding by adding a small amount of noise to the gradient.
+Dither is on by default, adding plus or minus one color step before colors are rounded to 8 bits. It should be invisible at normal brightness.
+To opt out of dithering, set dither: false.
+Drag across the image to compare dither off (left) and on (right). On Impeller, dither removes banding on opaque meshes but not on translucent ones.''',
+    code: DitherUsage.code,
+  ),
   ;
 
   const Example({
@@ -82,9 +93,7 @@ class _MainState extends State<Main> {
   @override
   Widget build(BuildContext context) {
     return Box(
-      style: Style(
-        $box.color.black(),
-      ),
+      style: BoxStyler().color(Colors.black),
       child: Stack(
         children: [
           AnimatedSwitcher(
@@ -100,27 +109,32 @@ class _MainState extends State<Main> {
             bottom: 0,
             child: Center(
               child: Box(
-                style: Style(
-                  $box.alignment.center(),
-                  $box.width(145),
-                  $box.maxHeight(180),
-                  $box.borderRadius.topRight(16),
-                  $box.borderRadius.bottomRight(16),
-                  $box.padding(8),
-                  $box.border(
-                    color: Colors.white.withAlpha((255 * 0.2).floor()),
-                    width: 1,
-                    style: BorderStyle.solid,
-                    strokeAlign: 2,
-                  ),
-                  $text.style.color.white(),
-                  $box.decoration.gradient.linear(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: [Colors.black, Colors.transparent],
-                  ),
-                  $box.clipBehavior.hardEdge(),
-                ),
+                style: BoxStyler()
+                    .alignment(Alignment.center)
+                    .width(145)
+                    .maxHeight(216)
+                    .borderRadius(
+                      BorderRadiusGeometryMix.right(const Radius.circular(16)),
+                    )
+                    .padding(EdgeInsetsGeometryMix.all(8))
+                    .border(
+                      BorderMix.all(
+                        BorderSideMix(
+                          color: Colors.white.withAlpha((255 * 0.2).floor()),
+                          width: 1,
+                          style: BorderStyle.solid,
+                          strokeAlign: 2,
+                        ),
+                      ),
+                    )
+                    .gradient(
+                      LinearGradientMix(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: const [Colors.black, Colors.transparent],
+                      ),
+                    )
+                    .clipBehavior(Clip.hardEdge),
                 child: Stack(
                   children: [
                     BackdropFilter(
@@ -168,35 +182,30 @@ class ExampleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: PressableBox(
-        style: Style(
-          $box.padding.vertical(4),
-          $box.padding.horizontal(8),
-          $box.width.infinity(),
-          $box.margin.vertical(2),
-          $text.style.color.white(),
-          $text.style.fontSize(12),
-          $text.style.fontWeight(FontWeight.w400),
-          $box.borderRadius.all(12),
-          $with.scale(1),
-          $box.color(
+    return PressableBox(
+      style: BoxStyler()
+          .padding(EdgeInsetsGeometryMix.symmetric(vertical: 4, horizontal: 8))
+          .width(double.infinity)
+          .margin(EdgeInsetsGeometryMix.vertical(2))
+          .borderRadius(BorderRadiusGeometryMix.circular(12))
+          .scale(1)
+          .color(
             selected
                 ? Colors.white.withAlpha((255 * 0.1).floor())
                 : Colors.transparent,
-          ),
-          $on.hover(
-            $box.color.white.withOpacity(0.4),
-          ),
-          $on.press(
-            $with.scale(0.95),
-          ),
-        ).animate(duration: const Duration(milliseconds: 100)),
-        onPress: () => onSelect(example),
-        child: StyledText(
-          example.title,
-        ),
+          )
+          .onHovered(
+            BoxStyler().color(Colors.white.withAlpha((255 * 0.4).floor())),
+          )
+          .onPressed(BoxStyler().scale(0.95))
+          .animate(AnimationConfig.linear(const Duration(milliseconds: 100))),
+      onPress: () => onSelect(example),
+      child: StyledText(
+        example.title,
+        style: TextStyler()
+            .color(Colors.white)
+            .fontSize(12)
+            .fontWeight(FontWeight.w400),
       ),
     );
   }
@@ -215,11 +224,10 @@ class ExampleView extends StatelessWidget {
     return Align(
       alignment: Alignment.topCenter,
       child: Box(
-        style: Style(
-          $box.alignment.topCenter(),
-          $box.maxWidth(800),
-          $box.padding(10),
-        ),
+        style: BoxStyler()
+            .alignment(Alignment.topCenter)
+            .maxWidth(800)
+            .padding(EdgeInsetsGeometryMix.all(10)),
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -227,122 +235,128 @@ class ExampleView extends StatelessWidget {
               Row(
                 children: [
                   Box(
-                    style: Style(
-                      $box.padding(20, 10, 0),
-                      $text.style(
-                        color: Colors.white.withAlpha((255 * 0.7).floor()),
-                        fontSize: 16,
-                        fontWeight: FontWeight.w300,
-                      ),
+                    style: BoxStyler().padding(
+                      EdgeInsetsGeometryMix.fromLTRB(10, 20, 10, 0),
                     ),
-                    child: const StyledText("O'Mesh Flutter examples"),
-                  ),
-                  const SizedBox(width: 10),
-                  MouseRegion(
-                    cursor: SystemMouseCursors.click,
-                    child: PressableBox(
-                      style: Style(
-                        $box.padding(20, 10, 0),
-                        $text.style(
-                          color: Colors.white.withAlpha((255 * 0.7).floor()),
-                          fontSize: 16,
-                          fontWeight: FontWeight.w300,
-                        ),
-                        $on.hover(
-                          $text.style.color.white(),
-                        ),
-                      ),
-                      onPress: () async {
-                        await launchUrl(
-                          Uri.parse('https://github.com/renancaraujo/omesh'),
-                        );
-                      },
-                      child: const StyledText('Open in Github'),
+                    child: StyledText(
+                      "O'Mesh Flutter examples",
+                      style: TextStyler()
+                          .color(Colors.white.withAlpha((255 * 0.7).floor()))
+                          .fontSize(16)
+                          .fontWeight(FontWeight.w300),
                     ),
                   ),
                   const SizedBox(width: 10),
-                  MouseRegion(
-                    cursor: SystemMouseCursors.click,
-                    child: PressableBox(
-                      style: Style(
-                        $box.padding(20, 10, 0),
-                        $text.style(
-                          color: Colors.white.withAlpha((255 * 0.7).floor()),
-                          fontSize: 16,
-                          fontWeight: FontWeight.w300,
-                        ),
-                        $on.hover(
-                          $text.style.color.white(),
-                        ),
-                      ),
-                      onPress: () async {
-                        await launchUrl(
-                          Uri.parse('https://omesh-playground.renan.gg/'),
-                        );
-                      },
-                      child: const StyledText('Open playground'),
+                  PressableBox(
+                    style: BoxStyler().padding(
+                      EdgeInsetsGeometryMix.fromLTRB(10, 20, 10, 0),
+                    ),
+                    onPress: () async {
+                      await launchUrl(
+                        Uri.parse('https://github.com/renancaraujo/omesh'),
+                      );
+                    },
+                    child: StyledText(
+                      'Open in Github',
+                      style: TextStyler()
+                          .color(Colors.white.withAlpha((255 * 0.7).floor()))
+                          .fontSize(16)
+                          .fontWeight(FontWeight.w300)
+                          .onHovered(TextStyler().color(Colors.white)),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  PressableBox(
+                    style: BoxStyler().padding(
+                      EdgeInsetsGeometryMix.fromLTRB(10, 20, 10, 0),
+                    ),
+                    onPress: () async {
+                      await launchUrl(
+                        Uri.parse('https://omesh-playground.renan.gg/'),
+                      );
+                    },
+                    child: StyledText(
+                      'Open playground',
+                      style: TextStyler()
+                          .color(Colors.white.withAlpha((255 * 0.7).floor()))
+                          .fontSize(16)
+                          .fontWeight(FontWeight.w300)
+                          .onHovered(TextStyler().color(Colors.white)),
                     ),
                   ),
                 ],
               ),
               Box(
-                style: Style(
-                  $box.padding(0, 10, 30),
-                  $text.style(
-                    color: Colors.white,
-                    fontSize: 42,
-                    fontWeight: FontWeight.w800,
-                  ),
+                style: BoxStyler().padding(
+                  EdgeInsetsGeometryMix.fromLTRB(10, 0, 10, 30),
                 ),
-                child: StyledText(example.title),
+                child: StyledText(
+                  example.title,
+                  style: TextStyler()
+                      .color(Colors.white)
+                      .fontSize(42)
+                      .fontWeight(FontWeight.w800),
+                ),
               ),
               Box(
-                style: Style(
-                  $box.borderRadius.all(12),
-                  $box.clipBehavior.antiAlias(),
-                  $box.border(
-                    color: Colors.white.withAlpha((255 * 0.6).floor()),
-                    width: 1,
-                    style: BorderStyle.solid,
-                    strokeAlign: -1,
-                  ),
-                ),
+                style: BoxStyler()
+                    .borderRadius(BorderRadiusGeometryMix.circular(12))
+                    .clipBehavior(Clip.antiAlias)
+                    .border(
+                      BorderMix.all(
+                        BorderSideMix(
+                          color: Colors.white.withAlpha((255 * 0.6).floor()),
+                          width: 1,
+                          style: BorderStyle.solid,
+                          strokeAlign: -1,
+                        ),
+                      ),
+                    ),
                 child: example.view,
               ),
               Box(
-                style: Style(
-                  $box.padding(20, 10, 0),
-                  $text.style(
-                    color: Colors.white.withAlpha((255 * 0.9).floor()),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w300,
-                  ),
+                style: BoxStyler().padding(
+                  EdgeInsetsGeometryMix.fromLTRB(10, 20, 10, 0),
                 ),
-                child: StyledText(example.description),
+                child: StyledText(
+                  example.description,
+                  style: TextStyler()
+                      .color(Colors.white.withAlpha((255 * 0.9).floor()))
+                      .fontSize(16)
+                      .fontWeight(FontWeight.w300),
+                ),
               ),
               Box(
-                style: Style(
-                  $box.margin(20, 0),
-                  $box.padding(20, 10, 0),
-                  $text.style(
-                    color: Colors.white.withAlpha((255 * 0.9).floor()),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w300,
-                  ),
+                style: BoxStyler()
+                    .margin(EdgeInsetsGeometryMix.vertical(20))
+                    .padding(EdgeInsetsGeometryMix.fromLTRB(10, 20, 10, 0)),
+                child: StyledText(
+                  'Code:',
+                  style: TextStyler()
+                      .color(Colors.white.withAlpha((255 * 0.9).floor()))
+                      .fontSize(16)
+                      .fontWeight(FontWeight.w300),
                 ),
-                child: const StyledText('Code:'),
               ),
               Box(
-                style: Style(
-                  $box.padding(32, 22),
-                  $box.borderRadius.all(12),
-                  $box.border(
-                    color: Colors.white.withAlpha((255 * 0.6).floor()),
-                    width: 1,
-                    style: BorderStyle.solid,
-                    strokeAlign: -1,
-                  ),
-                ),
+                style: BoxStyler()
+                    .padding(
+                      EdgeInsetsGeometryMix.symmetric(
+                        vertical: 32,
+                        horizontal: 22,
+                      ),
+                    )
+                    .borderRadius(BorderRadiusGeometryMix.circular(12))
+                    .border(
+                      BorderMix.all(
+                        BorderSideMix(
+                          color: Colors.white.withAlpha((255 * 0.6).floor()),
+                          width: 1,
+                          style: BorderStyle.solid,
+                          strokeAlign: -1,
+                        ),
+                      ),
+                    ),
                 child: CodeBlock(
                   code: example.code,
                 ),

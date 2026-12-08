@@ -1,9 +1,10 @@
+import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:cached_value/cached_value.dart';
 
-import 'package:flutter/rendering.dart'
-    show BlendMode, Canvas, Color, Paint, Rect;
+import 'package:flutter/foundation.dart'
+    show debugPrint, kDebugMode, visibleForTesting;
 
 import 'package:flutter_shaders/flutter_shaders.dart';
 import 'package:mesh/internal_stuff.dart';
@@ -13,6 +14,28 @@ import 'package:mesh/mesh.dart';
 ///
 /// Useful to render mesh gradients outside of widget contexts, such as
 /// custom paints, flame engine components, and render objects.
+///
+/// A tessellation below [minTessellation] fails an assertion in debug mode.
+/// In release mode it is painted with [minTessellation]. A tessellation above
+/// [maxTessellation] is painted with [maxTessellation], and warns once per
+/// value in debug mode.
+///
+/// As on [OMeshGradient], the mesh is dithered by default. Pass
+/// `dither: false` to turn it off:
+///
+/// ```dart
+/// final provider = await OMeshShaderProvider.load();
+/// final meshPaint = OMeshRectPaint(
+///   shaderProvider: provider,
+///   meshRect: mesh,
+///   tessellation: 12,
+///   debugMode: null,
+///   dither: false,
+/// );
+///
+/// // In a paint method:
+/// meshPaint.paint(canvas, Offset.zero & size);
+/// ```
 class OMeshRectPaint {
   /// Creates a new [OMeshRectPaint] with the given [shaderProvider]
   /// and [meshRect],
@@ -21,9 +44,42 @@ class OMeshRectPaint {
     required OMeshRect meshRect,
     required int tessellation,
     required DebugMode? debugMode,
-  })  : _debugMode = debugMode,
+    bool dither = true,
+  })  : assert(
+          tessellation >= minTessellation,
+          'tessellation must be at least $minTessellation',
+        ),
+        _debugMode = debugMode,
         _tessellation = tessellation,
-        _meshRect = meshRect;
+        _meshRect = meshRect,
+        _dither = dither {
+    _debugWarnAboveMax(tessellation);
+  }
+
+  /// The smallest tessellation a mesh can be painted with.
+  static const minTessellation = 1;
+
+  /// The largest tessellation a mesh is painted with. Higher values are
+  /// painted with this one.
+  static const maxTessellation = 30;
+
+  /// The tessellation a mesh is painted with when given [tessellation].
+  @visibleForTesting
+  static int clampTessellation(int tessellation) =>
+      tessellation.clamp(minTessellation, maxTessellation);
+
+  static final _warnedTessellations = <int>{};
+
+  static void _debugWarnAboveMax(int tessellation) {
+    if (kDebugMode &&
+        tessellation > maxTessellation &&
+        _warnedTessellations.add(tessellation)) {
+      debugPrint(
+        'OMesh: tessellation $tessellation is above the maximum of '
+        '$maxTessellation. Painting with $maxTessellation.',
+      );
+    }
+  }
 
   /// The shader provider instance associated with this paint.
   final OMeshShaderProvider shaderProvider;
@@ -40,15 +96,24 @@ class OMeshRectPaint {
 
   OMeshRect _meshRect;
 
-  /// The tessellation level of the mesh.
+  /// The tessellation level of the mesh, from [minTessellation] up.
+  ///
+  /// Values above [maxTessellation] are painted with [maxTessellation].
   int get tessellation => _tessellation;
   set tessellation(int value) {
+    assert(
+      value >= minTessellation,
+      'tessellation must be at least $minTessellation',
+    );
     if (value == _tessellation) return;
+    _debugWarnAboveMax(value);
     _tessellation = value;
     _needsRepaint = true;
   }
 
   int _tessellation;
+
+  int get _paintedTessellation => clampTessellation(_tessellation);
 
   /// The enabled debug features.
   DebugMode? get debugMode => _debugMode;
@@ -59,6 +124,18 @@ class OMeshRectPaint {
   }
 
   DebugMode? _debugMode;
+
+  /// Whether to dither the mesh to remove banding.
+  ///
+  /// {@macro omesh-dither}
+  bool get dither => _dither;
+  set dither(bool value) {
+    if (value == _dither) return;
+    _dither = value;
+    _needsRepaint = true;
+  }
+
+  bool _dither;
 
   /// Whether the mesh needs to be repainted.
   bool get needsRepaint => _needsRepaint;
@@ -124,80 +201,145 @@ class OMeshRectPaint {
   /// A [CachedValue] that holds the vertex colors of the mesh.
   ///
   /// It is dependent on the [meshRect].
-  late final CachedValue<(List<Color>, List<bool>)> _inferredColorsCache =
-      CachedValue<(List<Color>, List<bool>)>(() {
+  late final CachedValue<List<Color>> _inferredColorsCache =
+      CachedValue<List<Color>>(() {
     final colorMixer = OMeshRectColorMixer(meshRect);
 
     final mw = meshRect.width;
     final mh = meshRect.height;
 
-    return Iterable.generate(
+    return List.generate(
+      growable: false,
       mw * mh,
       colorMixer.getVertexColor,
-    ).fold(([], []), (acc, el) {
-      acc.$1.add(el.$1);
-      acc.$2.add(el.$2);
-      return acc;
-    });
+    );
   })
           .withDependency(() => meshRect.colors)
-          .withDependency(() => meshRect.smoothColors)
           .withDependency(() => meshRect.colorSpace)
+          .withDependency(() => (meshRect.width, meshRect.height));
+
+  /// A [CachedValue] that holds, for each patch of the mesh, the colors of
+  /// the 8 vertices that surround it.
+  ///
+  /// When a patch is on the border of the mesh, the color of the patch
+  /// corner is used in place of the missing neighbor.
+  ///
+  /// It is dependent on the vertex colors and the [meshRect]'s width and
+  /// height.
+  late final CachedValue<List<List<Color>>> _neighborColorsCache =
+      CachedValue<List<List<Color>>>(() {
+    final mw = meshRect.width;
+    final mh = meshRect.height;
+    final patches = _patchesCache.value;
+    final colors = _inferredColorsCache.value;
+
+    Color neighborOf(int index, {int dx = 0, int dy = 0}) {
+      final x = index % mw + dx;
+      final y = index ~/ mw + dy;
+      final isOnGrid = x >= 0 && x < mw && y >= 0 && y < mh;
+      return colors[isOnGrid ? (x, y).onGrid(mw, mh) : index];
+    }
+
+    return List.generate(
+      growable: false,
+      patches.length,
+      (index) {
+        final [index00, index01, index10, index11] = patches[index];
+
+        return [
+          neighborOf(index00, dx: -1), neighborOf(index01, dx: 1), //
+          neighborOf(index10, dx: -1), neighborOf(index11, dx: 1), //
+          neighborOf(index00, dy: -1), neighborOf(index01, dy: -1), //
+          neighborOf(index10, dy: 1), neighborOf(index11, dy: 1), //
+        ];
+      },
+    );
+  })
+          .withDependency(() => _inferredColorsCache.value)
           .withDependency(() => (meshRect.width, meshRect.height));
 
   /// A [CachedValue] that holds the tessellated mesh.
   late final CachedValue<TessellatedMesh> _tessellatedMeshCache = CachedValue(
     () => TessellatedMesh(
-      tessellation: tessellation,
+      tessellation: _paintedTessellation,
     ),
-  ).withDependency(() => tessellation);
+  ).withDependency(() => _paintedTessellation);
+
+  Size _paintSize = Size.zero;
+
+  /// How many times the texture grid was built.
+  @visibleForTesting
+  int debugTextureGridBuilds = 0;
+
+  late final CachedValue<Float32List> _textureGridCache = CachedValue(() {
+    debugTextureGridBuilds++;
+    final tessellated = _tessellatedMeshCache.value;
+    final floatsPerPatch = tessellated.floatsPerPatch;
+    final textureMesh = RenderedOMeshRect(
+      mesh: meshRect,
+      normalizedVerticesOverride: _textureVerticesCache.value,
+      rect: Offset.zero & _paintSize,
+    );
+    final patches = _patchesCache.value;
+    final grid = Float32List(patches.length * floatsPerPatch);
+    for (final (index, cornerIndices) in patches.indexed) {
+      tessellated.writePatchGrid(
+        cornerIndices: cornerIndices,
+        mesh: textureMesh,
+        output: grid,
+        offset: index * floatsPerPatch,
+      );
+    }
+    return grid;
+  }).withDependency(
+    () => (meshRect.width, meshRect.height, _paintSize, _paintedTessellation),
+  );
 
   /// Paints the mesh into the given [canvas] and [rect].
   void paint(Canvas canvas, Rect rect) {
     _needsRepaint = false;
+    _paintSize = rect.size;
 
-    // Background color
-    if (meshRect.backgroundColor != null) {
-      canvas.drawRect(
-        rect,
-        Paint()..color = meshRect.backgroundColor!,
-      );
-    }
-
-    // Extract the current texture vertices, patches and vertex colors
-    // from the caches.
+    // Extract the current texture vertices, patches, vertex colors and
+    // neighbor colors from the caches.
     final textureVertices = _textureVerticesCache.value;
     final patches = _patchesCache.value;
-    final vertexColors = _inferredColorsCache.value;
+    final colors = _inferredColorsCache.value;
+    final neighborColors = _neighborColorsCache.value;
 
     // Denormalize the vertices and infer control points.
     final verticesMesh = RenderedOMeshRect(
       mesh: meshRect,
       rect: rect,
     );
-    final textureMesh = RenderedOMeshRect(
-      mesh: meshRect,
-      normalizedVerticesOverride: textureVertices,
-      rect: Rect.fromLTWH(0, 0, rect.width, rect.height),
-    );
+    final tessellated = _tessellatedMeshCache.value;
+    final textureGrid = _textureGridCache.value;
+    final floatsPerPatch = tessellated.floatsPerPatch;
 
+    // With dither on, the background is drawn inside the layer, so the
+    // dithered patches are blended onto it before the only rounding to
+    // 8 bits. Drawn under the layer, the layer's restore rounds a second
+    // time without dither and the bands come back.
+    final backgroundInLayer = dither;
+    final backgroundColor = meshRect.backgroundColor;
+    if (backgroundColor != null && !backgroundInLayer) {
+      canvas.drawRect(rect, Paint()..color = backgroundColor);
+    }
     canvas.saveLayer(
       rect,
       Paint(),
     );
+    if (backgroundColor != null && backgroundInLayer) {
+      canvas.drawRect(rect, Paint()..color = backgroundColor);
+    }
 
     // Draw each patch one at a time.
     for (final tuple in patches.reversed.indexed) {
       final (patchIndex, [index00, index01, index10, index11]) = tuple;
 
-      final (colors, biases) = vertexColors;
       final patchColors = [
         colors[index00], colors[index01], //
         colors[index10], colors[index11], //
-      ];
-      final patchBiases = [
-        biases[index00], biases[index01], //
-        biases[index10], biases[index11], //
       ];
 
       final gradientPaint = _getShaderPaint(
@@ -205,26 +347,33 @@ class OMeshRectPaint {
         textureTopLeft: textureVertices[index00],
         textureBottomRight: textureVertices[index11],
         patchColors: patchColors,
-        patchBiases: patchBiases,
+        neighborColors: neighborColors[patches.length - 1 - patchIndex],
         rect: rect,
       );
 
-      final vertices =
-          _tessellatedMeshCache.value.getTessellatedVerticesForPatch(
+      final gridOffset = (patches.length - 1 - patchIndex) * floatsPerPatch;
+      final vertices = tessellated.getVerticesForPatch(
         cornerIndices: [
           index00, index01, //
           index10, index11, //
         ],
         verticesMesh: verticesMesh,
-        textureMesh: textureMesh,
-        tessellation: tessellation,
+        textureCoordinates: Float32List.sublistView(
+          textureGrid,
+          gridOffset,
+          gridOffset + floatsPerPatch,
+        ),
       );
 
-      canvas.drawVertices(
-        vertices,
-        BlendMode.srcOver,
-        gradientPaint,
-      );
+      try {
+        canvas.drawVertices(
+          vertices,
+          BlendMode.srcOver,
+          gradientPaint,
+        );
+      } finally {
+        vertices.dispose();
+      }
     }
     canvas.restore();
   }
@@ -234,7 +383,7 @@ class OMeshRectPaint {
     required OVertex textureTopLeft,
     required OVertex textureBottomRight,
     required List<Color> patchColors,
-    required List<bool> patchBiases,
+    required List<Color> neighborColors,
     required Rect rect,
   }) {
     return Paint()
@@ -251,11 +400,15 @@ class OMeshRectPaint {
               textureBottomRight.y,
             ])
             ..setColorsWide(patchColors)
-            ..setBools(patchBiases)
             ..setColorSpace(meshRect.colorSpace)
             ..setFloat(
-              debugMode?.enableDots ?? false ? tessellation.toDouble() : 0.0,
-            ),
+              debugMode?.enableDots ?? false
+                  ? _paintedTessellation.toDouble()
+                  : 0.0,
+            )
+            ..setFloat(dither ? 1.0 : 0.0)
+            ..setBool(meshRect.smoothColors)
+            ..setColorsWide(neighborColors),
         ));
   }
 }
@@ -267,10 +420,8 @@ extension on (int, int) {
 }
 
 extension on UniformsSetter {
-  void setBools(List<bool> bools) {
-    for (final b in bools) {
-      setFloat(b ? 1.0 : 0.0);
-    }
+  void setBool(bool value) {
+    setFloat(value ? 1.0 : 0.0);
   }
 
   void setColorSpace(OMeshColorSpace colorSpace) {
