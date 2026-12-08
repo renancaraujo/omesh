@@ -16,6 +16,16 @@ void main() {
       expect(OMeshGrain.none.scatter, 0);
     });
 
+    test('rejects negative values', () {
+      const negative = -0.1;
+      expect(() => OMeshGrain(amount: negative), throwsAssertionError);
+      expect(() => OMeshGrain(scatter: negative), throwsAssertionError);
+      expect(() => OMeshGrain(shadows: negative), throwsAssertionError);
+      expect(() => OMeshGrain(midtones: negative), throwsAssertionError);
+      expect(() => OMeshGrain(highlights: negative), throwsAssertionError);
+      expect(() => OMeshGrain(seed: -1), throwsAssertionError);
+    });
+
     const base = OMeshGrain(
       amount: 0.1,
       scatter: 4,
@@ -95,6 +105,11 @@ void main() {
         final overshoot = OMeshGrain.lerp(b, a, 1.2)!;
         expect(overshoot.amount, 0);
         expect(overshoot.scatter, 0);
+        const weightless = OMeshGrain(shadows: 0, midtones: 0, highlights: 0);
+        final weights = OMeshGrain.lerp(b, weightless, 1.2)!;
+        expect(weights.shadows, 0);
+        expect(weights.midtones, 0);
+        expect(weights.highlights, 0);
         expect(OMeshGrain.lerp(null, null, 0.5), isNull);
       });
     });

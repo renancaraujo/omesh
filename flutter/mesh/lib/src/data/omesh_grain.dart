@@ -58,6 +58,9 @@ class OMeshGrain {
     this.seed = 0,
   })  : assert(amount >= 0, 'amount must not be negative'),
         assert(scatter >= 0, 'scatter must not be negative'),
+        assert(shadows >= 0, 'shadows must not be negative'),
+        assert(midtones >= 0, 'midtones must not be negative'),
+        assert(highlights >= 0, 'highlights must not be negative'),
         assert(seed >= 0, 'seed must not be negative');
 
   /// Every effect off. Renders exactly like no grain at all.
@@ -73,13 +76,13 @@ class OMeshGrain {
   /// 0 turns scatter off.
   final double scatter;
 
-  /// Grain weight in the shadows (brightness 0).
+  /// Grain weight in the shadows (brightness 0). Not negative.
   final double shadows;
 
-  /// Grain weight in the midtones (brightness 0.5).
+  /// Grain weight in the midtones (brightness 0.5). Not negative.
   final double midtones;
 
-  /// Grain weight in the highlights (brightness 1).
+  /// Grain weight in the highlights (brightness 1). Not negative.
   final double highlights;
 
   /// Picks a different random pattern. Seeds 997 apart give the same
@@ -123,9 +126,9 @@ class OMeshGrain {
     return OMeshGrain(
       amount: mix(from.amount, to.amount).clamp(0, double.infinity),
       scatter: mix(from.scatter, to.scatter).clamp(0, double.infinity),
-      shadows: mix(from.shadows, to.shadows),
-      midtones: mix(from.midtones, to.midtones),
-      highlights: mix(from.highlights, to.highlights),
+      shadows: mix(from.shadows, to.shadows).clamp(0, double.infinity),
+      midtones: mix(from.midtones, to.midtones).clamp(0, double.infinity),
+      highlights: mix(from.highlights, to.highlights).clamp(0, double.infinity),
       seed: t < 0.5 ? from.seed : to.seed,
     );
   }
