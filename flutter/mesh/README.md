@@ -428,19 +428,24 @@ Learn about O'Mesh support on impeller [here](#about-impeller).
 
 This may be caused by too many triangles in your mesh
 
-The number of triangles in a mesh can be described by `(width-1) * (height-1) * (tessellationFactor ^ 2) * 2`.
+The number of triangles in a mesh with a tessellation factor can be described by `(width-1) * (height-1) * (tessellationFactor ^ 2) * 2`.
 
-The default tessellation factor is 12, consider lowering that value for small-sized containers or
-meshes with too many vertices. It must be at least 1, and values above 30 are painted with 30. See below the visual impacts of a change in the tessellation factor.
+When no tessellation factor is given, the tessellation is automatic: every patch of the mesh starts at 12, and
+only the ones whose triangles would show get more, up to 48. Those are the patches along a curved border of the
+mesh and the ones around a place where the mesh folds over itself. A mesh with straight borders and no folds is
+painted just as with 12.
+
+Consider giving a lower tessellation factor for small-sized containers or meshes with too many vertices. It must
+be at least 1, and values above 30 are painted with 30. See below the visual impacts of a change in the
+tessellation factor.
 
 ### I see some artifacts when the mesh is distorted
 
 Visible triangles may be caused by not enough tessellation in the mesh. A high tessellation factor gives more
-accurate curves, with a performance cost. The default tessellation factor is around 12, which should be enough
-for most mesh designs.
-This, of course, may not be true for all mesh gradient designs and screen sizes. If you need more accurate
-curves, consider raising the tessellation factor, if the target devices can take the extra performance toll when
-animation.
+accurate curves, with a performance cost. The automatic tessellation, which is what a mesh gets when no factor
+is given, adds triangles where they would show for the size of the mesh and the pixels of the screen.
+If you give a tessellation factor of your own and need more accurate curves, consider raising it, if the target
+devices can take the extra performance toll when animation.
 
 See below the differences between different tessellation factors (3 and 30):
 

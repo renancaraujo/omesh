@@ -22,6 +22,13 @@ Finder get _meshPaint => find.descendant(
       matching: find.byType(CustomPaint),
     );
 
+/// The paint of the only mesh on screen.
+OMeshRectPaint _paintOf(WidgetTester tester) {
+  final painter = tester.widget<CustomPaint>(_meshPaint).painter;
+  // The painter is private to the widget.
+  return (painter! as dynamic).draw as OMeshRectPaint;
+}
+
 PageRoute<T> _route<T>(WidgetBuilder builder, {RouteSettings? settings}) {
   return PageRouteBuilder<T>(
     settings: settings,
@@ -110,6 +117,94 @@ void main() {
 
       await tester.pumpAndSettle();
       expect(_meshPaint, findsOneWidget);
+    });
+
+    group('tessellation', () {
+      testWidgets('is automatic unless given, for the pixels of the screen',
+          (tester) async {
+        tester.view.devicePixelRatio = 2;
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(_app(home: _gradient()));
+        await tester.pump();
+
+        final paint = _paintOf(tester);
+        expect(paint.adaptiveTessellation, isTrue);
+        expect(paint.tessellation, 12);
+        expect(paint.devicePixelRatio, 2);
+      });
+
+      testWidgets('is the same for every patch when given', (tester) async {
+        await tester.pumpWidget(
+          _app(
+            home: OMeshGradient(
+              mesh: _mesh,
+              tessellation: 20,
+              size: const Size(100, 100),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        final paint = _paintOf(tester);
+        expect(paint.adaptiveTessellation, isFalse);
+        expect(paint.tessellation, 20);
+      });
+
+      testWidgets('follows the widget from given to automatic and back',
+          (tester) async {
+        Widget gradient({int? tessellation}) => _app(
+              home: OMeshGradient(
+                mesh: _mesh,
+                tessellation: tessellation,
+                size: const Size(100, 100),
+              ),
+            );
+
+        await tester.pumpWidget(gradient(tessellation: 20));
+        await tester.pump();
+        final paint = _paintOf(tester);
+        expect(paint.adaptiveTessellation, isFalse);
+
+        await tester.pumpWidget(gradient());
+        expect(_paintOf(tester), same(paint));
+        expect(paint.adaptiveTessellation, isTrue);
+        expect(paint.tessellation, 12);
+
+        await tester.pumpWidget(gradient(tessellation: 8));
+        expect(paint.adaptiveTessellation, isFalse);
+        expect(paint.tessellation, 8);
+      });
+
+      testWidgets('follows the pixel ratio of the screen', (tester) async {
+        tester.view.devicePixelRatio = 2;
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(_app(home: _gradient()));
+        await tester.pump();
+        final paint = _paintOf(tester);
+        expect(paint.devicePixelRatio, 2);
+
+        tester.view.devicePixelRatio = 3;
+        await tester.pump();
+        expect(paint.devicePixelRatio, 3);
+      });
+
+      testWidgets('takes the pixel ratio of the view with no media query',
+          (tester) async {
+        tester.view.devicePixelRatio = 2.5;
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: _gradient(),
+          ),
+        );
+        await tester.pump();
+
+        expect(_paintOf(tester).devicePixelRatio, 2.5);
+      });
     });
   });
 }
