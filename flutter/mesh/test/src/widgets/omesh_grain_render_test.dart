@@ -708,6 +708,16 @@ void main() {
         ('size', () => rect = const Rect.fromLTWH(8, 8, 48, 40), true),
         ('pixel ratio', () => painter.devicePixelRatio = dpr = 2, true),
         ('dither', () => painter.dither = dither = false, true),
+        (
+          'scatter off',
+          () => painter.grain = grain = grain.copyWith(scatter: 0),
+          true
+        ),
+        (
+          'seed with scatter off',
+          () => painter.grain = grain = grain.copyWith(seed: 9),
+          false
+        ),
         ('markNeedsRepaint', painter.markNeedsRepaint, true),
       ];
 

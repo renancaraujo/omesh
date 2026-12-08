@@ -180,7 +180,7 @@ class OMeshRectPaint {
 
   /// What [_grainImage] was drawn from. Grain amount, weights and the rect
   /// position are applied when the image is drawn, so they are not part of
-  /// it.
+  /// it. The seed is part of it only with scatter on.
   Object? _grainImageSource;
 
   bool _disposed = false;
@@ -370,7 +370,7 @@ class OMeshRectPaint {
       debugMode,
       dither,
       grain.scatter,
-      grain.seed,
+      grain.scatter > 0 ? grain.seed : 0,
       rect.size,
       dpr,
     );
