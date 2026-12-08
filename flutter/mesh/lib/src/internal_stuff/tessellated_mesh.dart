@@ -18,7 +18,11 @@ class TessellatedMesh {
         ),
         _weights = _BernsteinWeights(tessellation),
         _indices = _gridIndices(tessellation),
-        _positions = Float32List((tessellation + 1) * (tessellation + 1) * 2);
+        _positions = Float32List((tessellation + 1) * (tessellation + 1) * 2),
+        _topX = Float64List(tessellation + 1),
+        _topY = Float64List(tessellation + 1),
+        _bottomX = Float64List(tessellation + 1),
+        _bottomY = Float64List(tessellation + 1);
 
   static const minTessellation = 1;
 
@@ -30,6 +34,12 @@ class TessellatedMesh {
   final Uint16List _indices;
   final Float32List _positions;
   Float32List? _textureCoordinates;
+
+  // Scratch space for the top and bottom edges of the patch being written.
+  final Float64List _topX;
+  final Float64List _topY;
+  final Float64List _bottomX;
+  final Float64List _bottomY;
 
   @visibleForTesting
   Uint16List get debugIndices => _indices;
@@ -101,6 +111,10 @@ class TessellatedMesh {
   }
 
   // This is the hottest function in the animated mesh gradient example.
+  //
+  // The patch is a Coons patch: the surface that fills in the four curved
+  // edges of the patch by blending opposite edges. Rows and columns are
+  // treated alike, so a patch keeps its shape when the mesh is turned around.
   void _writeGrid(
     RenderedOVertex topLeft,
     RenderedOVertex topRight,
@@ -128,44 +142,57 @@ class TessellatedMesh {
     final brwx = bottomRight.west.dx;
     final brwy = bottomRight.west.dy;
 
-    final tlsx = topLeft.south.dx - tlx;
-    final tlsy = topLeft.south.dy - tly;
-    final trsx = topRight.south.dx - trx;
-    final trsy = topRight.south.dy - try_;
-    final blnx = bottomLeft.north.dx - blx;
-    final blny = bottomLeft.north.dy - bly;
-    final brnx = bottomRight.north.dx - brx;
-    final brny = bottomRight.north.dy - bry;
+    final tlsx = topLeft.south.dx;
+    final tlsy = topLeft.south.dy;
+    final trsx = topRight.south.dx;
+    final trsy = topRight.south.dy;
+    final blnx = bottomLeft.north.dx;
+    final blny = bottomLeft.north.dy;
+    final brnx = bottomRight.north.dx;
+    final brny = bottomRight.north.dy;
 
     final w = _weights;
     final side = tessellation + 1;
+
+    // The top and bottom edges, a point per column.
+    final topX = _topX;
+    final topY = _topY;
+    final bottomX = _bottomX;
+    final bottomY = _bottomY;
     for (var col = 0; col < side; col++) {
-      final u = w.t[col];
-      final mu = 1.0 - u;
       final u0 = w.b0[col];
       final u1 = w.b1[col];
       final u2 = w.b2[col];
       final u3 = w.b3[col];
+      topX[col] = u0 * tlx + u1 * tlex + u2 * trwx + u3 * trx;
+      topY[col] = u0 * tly + u1 * tley + u2 * trwy + u3 * try_;
+      bottomX[col] = u0 * blx + u1 * blex + u2 * brwx + u3 * brx;
+      bottomY[col] = u0 * bly + u1 * bley + u2 * brwy + u3 * bry;
+    }
 
-      final topX = u0 * tlx + u1 * tlex + u2 * trwx + u3 * trx;
-      final topY = u0 * tly + u1 * tley + u2 * trwy + u3 * try_;
-      final bottomX = u0 * blx + u1 * blex + u2 * brwx + u3 * brx;
-      final bottomY = u0 * bly + u1 * bley + u2 * brwy + u3 * bry;
-      final topControlX = tlsx * mu + trsx * u + topX;
-      final topControlY = tlsy * mu + trsy * u + topY;
-      final bottomControlX = blnx * mu + brnx * u + bottomX;
-      final bottomControlY = blny * mu + brny * u + bottomY;
+    for (var row = 0; row < side; row++) {
+      final v = w.t[row];
+      final mv = 1.0 - v;
 
-      for (var row = 0; row < side; row++) {
-        final v0 = w.b0[row];
-        final v1 = w.b1[row];
-        final v2 = w.b2[row];
-        final v3 = w.b3[row];
-        final i = offset + (row * side + col) * 2;
-        output[i] =
-            v0 * topX + v1 * topControlX + v2 * bottomControlX + v3 * bottomX;
-        output[i + 1] =
-            v0 * topY + v1 * topControlY + v2 * bottomControlY + v3 * bottomY;
+      // How far the left and right edges bow away from the straight line
+      // between their corners on this row: the edge minus that line.
+      final c0 = w.b0[row] - mv;
+      final c1 = w.b1[row];
+      final c2 = w.b2[row];
+      final c3 = w.b3[row] - v;
+      final leftBowX = c0 * tlx + c1 * tlsx + c2 * blnx + c3 * blx;
+      final leftBowY = c0 * tly + c1 * tlsy + c2 * blny + c3 * bly;
+      final rightBowX = c0 * trx + c1 * trsx + c2 * brnx + c3 * brx;
+      final rightBowY = c0 * try_ + c1 * trsy + c2 * brny + c3 * bry;
+
+      var i = offset + row * side * 2;
+      for (var col = 0; col < side; col++) {
+        final u = w.t[col];
+        final mu = 1.0 - u;
+        output[i++] =
+            mv * topX[col] + v * bottomX[col] + mu * leftBowX + u * rightBowX;
+        output[i++] =
+            mv * topY[col] + v * bottomY[col] + mu * leftBowY + u * rightBowY;
       }
     }
   }
