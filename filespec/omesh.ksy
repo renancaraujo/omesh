@@ -35,6 +35,7 @@ enums:
     0: linear
     1: lab
     2: xy_y
+    3: oklab
 
   coord_encoding:
     0: fixed16
@@ -92,6 +93,7 @@ types:
             - mesh_color_space::linear
             - mesh_color_space::lab
             - mesh_color_space::xy_y
+            - mesh_color_space::oklab
         doc: Bits 0-2 of flags.
       - id: control_point_presence
         type: u1
