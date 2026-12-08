@@ -283,6 +283,124 @@ void main() {
         });
       });
 
+      group('as a vertex moves', () {
+        // The furthest a control point of the mesh goes in one step, in
+        // steps of the vertex that moves: the vertex at [index] goes from
+        // [from] to [to] in steps of half a pixel.
+        double furthestPerStep(int index, OVertex from, OVertex to) {
+          List<RenderedOVertex> at(double t) {
+            final vertices = [
+              (0, 0).v, (0.5, 0).v, (1, 0).v, //
+              (0, 0.5).v, (0.5, 0.5).v, (0.6, 0.5).v, //
+              (0, 1).v, (0.5, 1).v, (1, 1).v, //
+            ];
+            vertices[index] = OVertex(
+              from.x + (to.x - from.x) * t,
+              from.y + (to.y - from.y) * t,
+            );
+            return _render(_mesh3x3(vertices));
+          }
+
+          final path = Offset(to.x - from.x, to.y - from.y).distance * 1000;
+          final steps = (path / 0.5).ceil();
+          final step = path / steps;
+          var furthest = 0.0;
+          var last = at(0);
+          for (var i = 1; i <= steps; i++) {
+            final now = at(i / steps);
+            for (var v = 0; v < now.length; v++) {
+              for (final moved in [
+                (now[v].north - last[v].north).distance,
+                (now[v].east - last[v].east).distance,
+                (now[v].south - last[v].south).distance,
+                (now[v].west - last[v].west).distance,
+              ]) {
+                if (moved > furthest) furthest = moved;
+              }
+            }
+            last = now;
+          }
+          return furthest / step;
+        }
+
+        // A control point of a mesh that only wobbles follows its vertex
+        // within a couple of steps. No move of a vertex may take it much
+        // further than that in one frame, or the mesh jumps: a control point
+        // that changes sides in one step goes hundreds of steps.
+        const calm = 15.0;
+
+        test('follows a vertex that wobbles in place', () {
+          expect(
+            furthestPerStep(4, (0.3, 0.4).v, (0.45, 0.6).v),
+            lessThan(calm),
+          );
+        });
+
+        test(
+            'does not jump when the vertex crosses the line through its '
+            'neighbors', () {
+          // The row goes from 0 to the vertex and back to 0.6. Past 0.6, the
+          // vertex crosses the line of the row from one side to the other.
+          expect(
+            furthestPerStep(4, (0.8, 0.4).v, (0.8, 0.6).v),
+            lessThan(calm),
+          );
+          expect(
+            furthestPerStep(4, (0.9, 0.45).v, (0.65, 0.56).v),
+            lessThan(calm),
+          );
+        });
+
+        test('does not jump when the vertex passes right by its neighbor', () {
+          // A pixel away from the vertex to its east, on either side of it.
+          expect(
+            furthestPerStep(4, (0.601, 0.4).v, (0.601, 0.6).v),
+            lessThan(calm),
+          );
+          expect(
+            furthestPerStep(4, (0.599, 0.4).v, (0.599, 0.6).v),
+            lessThan(calm),
+          );
+          expect(
+            furthestPerStep(4, (0.5, 0.499).v, (0.7, 0.501).v),
+            lessThan(calm),
+          );
+        });
+
+        test('does not jump when the vertex goes through its neighbor', () {
+          expect(
+            furthestPerStep(4, (0.5, 0.4).v, (0.7, 0.6).v),
+            lessThan(calm),
+          );
+        });
+
+        test('does not jump when a neighbor passes right by the vertex', () {
+          // The vertex at the west end of the row goes around the middle one,
+          // which has the rest of its row on the other side.
+          expect(
+            furthestPerStep(3, (0.499, 0.3).v, (0.499, 0.7).v),
+            lessThan(calm),
+          );
+          expect(
+            furthestPerStep(3, (0.3, 0.4).v, (0.8, 0.52).v),
+            lessThan(calm),
+          );
+        });
+
+        test('does the same on a column', () {
+          // The vertex in the middle of the top row goes down its column and
+          // around the middle vertex, across the line of the column.
+          expect(
+            furthestPerStep(1, (0.4, 0.8).v, (0.6, 0.8).v),
+            lessThan(calm),
+          );
+          expect(
+            furthestPerStep(1, (0.45, 0.499).v, (0.55, 0.499).v),
+            lessThan(calm),
+          );
+        });
+      });
+
       test('copes with two vertices on the same spot', () {
         final vertices = _render(
           _mesh3x3([

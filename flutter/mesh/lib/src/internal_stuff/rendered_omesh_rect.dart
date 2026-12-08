@@ -105,9 +105,12 @@ class RenderedOVertex {
   /// vertex without a kink, wherever the neighbors are, which is what keeps
   /// the mesh in shape when it is folded over itself.
   ///
-  /// A vertex at the end of the line points at its only neighbor. Where the
-  /// line goes back the exact way it came there is no bisector, and both
-  /// control points sit on the vertex.
+  /// A vertex at the end of the line points at its only neighbor.
+  ///
+  /// The control points never jump as a vertex moves. Where the line turns
+  /// back on itself they are pulled in, down to the vertex where it goes back
+  /// the exact way it came. Right next to a neighbor they point at their own
+  /// neighbors instead.
   static (OVertex, OVertex) _inferControlPoints(
     OVertex? previous,
     OVertex vertex,
@@ -143,45 +146,53 @@ class RenderedOVertex {
       bisectorY += outY / outLength;
     }
     final bisectorLength = sqrt(bisectorX * bisectorX + bisectorY * bisectorY);
-    if (bisectorLength < 1e-9) {
-      // The line goes back the exact way it came, so no side is the bisector
-      // and both control points sit on the vertex.
-      //
-      // A vertex gets here by sliding along the line through a neighbor, with
-      // control points a third of the way to each neighbor until then. They
-      // let go of that little by little while the edge to that neighbor is
-      // still short, so the mesh does not jump on the frame of the crossing.
-      final shorter = min(inLength, outLength);
-      final longer = max(inLength, outLength);
-      final grip = longer > 0
-          ? 1.0 - _smoothStep(shorter / (longer * _hairpinGripRatio))
-          : 0.0;
-      return (
-        _partOfTheWay(vertex, previous, _oneThird * grip),
-        _partOfTheWay(vertex, next, _oneThird * grip),
-      );
-    }
 
-    final towardsPrevious = -inLength * _oneThird / bisectorLength;
-    final towardsNext = outLength * _oneThird / bisectorLength;
+    // On the bisector, each control point is a third of its own edge away.
+    // Where the line turns back on itself the bisector is short, and it
+    // points the other way as soon as the vertex crosses the line through
+    // its neighbors. The control points are pulled in as it gets short, so
+    // they go through the vertex instead of jumping across it.
+    final turn = bisectorLength > 0
+        ? _smoothStep(bisectorLength / _turnBackBisector) / bisectorLength
+        : 0.0;
+    final towardsPrevious = -inLength * _oneThird * turn;
+    final towardsNext = outLength * _oneThird * turn;
+
+    // Next to a neighbor, the direction of the short edge to it swings with
+    // the smallest move, and the bisector with it. There the control points
+    // let go of the bisector and point at their own neighbors, which is also
+    // where they are when the vertex is right on a neighbor.
+    final shorter = min(inLength, outLength);
+    final longer = max(inLength, outLength);
+    final onBisector =
+        longer > 0 ? _smoothStep(shorter / (longer * _shortEdgeRatio)) : 0.0;
+    final atNeighbors = _oneThird * (1 - onBisector);
+
     return (
       OVertex(
-        vertex.x + bisectorX * towardsPrevious,
-        vertex.y + bisectorY * towardsPrevious,
+        vertex.x + bisectorX * towardsPrevious * onBisector - inX * atNeighbors,
+        vertex.y + bisectorY * towardsPrevious * onBisector - inY * atNeighbors,
       ),
       OVertex(
-        vertex.x + bisectorX * towardsNext,
-        vertex.y + bisectorY * towardsNext,
+        vertex.x + bisectorX * towardsNext * onBisector + outX * atNeighbors,
+        vertex.y + bisectorY * towardsNext * onBisector + outY * atNeighbors,
       ),
     );
   }
 
   static const double _oneThird = 1 / 3;
 
-  /// On a line that goes back the exact way it came, how long the shorter
-  /// edge is, as a share of the longer one, when the control points have let
-  /// go of their neighbors.
-  static const double _hairpinGripRatio = 0.15;
+  /// How short the bisector is when the control points start to be pulled
+  /// in. It is 2 on a straight line and 0 where the line goes back the exact
+  /// way it came, and this is within 9 degrees of that.
+  ///
+  /// A higher value makes the control points cross the vertex more slowly,
+  /// and takes the round tip off more of the folds.
+  static const double _turnBackBisector = 0.15;
+
+  /// How long the shorter edge is, as a share of the longer one, when the
+  /// control points are all the way on the bisector.
+  static const double _shortEdgeRatio = 0.15;
 
   static OVertex _aThirdOfTheWay(OVertex from, OVertex to) =>
       _partOfTheWay(from, to, _oneThird);
