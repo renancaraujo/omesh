@@ -776,39 +776,54 @@ void main() {
 
     testWidgets('paints the debug dots over the grain', (t) async {
       await load(t);
-      const rect = Rect.fromLTWH(0, 0, 32, 32);
-      const dpr = 4.0;
-      Future<_Pixels> paint(DebugMode? debugMode) => _paint(
+      Future<_Pixels> paint(
+        Color color, {
+        OMeshGrain? grain,
+        DebugMode? debugMode,
+      }) =>
+          _paint(
             t,
             provider,
-            _flat(_mid),
-            grain: const OMeshGrain(
-              amount: 0.2,
-              scatter: 0,
-              shadows: 1,
-              highlights: 1,
-            ),
-            dpr: dpr,
-            rect: rect,
+            _flat(color),
+            grain: grain,
+            dpr: 4,
+            rect: const Rect.fromLTWH(0, 0, 32, 32),
             tessellation: 4,
             debugMode: debugMode,
             dither: false,
           );
-      final grained = await paint(null);
-      final dotted = await paint(DebugMode.dots);
+      const grain = OMeshGrain(
+        amount: 0.2,
+        scatter: 0,
+        shadows: 1,
+        highlights: 1,
+      );
+      final grained = await paint(_mid, grain: grain);
+      final dotted = await paint(_mid, grain: grain, debugMode: DebugMode.dots);
 
-      // The vertex in the middle of the mesh. Its dot inverts what is
-      // under it.
-      final centre = (rect.width / 2 * dpr).round();
-      for (var y = centre - 1; y <= centre + 1; y++) {
-        for (var x = centre - 1; x <= centre + 1; x++) {
-          expect(
-            dotted.red(x, y),
-            closeTo(255 - grained.red(x, y), 1),
-            reason: '($x, $y)',
-          );
+      // Where the dots are: a dot inverts the dark mesh under it.
+      final dots = await paint(_dark, debugMode: DebugMode.dots);
+      const outside = 0x20;
+      const inside = 255 - outside;
+      var inDots = 0;
+      var wrongInDots = 0;
+      var wrongOutside = 0;
+      for (var y = 0; y < dots.height; y++) {
+        for (var x = 0; x < dots.width; x++) {
+          final dot = dots.red(x, y);
+          final withDots = dotted.red(x, y);
+          final withoutDots = grained.red(x, y);
+          if (dot == outside && withDots != withoutDots) {
+            wrongOutside++;
+          } else if (dot == inside) {
+            inDots++;
+            if ((withDots - (255 - withoutDots)).abs() > 1) wrongInDots++;
+          }
         }
       }
+      expect(inDots, greaterThan(100));
+      expect(wrongInDots, 0);
+      expect(wrongOutside, 0);
     });
 
     testWidgets('paints an infinite rect without grain', (t) async {
