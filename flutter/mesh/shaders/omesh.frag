@@ -39,6 +39,10 @@ uniform vec4 uDy01;
 uniform vec4 uDy10;
 uniform vec4 uDy11;
 
+// What is in the layer under the patch, with premultiplied alpha. A patch
+// replaces what is under it, so it is blended onto this color here.
+uniform vec4 uBackground;
+
 out vec4 fragColor;
 
 /*
@@ -241,6 +245,7 @@ void main() {
     vec4 color;
 
     fragment(uv, pos, color);
+    color += uBackground * (1.0 - color.a);
     if(uDitherLsb > 0.0) {
         // Last, and not scaled by alpha: it targets the 8-bit premultiplied store.
         vec2 h = ditherHash22(mod(floor(pos), 4096.0));

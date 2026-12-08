@@ -68,6 +68,8 @@ class OMeshRectPaint {
   static int clampTessellation(int tessellation) =>
       tessellation.clamp(minTessellation, maxTessellation);
 
+  static const _noBackground = Color(0x00000000);
+
   static final _warnedTessellations = <int>{};
 
   static void _debugWarnAboveMax(int tessellation) {
@@ -297,25 +299,41 @@ class OMeshRectPaint {
     final textureGrid = _textureGridCache.value;
     final floatsPerPatch = tessellated.floatsPerPatch;
 
+    // A patch replaces what is under it. Blending it over would show the
+    // patches it covers through any color that is not opaque. Replacing
+    // takes a layer of its own, or the mesh would also replace what was
+    // painted before it. A mesh of opaque colors covers what is under it
+    // either way, and is painted without the layer.
+    var isOpaque = true;
+    for (var alpha = 3; alpha < shaderColors.length; alpha += 4) {
+      if (shaderColors[alpha] < 1) {
+        isOpaque = false;
+        break;
+      }
+    }
+
     // With dither on, the background is drawn inside the layer, so the
     // dithered patches are blended onto it before the only rounding to
     // 8 bits. Drawn under the layer, the layer's restore rounds a second
     // time without dither and the bands come back.
-    final backgroundInLayer = dither;
+    final backgroundInLayer = dither && !isOpaque;
     final backgroundColor = meshRect.backgroundColor;
     if (backgroundColor != null && !backgroundInLayer) {
       canvas.drawRect(rect, Paint()..color = backgroundColor);
     }
-    canvas.saveLayer(
-      rect,
-      Paint(),
-    );
+    if (!isOpaque) {
+      canvas.saveLayer(
+        rect,
+        Paint(),
+      );
+    }
     if (backgroundColor != null && backgroundInLayer) {
       canvas.drawRect(rect, Paint()..color = backgroundColor);
     }
 
-    // Draw each patch one at a time.
-    for (final tuple in patches.reversed.indexed) {
+    // Draw each patch one at a time, in reading order. Where the mesh is
+    // folded over itself, a patch covers the ones that come before it.
+    for (final tuple in patches.indexed) {
       final (patchIndex, cornerIndices) = tuple;
       final [index00, _, _, index11] = cornerIndices;
 
@@ -326,10 +344,14 @@ class OMeshRectPaint {
         cornerIndices: cornerIndices,
         shaderColors: shaderColors,
         colorSlopes: colorSlopes,
+        // A patch replaces what is in the layer under it, so it takes care
+        // of blending itself onto the background that is in there.
+        layerBackground: backgroundInLayer ? backgroundColor : null,
         rect: rect,
+        blendMode: isOpaque ? BlendMode.srcOver : BlendMode.src,
       );
 
-      final gridOffset = (patches.length - 1 - patchIndex) * floatsPerPatch;
+      final gridOffset = patchIndex * floatsPerPatch;
       final vertices = tessellated.getVerticesForPatch(
         cornerIndices: cornerIndices,
         verticesMesh: verticesMesh,
@@ -353,7 +375,9 @@ class OMeshRectPaint {
     if (debugMode?.enableDots ?? false) {
       _paintDebugDots(canvas, verticesMesh);
     }
-    canvas.restore();
+    if (!isOpaque) {
+      canvas.restore();
+    }
   }
 
   /// The radius of a debug dot, in logical pixels.
@@ -417,9 +441,14 @@ class OMeshRectPaint {
     required List<int> cornerIndices,
     required Float32List shaderColors,
     required (Float32List dx, Float32List dy)? colorSlopes,
+    required Color? layerBackground,
     required Rect rect,
+    required BlendMode blendMode,
   }) {
     return Paint()
+      // The shader blends the patch onto [layerBackground], which the patch
+      // replaces along with the rest of what is under it in the layer.
+      ..blendMode = blendMode
       ..shader = (shaderProvider.getShaderFor(patchIndex)
         ..setFloatUniforms(
           (s) {
@@ -444,6 +473,7 @@ class OMeshRectPaint {
             } else {
               s.setZeros(32);
             }
+            s.setPremultiplied(layerBackground ?? _noBackground);
           },
         ));
   }
@@ -479,6 +509,14 @@ extension on UniformsSetter {
       setFloat(values[offset + 2]);
       setFloat(values[offset + 3]);
     }
+  }
+
+  /// Sets [color] with premultiplied alpha.
+  void setPremultiplied(Color color) {
+    setFloat(color.r * color.a);
+    setFloat(color.g * color.a);
+    setFloat(color.b * color.a);
+    setFloat(color.a);
   }
 
   void setZeros(int count) {

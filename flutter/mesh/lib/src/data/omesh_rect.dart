@@ -176,6 +176,10 @@ class OMeshRect {
   /// ];
   /// ```
   ///
+  /// A vertex can be placed anywhere, even past its neighbors or outside of
+  /// the painted area. Where that folds the mesh over itself, each patch
+  /// covers the patches that come before it, in that same reading order.
+  ///
   /// The vertex positions can be modified by using the [setVertices] method.
   final List<OVertex> vertices;
 

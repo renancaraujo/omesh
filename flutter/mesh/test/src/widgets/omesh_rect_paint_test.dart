@@ -54,9 +54,103 @@ final OMeshRect _bentMesh = OMeshRect(
   colors: const [_red, _green, _blue, _white],
 );
 
+/// A mesh of two patches, where the second one comes back over the first.
+///
+/// The first patch covers the whole rect in red. The second starts on the
+/// right side, where the first one ends, and comes all the way back to the
+/// left side, half a rect lower, turning into [folded] on the way.
+OMeshRect _foldedMesh(Color folded, {Color? backgroundColor}) => OMeshRect(
+      width: 3,
+      height: 2,
+      colorSpace: OMeshColorSpace.linear,
+      smoothColors: false,
+      backgroundColor: backgroundColor,
+      vertices: _straightEdges(3, 2, [
+        (0.0, 0.0).v, (1.0, 0.0).v, (0.0, 0.5).v, //
+        (0.0, 1.0).v, (1.0, 1.0).v, (0.0, 1.5).v, //
+      ]),
+      colors: [
+        _red, _red, folded, //
+        _red, _red, folded, //
+      ],
+    );
+
+/// Gives every vertex control points a third of the way to each of its
+/// neighbors, so that every edge of the mesh is a straight line whatever the
+/// control points of a folded row would be inferred as.
+List<OVertex> _straightEdges(int width, int height, List<OVertex> vertices) {
+  OVertex? towards(int index, int column, int row) {
+    if (column < 0 || column >= width || row < 0 || row >= height) return null;
+    final from = vertices[index];
+    final to = vertices[row * width + column];
+    return OVertex(
+      from.x + (to.x - from.x) / 3,
+      from.y + (to.y - from.y) / 3,
+    );
+  }
+
+  return [
+    for (var index = 0; index < vertices.length; index++)
+      OVertex.bezier(
+        position: vertices[index],
+        north: towards(index, index % width, index ~/ width - 1),
+        east: towards(index, index % width + 1, index ~/ width),
+        south: towards(index, index % width, index ~/ width + 1),
+        west: towards(index, index % width - 1, index ~/ width),
+      ),
+  ];
+}
+
+/// A mesh of one patch that is folded over itself: its rows go right, come
+/// back left and go right again, so that three parts of the patch sit on top
+/// of each other in the middle of it.
+///
+/// Red grows along the rows and green down the columns. The rows go down by
+/// [slant] from the left side of the patch to the right side.
+OMeshRect _sFoldedPatch({required double slant}) {
+  const left = 0.1;
+  const right = 0.9;
+  const out = 1.5;
+  const back = -0.5;
+  OVertex onRow(double x, double y, double along) =>
+      OVertex(x, y + slant * (along - 0.5));
+
+  return OMeshRect(
+    width: 2,
+    height: 2,
+    colorSpace: OMeshColorSpace.linear,
+    smoothColors: false,
+    vertices: [
+      onRow(left, 0.2, 0).bezier(
+        east: onRow(out, 0.2, 1 / 3),
+        south: onRow(left, 0.4, 0),
+      ),
+      onRow(right, 0.2, 1).bezier(
+        west: onRow(back, 0.2, 2 / 3),
+        south: onRow(right, 0.4, 1),
+      ),
+      onRow(left, 0.8, 0).bezier(
+        east: onRow(out, 0.8, 1 / 3),
+        north: onRow(left, 0.6, 0),
+      ),
+      onRow(right, 0.8, 1).bezier(
+        west: onRow(back, 0.8, 2 / 3),
+        north: onRow(right, 0.6, 1),
+      ),
+    ],
+    colors: const [
+      Color(0xff000080), Color(0xffff0080), //
+      Color(0xff00ff80), Color(0xffffff80), //
+    ],
+  );
+}
+
 class _RecordingCanvas implements Canvas {
   final vertices = <Vertices>[];
+  final blendModes = <BlendMode>[];
   final points = <Float32List>[];
+  int layers = 0;
+  int restores = 0;
   Error? errorOnDraw;
 
   @override
@@ -67,8 +161,15 @@ class _RecordingCanvas implements Canvas {
   @override
   void drawVertices(Vertices vertices, BlendMode blendMode, Paint paint) {
     this.vertices.add(vertices);
+    blendModes.add(paint.blendMode);
     if (errorOnDraw case final error?) throw error;
   }
+
+  @override
+  void saveLayer(Rect? bounds, Paint paint) => layers++;
+
+  @override
+  void restore() => restores++;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
@@ -151,12 +252,14 @@ void main() {
     OMeshRect mesh, {
     int tessellation = 4,
     DebugMode? debugMode,
+    bool dither = true,
   }) {
     return OMeshRectPaint(
       shaderProvider: provider,
       meshRect: mesh,
       tessellation: tessellation,
       debugMode: debugMode,
+      dither: dither,
     );
   }
 
@@ -263,6 +366,69 @@ void main() {
       expect(canvas.vertices, hasLength(1));
       expect(canvas.vertices.single.debugDisposed, isTrue);
     });
+  });
+
+  group('layer', () {
+    const rect = Rect.fromLTWH(0, 0, 64, 64);
+
+    test('an opaque mesh is painted without one', () {
+      final canvas = _RecordingCanvas();
+      painter(_mesh3x3).paint(canvas, rect);
+
+      expect(canvas.layers, 0);
+      expect(canvas.restores, 0);
+      expect(canvas.blendModes, everyElement(BlendMode.srcOver));
+    });
+
+    test('a mesh with a color that is not opaque replaces on one', () {
+      final canvas = _RecordingCanvas();
+      painter(
+        _grid(3, 3, [
+          ..._mesh3x3.colors.take(8).cast(),
+          _green.withValues(alpha: 0.5),
+        ]),
+      ).paint(canvas, rect);
+
+      expect(canvas.layers, 1);
+      expect(canvas.restores, 1);
+      expect(canvas.blendModes, everyElement(BlendMode.src));
+    });
+
+    test('follows the colors on a reused painter', () {
+      final paint = painter(_mesh3x3);
+      final opaque = _RecordingCanvas();
+      paint.paint(opaque, rect);
+      expect(opaque.layers, 0);
+
+      final translucent = _RecordingCanvas();
+      paint
+        ..meshRect = _grid(3, 3, List.filled(9, const Color(0x80ff0000)))
+        ..paint(translucent, rect);
+      expect(translucent.layers, 1);
+    });
+
+    for (final dither in [true, false]) {
+      testWidgets(
+          'an opaque mesh is painted over its background, with dither '
+          '${dither ? 'on' : 'off'}', (tester) async {
+        final mesh = _grid(3, 3, _mesh3x3.colors.cast(), extent: 0.5)
+            .copyWith(backgroundColor: _green);
+        final canvas = _RecordingCanvas();
+        painter(mesh, dither: dither).paint(canvas, rect);
+        expect(canvas.layers, 0);
+        expect(canvas.blendModes, everyElement(BlendMode.srcOver));
+
+        final bytes = await _render(
+          tester,
+          painter(mesh, dither: dither),
+          rect,
+        );
+        _expectMatches(bytes, mesh, const Rect.fromLTWH(0, 0, 32, 32));
+        expect(_pixel(bytes, 48, 16), (0, 255, 0));
+        expect(_pixel(bytes, 16, 48), (0, 255, 0));
+        expect(_pixel(bytes, 48, 48), (0, 255, 0));
+      });
+    }
   });
 
   group('debug dots', () {
@@ -442,6 +608,184 @@ void main() {
       paint.tessellation = 9;
       final bytes = await _render(tester, paint, rect);
       _expectMatches(bytes, _mesh3x3, rect);
+    });
+  });
+  group('folded mesh', () {
+    const rect = Rect.fromLTWH(0, 0, 64, 64);
+    // Near the left side of the rect: inside the part of the second patch
+    // that came back over the first one, and above it.
+    const foldX = 6;
+    const foldY = 51;
+    const clearX = 6;
+    const clearY = 10;
+
+    int alpha(ByteData bytes, int x, int y) =>
+        bytes.getUint8((y * 64 + x) * 4 + 3);
+
+    testWidgets('a patch covers the ones before it', (tester) async {
+      final bytes = await _render(
+        tester,
+        painter(_foldedMesh(_blue), tessellation: 12),
+        rect,
+      );
+
+      final (r, _, b) = _pixel(bytes, foldX, foldY);
+      expect(b, greaterThan(170));
+      expect(r, lessThan(85));
+
+      // Red, give or take the dither.
+      final (clearR, clearG, clearB) = _pixel(bytes, clearX, clearY);
+      expect(clearR, greaterThan(250));
+      expect(clearG, lessThan(5));
+      expect(clearB, lessThan(5));
+    });
+
+    testWidgets('a translucent patch replaces the ones it covers',
+        (tester) async {
+      final bytes = await _render(
+        tester,
+        painter(_foldedMesh(_blue.withValues(alpha: 0.5)), tessellation: 12),
+        rect,
+      );
+
+      // Not blended over the red patch under it: little red is left, and the
+      // pixel is as translucent as the patch on top.
+      final (r, _, b) = _pixel(bytes, foldX, foldY);
+      expect(r, lessThan(50));
+      expect(b, inInclusiveRange(90, 128));
+      expect(alpha(bytes, foldX, foldY), inInclusiveRange(128, 170));
+      expect(alpha(bytes, clearX, clearY), 255);
+    });
+
+    // The background is inside the layer of the mesh with dither on, and
+    // under it with dither off.
+    for (final dither in [true, false]) {
+      testWidgets(
+          'a translucent fold shows the background, not the patch it '
+          'covers, with dither ${dither ? 'on' : 'off'}', (tester) async {
+        final bytes = await _render(
+          tester,
+          painter(
+            _foldedMesh(
+              _blue.withValues(alpha: 0.5),
+              backgroundColor: _white,
+            ),
+            tessellation: 12,
+            dither: dither,
+          ),
+          rect,
+        );
+
+        // White comes through, which red would have kept out of green and
+        // blue. Half of the blue on top of it leaves half of the white.
+        final (r, g, b) = _pixel(bytes, foldX, foldY);
+        expect(r, inInclusiveRange(90, 150));
+        expect(g, inInclusiveRange(90, 150));
+        expect(b, greaterThan(215));
+        expect(alpha(bytes, foldX, foldY), 255);
+      });
+    }
+
+    testWidgets(
+        'a translucent mesh is blended onto a translucent background the '
+        'same with dither on and off', (tester) async {
+      final mesh = _grid(3, 3, const [
+        Color(0x80ff0000), Color(0x4000ff00), Color(0xc00000ff), //
+        Color(0x60ffffff), Color(0x80000000), Color(0xa0ffff00), //
+        Color(0x8000ff00), Color(0x40ff0000), Color(0xc0ffffff), //
+      ]).copyWith(backgroundColor: const Color(0x66e61a1a));
+      final on = await _render(tester, painter(mesh), rect);
+      final off = await _render(tester, painter(mesh, dither: false), rect);
+
+      // Dither moves a channel by one step at most, and so can rounding.
+      var furthest = 0;
+      for (var i = 0; i < on.lengthInBytes; i++) {
+        final apart = (on.getUint8(i) - off.getUint8(i)).abs();
+        if (apart > furthest) furthest = apart;
+      }
+      expect(furthest, lessThanOrEqualTo(2));
+    });
+
+    testWidgets('an opaque mesh leaves what is around it alone',
+        (tester) async {
+      final mesh = _grid(3, 3, _mesh3x3.colors.cast(), extent: 0.5);
+      final recorder = PictureRecorder();
+      final canvas = Canvas(recorder)..drawPaint(Paint()..color = _green);
+      painter(mesh).paint(canvas, rect);
+      final picture = recorder.endRecording();
+      final bytes = (await tester.runAsync(() async {
+        final image = await picture.toImage(64, 64);
+        final bytes = await image.toByteData();
+        image.dispose();
+        return bytes;
+      }))!;
+      picture.dispose();
+
+      _expectMatches(bytes, mesh, const Rect.fromLTWH(0, 0, 32, 32));
+      expect(_pixel(bytes, 48, 16), (0, 255, 0));
+      expect(_pixel(bytes, 16, 48), (0, 255, 0));
+      expect(_pixel(bytes, 48, 48), (0, 255, 0));
+    });
+  });
+
+  group('patch folded over itself', () {
+    const size = Size(96, 96);
+    const rect = Rect.fromLTWH(0, 0, 96, 96);
+
+    // The red of the pixels down the middle of the patch, where three parts
+    // of it overlap. Red tells which part shows: it grows along the rows.
+    Future<List<int>> redDownTheMiddle(
+      WidgetTester tester, {
+      required double slant,
+      int tessellation = 12,
+    }) async {
+      final bytes = await _render(
+        tester,
+        painter(_sFoldedPatch(slant: slant), tessellation: tessellation),
+        rect,
+        size: size,
+      );
+      return [
+        for (var y = 26; y <= 70; y++) _pixel(bytes, 48, y, width: 96).$1,
+      ];
+    }
+
+    testWidgets('shows the part from further down the patch', (tester) async {
+      // The rows go down towards the right. On the same spot, the part that
+      // comes first along the rows is the one from further down the patch.
+      final red = await redDownTheMiddle(tester, slant: 0.02);
+      expect(red, everyElement(lessThan(90)));
+    });
+
+    testWidgets('shows the same part with rows going up', (tester) async {
+      // Now the part that comes last along the rows is from further down.
+      final red = await redDownTheMiddle(tester, slant: -0.02);
+      expect(red, everyElement(greaterThan(165)));
+    });
+
+    testWidgets('shows the part further along the rows on a tie',
+        (tester) async {
+      final red = await redDownTheMiddle(tester, slant: 0);
+      expect(red, everyElement(greaterThan(165)));
+    });
+
+    testWidgets('has no stripes at any tessellation', (tester) async {
+      for (final tessellation in [5, 12, 30]) {
+        for (final slant in [0.004, 0.02, 0.1, -0.004, -0.1]) {
+          final red = await redDownTheMiddle(
+            tester,
+            slant: slant,
+            tessellation: tessellation,
+          );
+          for (var i = 1; i < red.length; i++) {
+            expect(
+              (red[i] - red[i - 1]).abs(),
+              lessThan(40),
+              reason: 'tessellation $tessellation, slant $slant, row $i',
+            );
+          }
+        }
+      }
     });
   });
 }
