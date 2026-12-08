@@ -7,9 +7,12 @@ class InstrinsicAnimation extends StatefulWidget {
   static const String code = """
 
 class MyWidget extends StatefulWidget {
-...
+  const MyWidget({super.key});
+
+  @override
+  State<MyWidget> createState() => _MyWidgetState();
 }
-....
+
 class _MyWidgetState extends State<MyWidget> {
   bool distorted = false;
 

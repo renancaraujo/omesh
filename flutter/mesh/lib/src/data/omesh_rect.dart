@@ -173,7 +173,7 @@ class OMeshRect {
   ///   (0.0, 0.0).v, (0.5, 0.0).v, (1.0, 0.0).v, // top row
   ///   (0.0, 0.5).v, (0.5, 0.5).v, (1.0, 0.5).v, // middle row
   ///   (0.0, 1.0).v, (0.5, 1.0).v, (1.0, 1.0).v, // bottom row
-  /// ];
+  /// ],
   /// ```
   ///
   /// The vertex positions can be modified by using the [setVertices] method.

@@ -9,11 +9,11 @@ class MaskingUsage extends StatelessWidget {
   static const String code = '''
     WidgetMask(
       blendMode: BlendMode.dstATop,
-      mask: Center(child: Text('Mesh Gradient')), // your mask
+      mask: const Center(child: Text('Mesh Gradient')), // your mask
       child: OMeshGradient(
         addRepaintBoundary: false, // set this to false
-        ...
-      )
+        mesh: myMesh,
+      ),
     )
 ''';
 

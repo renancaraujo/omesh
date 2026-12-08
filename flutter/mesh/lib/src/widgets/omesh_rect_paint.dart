@@ -35,6 +35,9 @@ import 'package:mesh/mesh.dart';
 ///
 /// // In a paint method:
 /// meshPaint.paint(canvas, Offset.zero & size);
+///
+/// // When no longer needed:
+/// provider.dispose();
 /// ```
 class OMeshRectPaint {
   /// Creates a new [OMeshRectPaint] with the given [shaderProvider]
