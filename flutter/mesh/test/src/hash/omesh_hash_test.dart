@@ -820,6 +820,23 @@ void main() {
         );
       }
     });
+
+    test('rejects prefixes other than OM:', () {
+      for (final prefix in ['om:', 'Om:', 'oM:', 'XX:']) {
+        for (final fixture in _fixtures) {
+          expect(
+            () => getMeshFromHash('$prefix${fixture.v1Hash.substring(3)}'),
+            throwsFormatException,
+            reason: 'v1 $prefix ${fixture.name}',
+          );
+          expect(
+            () => getMeshFromHash('$prefix${fixture.v2Hash.substring(3)}'),
+            throwsFormatException,
+            reason: 'v2 $prefix ${fixture.name}',
+          );
+        }
+      }
+    });
   });
 
   group('OMeshBinaryFormatCodec', () {
@@ -978,6 +995,182 @@ void main() {
 
         expect(_roundTrip(mesh, OMeshBinaryFormatCodec.v2), mesh);
         expect(getMeshFromHash(getHashFromMesh(mesh)), mesh);
+      });
+
+      test('switches palette length and index widths at 255/256', () {
+        OMeshRect flatMesh(int width, int height, int distinctColors) {
+          final count = width * height;
+          return OMeshRect(
+            width: width,
+            height: height,
+            vertices: List.filled(count, (0.0, 0.0).v),
+            colors: [
+              for (var i = 0; i < count; i++)
+                Color(0xff000000 | (i % distinctColors)),
+            ],
+          );
+        }
+
+        for (final (width, height, distinct, lenBytes, indexBytes) in [
+          (15, 17, 255, 1, 1), // 255 vertices, 255 colors
+          (16, 16, 255, 2, 1), // 256 vertices, 255 colors
+          (16, 16, 256, 2, 2), // 256 vertices, 256 colors
+        ]) {
+          final mesh = flatMesh(width, height, distinct);
+          final count = width * height;
+          final data = OMeshBinaryFormatCodec.v2.encode(mesh);
+          final expectedLength = 4 + // version, w, h, flags
+              (count + 1) ~/ 2 + // control point presence nibbles
+              count * 4 + // fixed16 (x, y)
+              lenBytes + // palette length
+              distinct * 4 + // opaque uint8 palette entries
+              count * indexBytes; // color indices
+
+          expect(
+            data.length,
+            expectedLength,
+            reason: '${width}x$height with $distinct colors',
+          );
+          expect(OMeshBinaryFormatCodec.v2.decode(data), mesh);
+          expect(getMeshFromHash(getHashFromMesh(mesh)), mesh);
+        }
+      });
+
+      test('preserves all four bezier control points in order', () {
+        final mesh = _grid(2, 2, colors: List.filled(4, null)).copyWith(
+          vertices: [
+            (0.2, 0.3).v.bezier(
+                  north: (0.21, 0.1).v,
+                  east: (0.4, 0.31).v,
+                  south: (0.19, 0.5).v,
+                  west: (0.05, 0.29).v,
+                ),
+            (1.0, 0.0).v,
+            (0.0, 1.0).v,
+            (1.0, 1.0).v,
+          ],
+        );
+
+        final data = OMeshBinaryFormatCodec.v2.encode(mesh);
+        expect(data[4] & 0x0F, 0x0F);
+        expect(OMeshBinaryFormatCodec.v2.decode(data), mesh);
+        expect(getMeshFromHash(getHashFromMesh(mesh)), mesh);
+      });
+
+      test('decodes a BezierOVertex without control points as an OVertex', () {
+        final mesh = _grid(2, 2, colors: List.filled(4, null)).copyWith(
+          vertices: [
+            BezierOVertex(0.25, 0.75),
+            (1.0, 0.0).v,
+            (0.0, 1.0).v,
+            (1.0, 1.0).v,
+          ],
+        );
+
+        final decoded = _roundTrip(mesh, OMeshBinaryFormatCodec.v2);
+        expect(decoded.vertices.first.runtimeType, OVertex);
+        expect(decoded.vertices.first, (0.25, 0.75).v);
+      });
+
+      test('normalizes negative zero in fixed16 coordinates and 8-bit colors',
+          () {
+        // Constructed via ByteData so JS compilers do not fold const -0.0 to 0.
+        final negativeZero = (ByteData(8)..setUint8(0, 0x80)).getFloat64(0);
+        expect(negativeZero.isNegative, isTrue);
+        final mesh = OMeshRect(
+          width: 2,
+          height: 2,
+          vertices: [
+            (negativeZero, 0.0).v,
+            (1.0, negativeZero).v,
+            (0.0, 1.0).v,
+            (1.0, 1.0).v,
+          ],
+          colors: [
+            Color.from(alpha: 1, red: negativeZero, green: 0, blue: 0),
+            null,
+            null,
+            null,
+          ],
+        );
+
+        final decoded = _roundTrip(mesh, OMeshBinaryFormatCodec.v2);
+        expect(decoded, mesh);
+        expect(decoded.vertices.first.x.isNegative, isFalse);
+        expect(decoded.vertices[1].y.isNegative, isFalse);
+        expect(decoded.colors.first!.r.isNegative, isFalse);
+      });
+
+      test('keeps NaN coordinates as float64', () {
+        final mesh = _grid(2, 2, colors: List.filled(4, null)).copyWith(
+          vertices: [
+            (double.nan, 0.5).v,
+            (1.0, 0.0).v,
+            (0.0, 1.0).v,
+            (1.0, 1.0).v,
+          ],
+        );
+
+        for (final codec in [
+          OMeshBinaryFormatCodec.v2,
+          OMeshBinaryFormatCodec.v2Compact,
+        ]) {
+          final data = codec.encode(mesh);
+          final decoded = codec.decode(data);
+
+          expect(data[3] >> 6, 2); // float64
+          expect(decoded.vertices.first.x.isNaN, isTrue);
+          expect(decoded.vertices.first.y, 0.5);
+          expect(decoded.vertices.skip(1), mesh.vertices.skip(1));
+        }
+      });
+
+      test('keeps NaN and infinite colors losslessly', () {
+        // Non-const calls create distinct instances to cover palette lookup.
+        Color nanColor(double red) => Color.from(
+              alpha: 1,
+              red: red,
+              green: 0.5,
+              blue: 0,
+              colorSpace: ColorSpace.extendedSRGB,
+            );
+        final firstNan = nanColor(double.nan);
+        final secondNan = nanColor(double.nan);
+        expect(identical(firstNan, secondNan), isFalse);
+        const infColor = Color.from(
+          alpha: 1,
+          red: double.infinity,
+          green: double.negativeInfinity,
+          blue: 0,
+          colorSpace: ColorSpace.extendedSRGB,
+        );
+
+        final mesh = _grid(
+          2,
+          2,
+          colors: [firstNan, firstNan, secondNan, infColor],
+        );
+        final decoded = _roundTrip(mesh, OMeshBinaryFormatCodec.v2);
+
+        for (final i in [0, 1, 2]) {
+          final c = decoded.colors[i]!;
+          expect(c.r.isNaN, isTrue, reason: 'color $i');
+          expect(c.g, 0.5, reason: 'color $i');
+          expect(c.b, 0, reason: 'color $i');
+          expect(c.a, 1, reason: 'color $i');
+          expect(c.colorSpace, ColorSpace.extendedSRGB, reason: 'color $i');
+        }
+        expect(decoded.colors[3], infColor);
+
+        // Encoding headers: float64 (4) for NaN, float32 (3) for ±Infinity.
+        final nanData = OMeshBinaryFormatCodec.v2.encode(
+          _grid(2, 2, colors: [firstNan, null, null, null]),
+        );
+        final infData = OMeshBinaryFormatCodec.v2.encode(
+          _grid(2, 2, colors: [infColor, null, null, null]),
+        );
+        expect(nanData[23], 4 << 3 | 1);
+        expect(infData[23], 3 << 3 | 1);
       });
 
       test('supports odd vertex counts and negative coordinates', () {
@@ -1502,6 +1695,65 @@ void main() {
 
         final decoded = _roundTrip(mesh, OMeshBinaryFormatCodec.v2Compact);
         expect(decoded.colors, mesh.colors);
+      });
+
+      test('falls back to float64 on float32 overflow', () {
+        final mesh = _grid(2, 2, colors: List.filled(4, null)).copyWith(
+          vertices: [
+            (1e39, 0.0).v,
+            (1.0, 0.0).v,
+            (0.0, 1.0).v,
+            (1.0, 1.0).v,
+          ],
+        );
+
+        final encoded = OMeshBinaryFormatCodec.v2Compact.encode(mesh);
+        expect(encoded[3] >> 6, 2); // float64
+        expect(OMeshBinaryFormatCodec.v2Compact.decode(encoded), mesh);
+      });
+
+      test('falls back to float64 on float32 underflow outside fixed16 range',
+          () {
+        final mesh = _grid(2, 2, colors: List.filled(4, null)).copyWith(
+          vertices: [
+            (10.0, 1e-300).v,
+            (1.0, 0.0).v,
+            (0.0, 1.0).v,
+            (1.0, 1.0).v,
+          ],
+        );
+
+        final encoded = OMeshBinaryFormatCodec.v2Compact.encode(mesh);
+        expect(encoded[3] >> 6, 2); // float64
+        expect(OMeshBinaryFormatCodec.v2Compact.decode(encoded), mesh);
+      });
+
+      test('falls back to lossless encoding when coordinates include infinity',
+          () {
+        final exactF32 = _grid(2, 2, colors: List.filled(4, null)).copyWith(
+          vertices: [
+            (double.infinity, double.negativeInfinity).v,
+            (1.0, 0.0).v,
+            (0.0, 1.0).v,
+            (1.0, 1.0).v,
+          ],
+        );
+        final needsF64 = _grid(2, 2, colors: List.filled(4, null)).copyWith(
+          vertices: [
+            (double.infinity, 1 / 3).v,
+            (1.0, 0.0).v,
+            (0.0, 1.0).v,
+            (1.0, 1.0).v,
+          ],
+        );
+
+        final f32Encoded = OMeshBinaryFormatCodec.v2Compact.encode(exactF32);
+        final f64Encoded = OMeshBinaryFormatCodec.v2Compact.encode(needsF64);
+
+        expect(f32Encoded[3] >> 6, 1); // float32 (lossless)
+        expect(OMeshBinaryFormatCodec.v2Compact.decode(f32Encoded), exactF32);
+        expect(f64Encoded[3] >> 6, 2); // float64 (lossless)
+        expect(OMeshBinaryFormatCodec.v2Compact.decode(f64Encoded), needsF64);
       });
     });
   });
