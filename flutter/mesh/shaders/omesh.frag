@@ -15,6 +15,9 @@ precision highp float;
 uniform vec2 uSize;
 uniform vec2 uv00;
 uniform vec2 uv11;
+
+// Patch corner colors, pre-converted on the CPU into the space selected by
+// uInterpolationMode (with premultiplied alpha).
 uniform vec4 uColor00;
 uniform vec4 uColor01;
 uniform vec4 uColor10;
@@ -26,16 +29,16 @@ uniform float uDitherLsb; // TPDF dither in 8-bit steps, not scaled by alpha (0 
 // 1.0 if colors are interpolated smoothly, 0.0 otherwise.
 uniform float uSmoothColors;
 
-// The colors of the 8 vertices that surround the patch. Each one is named
-// after the patch corner it is next to and the side of the patch it is on.
-uniform vec4 uColorWest00;
-uniform vec4 uColorEast01;
-uniform vec4 uColorWest10;
-uniform vec4 uColorEast11;
-uniform vec4 uColorNorth00;
-uniform vec4 uColorNorth01;
-uniform vec4 uColorSouth10;
-uniform vec4 uColorSouth11;
+// Per-corner horizontal and vertical cubic Hermite slopes in the interpolation
+// space, precomputed on the CPU with Fritsch-Carlson clamping.
+uniform vec4 uDx00;
+uniform vec4 uDx01;
+uniform vec4 uDx10;
+uniform vec4 uDx11;
+uniform vec4 uDy00;
+uniform vec4 uDy01;
+uniform vec4 uDy10;
+uniform vec4 uDy11;
 
 out vec4 fragColor;
 
@@ -79,86 +82,29 @@ http://www.chilliant.com/rgb2hsv.html
 https://www.fourcc.org/fccyvrgb.php
 */
 
-// Define saturation macro, if not already user-defined
-#ifndef saturate
-#define saturate(v) clamp(v, 0, 1)
-#endif
-
-const float SRGB_GAMMA = 1.0 / 2.2;
-const float SRGB_INVERSE_GAMMA = 2.2;
 const float SRGB_ALPHA = 0.055;
-
-// Used to convert from linear RGB to XYZ space
-const mat3 RGB_2_XYZ = (mat3(0.4124564, 0.2126729, 0.0193339, 0.3575761, 0.7151522, 0.1191920, 0.1804375, 0.0721750, 0.9503041));
 
 // Used to convert from XYZ to linear RGB space
 const mat3 XYZ_2_RGB = (mat3(3.2404542, -0.9692660, 0.0556434, -1.5371385, 1.8760108, -0.2040259, -0.4985314, 0.0415560, 1.0572252));
 
-const vec3 LUMA_COEFFS = vec3(0.2126, 0.7152, 0.0722);
-
-// Returns the luminance of a !! linear !! rgb color
-float get_luminance(vec3 rgb) {
-    return dot(LUMA_COEFFS, rgb);
-}
-
-// Converts a linear rgb color to a srgb color (approximated, but fast)
-vec3 rgb_to_srgb_approx(vec3 rgb) {
-    return pow(rgb, vec3(SRGB_GAMMA));
-}
-
-// Converts a srgb color to a rgb color (approximated, but fast)
-vec3 srgb_to_rgb_approx(vec3 srgb) {
-    return pow(srgb, vec3(SRGB_INVERSE_GAMMA));
-}
-
-// Converts a single linear channel to srgb
+// Converts a single extended linear sRGB channel to extended sRGB, mirroring
+// around zero for negative out-of-gamut values (IEC 61966-2-2).
 float linear_to_srgb(float channel) {
-    if(channel <= 0.0031308)
-        return 12.92 * channel;
-    else
-        return (1.0 + SRGB_ALPHA) * pow(channel, 1.0 / 2.4) - SRGB_ALPHA;
+    float absChannel = abs(channel);
+    float srgb = absChannel <= 0.0031308
+        ? 12.92 * absChannel
+        : (1.0 + SRGB_ALPHA) * pow(absChannel, 1.0 / 2.4) - SRGB_ALPHA;
+    return channel < 0.0 ? -srgb : srgb;
 }
 
-// Converts a single srgb channel to rgb
-float srgb_to_linear(float channel) {
-    if(channel <= 0.04045)
-        return channel / 12.92;
-    else
-        return pow((channel + SRGB_ALPHA) / (1.0 + SRGB_ALPHA), 2.4);
-}
-
-// Converts a linear rgb color to a srgb color (exact, not approximated)
+// Converts an extended linear sRGB color to extended sRGB (exact).
 vec3 rgb_to_srgb(vec3 rgb) {
     return vec3(linear_to_srgb(rgb.r), linear_to_srgb(rgb.g), linear_to_srgb(rgb.b));
-}
-
-// Converts a srgb color to a linear rgb color (exact, not approximated)
-vec3 srgb_to_rgb(vec3 srgb) {
-    return vec3(srgb_to_linear(srgb.r), srgb_to_linear(srgb.g), srgb_to_linear(srgb.b));
-}
-
-// Converts a color from linear RGB to XYZ space
-vec3 rgb_to_xyz(vec3 rgb) {
-    return RGB_2_XYZ * rgb;
 }
 
 // Converts a color from XYZ to linear RGB space
 vec3 xyz_to_rgb(vec3 xyz) {
     return XYZ_2_RGB * xyz;
-}
-
-const vec2 D65_WHITE = vec2(0.3127, 0.3290);
-
-// Converts a color from XYZ to xyY space (Y is luminosity)
-vec3 xyz_to_xyY(vec3 xyz) {
-    float Y = xyz.y;
-    float sum = xyz.x + xyz.y + xyz.z;
-    if(sum == 0.0) {
-        return vec3(D65_WHITE, Y);
-    }
-    float x = xyz.x / sum;
-    float y = xyz.y / sum;
-    return vec3(x, y, Y);
 }
 
 // Converts a color from xyY space to XYZ space
@@ -167,12 +113,6 @@ vec3 xyY_to_xyz(vec3 xyY) {
     float x = Y * xyY.x / xyY.y;
     float z = Y * (1.0 - xyY.x - xyY.y) / xyY.y;
     return vec3(x, Y, z);
-}
-
-// Converts a color from linear RGB to xyY space
-vec3 rgb_to_xyY(vec3 rgb) {
-    vec3 xyz = rgb_to_xyz(rgb);
-    return xyz_to_xyY(xyz);
 }
 
 // Converts a color from xyY space to linear RGB
@@ -187,22 +127,15 @@ vec3 xyY_to_rgb(vec3 xyY) {
 // https://bottosson.github.io/posts/oklab/
 //
 // Colors are interpolated as the non-linear cone responses of Oklab
-// (l', m', s'). L, a and b are a linear transformation of these, so
-// interpolating either gives the same color.
-
-// Used to convert from linear RGB to cone responses
-const mat3 RGB_2_LMS = (mat3(0.4122214708, 0.2119034982, 0.0883024619, 0.5363325363, 0.6806995451, 0.2817188376, 0.0514459929, 0.1073969566, 0.6299787005));
+// (l', m', s'). For bilinear mixing (uSmoothColors == 0.0), (L, a, b) is a
+// linear transform of (l', m', s') so either gives the same color. For cubic
+// smoothing (uSmoothColors != 0.0), per-channel extrema zeroing and
+// Fritsch-Carlson clamping are nonlinear, so (l', m', s') and (L, a, b) do
+// not give the same color; we use (l', m', s') to match macOS 26 SwiftUI
+// MeshGradient.
 
 // Used to convert from cone responses to linear RGB
 const mat3 LMS_2_RGB = (mat3(4.0767416621, -1.2684380046, -0.0041960863, -3.3077115913, 2.6097574011, -0.7034186147, 0.2309699292, -0.3413193965, 1.7076147010));
-
-// Converts a srgb color to the non-linear cone responses of Oklab.
-// Both have premultiplied alpha.
-vec4 srgb_to_oklab(vec4 color) {
-    vec3 srgb = color.a > 0.0 ? color.rgb / color.a : vec3(0.0);
-    vec3 lms = RGB_2_LMS * srgb_to_rgb(srgb);
-    return vec4(sign(lms) * pow(abs(lms), vec3(1.0 / 3.0)) * color.a, color.a);
-}
 
 // Minimum alpha before unpremultiplying Oklab cone responses. Coons patch
 // interpolation can drive alpha toward or below zero while premultiplied
@@ -212,7 +145,7 @@ vec4 srgb_to_oklab(vec4 color) {
 // zeroing pixels that round to transparent.
 const float OKLAB_MIN_ALPHA = 0.5 / 255.0;
 
-// Converts the non-linear cone responses of Oklab to a srgb color.
+// Converts the non-linear cone responses of Oklab to an extended sRGB color.
 // Both have premultiplied alpha.
 vec4 oklab_to_srgb(vec4 color) {
     float a = clamp(color.a, 0.0, 1.0);
@@ -220,21 +153,11 @@ vec4 oklab_to_srgb(vec4 color) {
         return vec4(0.0);
     }
     vec3 lms = color.xyz / a;
-    vec3 rgb = max(LMS_2_RGB * (lms * lms * lms), vec3(0.0));
+    vec3 rgb = LMS_2_RGB * (lms * lms * lms);
     return vec4(rgb_to_srgb(rgb) * a, a);
 }
 
-// Converts a srgb color to the color space set by uInterpolationMode
-vec4 toInterpolationSpace(vec4 color) {
-    if(uInterpolationMode == 2.0) {
-        return vec4(rgb_to_xyY(color.rgb), color.a);
-    } else if(uInterpolationMode == 1.0) {
-        return color;
-    }
-    return srgb_to_oklab(color);
-}
-
-// Converts a color in the color space set by uInterpolationMode to srgb
+// Converts a color in the color space set by uInterpolationMode to sRGB
 vec4 fromInterpolationSpace(vec4 color) {
     if(uInterpolationMode == 2.0) {
         return vec4(xyY_to_rgb(color.xyz), color.a);
@@ -242,22 +165,6 @@ vec4 fromInterpolationSpace(vec4 color) {
         return color;
     }
     return oklab_to_srgb(color);
-}
-
-// Calculates the slope of a color at a vertex from the colors of the
-// vertices before and after it. Each channel is calculated separately.
-//
-// The slope is the average of the differences to both neighbors
-// (Catmull-Rom). It is zero if the vertex is a local minimum or maximum, and
-// it is limited to 3 times the smallest of the two differences
-// (Fritsch-Carlson).
-vec4 colorSlope(vec4 before, vec4 current, vec4 after) {
-    vec4 a = current - before;
-    vec4 b = after - current;
-    vec4 slope = (a + b) * 0.5;
-    vec4 limit = 3.0 * min(abs(a), abs(b));
-    vec4 sameDirection = step(0.0, a * b);
-    return sign(slope) * min(abs(slope), limit) * sameDirection;
 }
 
 // Cubic Hermite interpolation from p0 to p1, with slopes m0 and m1
@@ -271,26 +178,11 @@ vec4 hermite(vec4 p0, vec4 m0, vec4 p1, vec4 m1, float t) {
 // cubic Hermite curve between the colors of two corners, and the colors
 // inside the patch are a blend of the four edges.
 vec4 cubicColor(vec2 t) {
-    vec4 c00 = toInterpolationSpace(uColor00);
-    vec4 c01 = toInterpolationSpace(uColor01);
-    vec4 c10 = toInterpolationSpace(uColor10);
-    vec4 c11 = toInterpolationSpace(uColor11);
-
-    vec4 dx00 = colorSlope(toInterpolationSpace(uColorWest00), c00, c01);
-    vec4 dx01 = colorSlope(c00, c01, toInterpolationSpace(uColorEast01));
-    vec4 dx10 = colorSlope(toInterpolationSpace(uColorWest10), c10, c11);
-    vec4 dx11 = colorSlope(c10, c11, toInterpolationSpace(uColorEast11));
-
-    vec4 dy00 = colorSlope(toInterpolationSpace(uColorNorth00), c00, c10);
-    vec4 dy01 = colorSlope(toInterpolationSpace(uColorNorth01), c01, c11);
-    vec4 dy10 = colorSlope(c00, c10, toInterpolationSpace(uColorSouth10));
-    vec4 dy11 = colorSlope(c01, c11, toInterpolationSpace(uColorSouth11));
-
-    vec4 top = hermite(c00, dx00, c01, dx01, t.x);
-    vec4 bottom = hermite(c10, dx10, c11, dx11, t.x);
-    vec4 left = hermite(c00, dy00, c10, dy10, t.y);
-    vec4 right = hermite(c01, dy01, c11, dy11, t.y);
-    vec4 corners = mix(mix(c00, c01, t.x), mix(c10, c11, t.x), t.y);
+    vec4 top = hermite(uColor00, uDx00, uColor01, uDx01, t.x);
+    vec4 bottom = hermite(uColor10, uDx10, uColor11, uDx11, t.x);
+    vec4 left = hermite(uColor00, uDy00, uColor10, uDy10, t.y);
+    vec4 right = hermite(uColor01, uDy01, uColor11, uDy11, t.y);
+    vec4 corners = mix(mix(uColor00, uColor01, t.x), mix(uColor10, uColor11, t.x), t.y);
 
     vec4 mixed = mix(top, bottom, t.y) + mix(left, right, t.x) - corners;
     mixed.a = clamp(mixed.a, 0.0, 1.0);
@@ -299,8 +191,8 @@ vec4 cubicColor(vec2 t) {
 
 // Interpolates the colors of the four corners of the patch bilinearly
 vec4 linearColor(vec2 t) {
-    vec4 top = mix(toInterpolationSpace(uColor00), toInterpolationSpace(uColor01), t.x);
-    vec4 bottom = mix(toInterpolationSpace(uColor10), toInterpolationSpace(uColor11), t.x);
+    vec4 top = mix(uColor00, uColor01, t.x);
+    vec4 bottom = mix(uColor10, uColor11, t.x);
     return fromInterpolationSpace(mix(top, bottom, t.y));
 }
 
