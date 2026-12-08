@@ -20,7 +20,6 @@ uniform vec4 uColor01;
 uniform vec4 uColor10;
 uniform vec4 uColor11;
 uniform float uInterpolationMode;
-uniform float uDebugMode;
 uniform float uDitherLsb; // TPDF dither in 8-bit steps, not scaled by alpha (0 = off)
 
 // 1.0 if colors are interpolated smoothly, 0.0 otherwise.
@@ -38,8 +37,6 @@ uniform vec4 uColorSouth10;
 uniform vec4 uColorSouth11;
 
 out vec4 fragColor;
-
-const float lineThickness = 0.8;
 
 /*
 GLSL Color Space Utility Functions
@@ -314,19 +311,6 @@ void fragment(vec2 uv, vec2 pos, inout vec4 color) {
     }
 }
 
-void debugMode(vec2 uv, vec2 pos, inout vec4 color) {
-    vec2 fragCoord = gl_FragCoord.xy;
-    float rectWidth = uSize.x / float(uDebugMode);
-    float rectHeight = uSize.y / float(uDebugMode);
-    float gridX = floor(fragCoord.x / rectWidth) * rectWidth + rectWidth / 2.0;
-    float gridY = floor(fragCoord.y / rectHeight) * rectHeight + rectHeight / 2.0;
-    float distToCenter = distance(fragCoord, vec2(gridX, gridY));
-    float radius = lineThickness * 1;
-    if(distToCenter < radius) {
-        color = vec4(1.0 - color.rgb, 1.0);
-    }
-}
-
 // Dave Hoskins, "Hash without Sine" (MIT). Float-only: SkSL / GLES safe.
 // Two independent uniform [0,1) samples per pixel; their difference gives
 // exact zero-mean triangular-PDF white noise in (-1, 1) without the periodic
@@ -343,9 +327,6 @@ void main() {
     vec4 color;
 
     fragment(uv, pos, color);
-    if(uDebugMode > 0.0) {
-        debugMode(uv, pos, color);
-    }
     if(uDitherLsb > 0.0) {
         // Last, and not scaled by alpha: it targets the 8-bit premultiplied store.
         vec2 h = ditherHash22(mod(floor(pos), 4096.0));
