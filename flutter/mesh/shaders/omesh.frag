@@ -204,12 +204,24 @@ vec4 srgb_to_oklab(vec4 color) {
     return vec4(sign(lms) * pow(abs(lms), vec3(1.0 / 3.0)) * color.a, color.a);
 }
 
+// Minimum alpha before unpremultiplying Oklab cone responses. Coons patch
+// interpolation can drive alpha toward or below zero while premultiplied
+// l', m', s' remain positive; dividing by a near-zero alpha blows up the
+// decoded RGB ((x / a)^(3 / 2.4) * a -> +inf) or overflows to NaN.
+// Half an 8-bit step keeps every alpha that rounds to >= 1/255 intact while
+// zeroing pixels that round to transparent.
+const float OKLAB_MIN_ALPHA = 0.5 / 255.0;
+
 // Converts the non-linear cone responses of Oklab to a srgb color.
 // Both have premultiplied alpha.
 vec4 oklab_to_srgb(vec4 color) {
-    vec3 lms = color.a > 0.0 ? color.xyz / color.a : vec3(0.0);
+    float a = clamp(color.a, 0.0, 1.0);
+    if(a < OKLAB_MIN_ALPHA) {
+        return vec4(0.0);
+    }
+    vec3 lms = color.xyz / a;
     vec3 rgb = max(LMS_2_RGB * (lms * lms * lms), vec3(0.0));
-    return vec4(rgb_to_srgb(rgb) * color.a, color.a);
+    return vec4(rgb_to_srgb(rgb) * a, a);
 }
 
 // Converts a srgb color to the color space set by uInterpolationMode
@@ -280,7 +292,9 @@ vec4 cubicColor(vec2 t) {
     vec4 right = hermite(c01, dy01, c11, dy11, t.y);
     vec4 corners = mix(mix(c00, c01, t.x), mix(c10, c11, t.x), t.y);
 
-    return fromInterpolationSpace(mix(top, bottom, t.y) + mix(left, right, t.x) - corners);
+    vec4 mixed = mix(top, bottom, t.y) + mix(left, right, t.x) - corners;
+    mixed.a = clamp(mixed.a, 0.0, 1.0);
+    return fromInterpolationSpace(mixed);
 }
 
 // Interpolates the colors of the four corners of the patch bilinearly

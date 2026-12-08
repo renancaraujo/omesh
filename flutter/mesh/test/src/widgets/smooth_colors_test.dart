@@ -37,7 +37,12 @@ OMeshRect _regularMesh({
   );
 }
 
-Future<ByteData> _render(WidgetTester tester, OMeshRect mesh) async {
+Future<ByteData> _render(
+  WidgetTester tester,
+  OMeshRect mesh, {
+  int size = _size,
+  bool dither = true,
+}) async {
   await tester.runAsync(OMeshShaderProvider.load);
   final boundaryKey = GlobalKey();
   await tester.pumpWidget(
@@ -45,8 +50,8 @@ Future<ByteData> _render(WidgetTester tester, OMeshRect mesh) async {
       child: RepaintBoundary(
         key: boundaryKey,
         child: SizedBox.square(
-          dimension: _size.toDouble(),
-          child: OMeshGradient(mesh: mesh),
+          dimension: size.toDouble(),
+          child: OMeshGradient(mesh: mesh, dither: dither),
         ),
       ),
     ),
@@ -329,5 +334,63 @@ void main() {
         expect(pixel[2], closeTo(0xb0, 3));
       });
     }
+
+    testWidgets(
+        'do not spike transparent pixels when Coons alpha crosses zero in lab',
+        (tester) async {
+      final colors = List<Color>.filled(16, const Color(0xff000000));
+      colors[5] = const Color(0x1affffff);
+      colors[6] = const Color(0x00000000);
+      colors[9] = const Color(0x00000000);
+      colors[10] = const Color(0x1affffff);
+
+      final mesh = _regularMesh(
+        width: 4,
+        height: 4,
+        colors: colors,
+        colorSpace: OMeshColorSpace.lab,
+      );
+
+      const size = 200;
+      for (final dither in [false, true]) {
+        final pixels = await _render(tester, mesh, size: size, dither: dither);
+        var maxChannel = 0;
+        for (var y = 67; y < 133; y++) {
+          for (var x = 67; x < 133; x++) {
+            final offset = (y * size + x) * 4;
+            final r = pixels.getUint8(offset);
+            final g = pixels.getUint8(offset + 1);
+            final b = pixels.getUint8(offset + 2);
+            final a = pixels.getUint8(offset + 3);
+            if (a == 0) {
+              expect(
+                (r, g, b),
+                (0, 0, 0),
+                reason: 'transparent pixel at ($x, $y) with dither=$dither',
+              );
+            }
+            maxChannel = math.max(maxChannel, math.max(r, math.max(g, b)));
+          }
+        }
+        // Without the alpha cutoff, pixels near a == 0 spiked to 75+ at
+        // 200x200 (and 100+ at 300x300).
+        expect(maxChannel, lessThanOrEqualTo(50));
+      }
+    });
+
+    testWidgets('preserve 1/255 alpha in lab', (tester) async {
+      final mesh = _regularMesh(
+        width: 2,
+        height: 2,
+        colors: List<Color>.filled(4, const Color(0x01ffffff)),
+        colorSpace: OMeshColorSpace.lab,
+      );
+      final pixels = await _render(tester, mesh, size: 16, dither: false);
+      const offset = (8 * 16 + 8) * 4;
+      expect(pixels.getUint8(offset), 1);
+      expect(pixels.getUint8(offset + 1), 1);
+      expect(pixels.getUint8(offset + 2), 1);
+      expect(pixels.getUint8(offset + 3), 1);
+    });
   });
 }
