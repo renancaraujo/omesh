@@ -29,8 +29,7 @@ enum OMeshColorSpace {
   xyY,
 
   /// Interpolates colors in the Oklab color space using its non-linear cone
-  /// responses `(l', m', s')`, matching macOS 26 / SwiftUI perceptual
-  /// `MeshGradient` interpolation.
+  /// responses `(l', m', s')`, as the native mesh gradient of macOS 26 does.
   ///
   /// https://bottosson.github.io/posts/oklab/
   oklab,

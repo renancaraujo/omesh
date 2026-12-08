@@ -12,12 +12,6 @@
 /// Each list has 20x20 samples, row by row from the top. The sample at
 /// (column, row) is the color at ((column + 0.5) / 20, (row + 0.5) / 20) of
 /// the render.
-///
-/// To regenerate on macOS 26, render SwiftUI's `MeshGradient` with
-/// `smoothsColors: true` and `colorSpace: .device` (linear) or `.perceptual`
-/// (Oklab) through `ImageRenderer` with `.drawingGroup()` applied (without
-/// `.drawingGroup()`, `ImageRenderer` falls back to linear CoreGraphics
-/// shading), then draw the resulting `CGImage` into an 8-bit sRGB `CGContext`.
 library;
 
 /// Samples of the render with colors interpolated in sRGB.
