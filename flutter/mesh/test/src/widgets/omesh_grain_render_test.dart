@@ -725,7 +725,7 @@ void main() {
         (
           'debug mode',
           () => painter.debugMode = debugMode = DebugMode.dots,
-          true,
+          false,
         ),
         ('size', () => rect = const Rect.fromLTWH(8, 8, 48, 40), true),
         ('pixel ratio', () => painter.devicePixelRatio = dpr = 2, true),
@@ -768,6 +768,43 @@ void main() {
           expect(pixels.maxDifference(fresh), 0, reason: name);
         }
       });
+    });
+
+    testWidgets('paints the debug dots over the grain', (t) async {
+      await load(t);
+      const rect = Rect.fromLTWH(0, 0, 32, 32);
+      const dpr = 4.0;
+      Future<_Pixels> paint(DebugMode? debugMode) => _paint(
+            t,
+            provider,
+            _flat(_mid),
+            grain: const OMeshGrain(
+              amount: 0.2,
+              scatter: 0,
+              shadows: 1,
+              highlights: 1,
+            ),
+            dpr: dpr,
+            rect: rect,
+            tessellation: 4,
+            debugMode: debugMode,
+            dither: false,
+          );
+      final grained = await paint(null);
+      final dotted = await paint(DebugMode.dots);
+
+      // The vertex in the middle of the mesh. Its dot inverts what is
+      // under it.
+      final centre = (rect.width / 2 * dpr).round();
+      for (var y = centre - 1; y <= centre + 1; y++) {
+        for (var x = centre - 1; x <= centre + 1; x++) {
+          expect(
+            dotted.red(x, y),
+            closeTo(255 - grained.red(x, y), 1),
+            reason: '($x, $y)',
+          );
+        }
+      }
     });
 
     testWidgets('paints an infinite rect without grain', (t) async {

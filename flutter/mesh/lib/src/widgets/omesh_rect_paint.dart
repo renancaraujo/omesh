@@ -179,9 +179,9 @@ class OMeshRectPaint {
   /// The offscreen image of the mesh used to draw grain over it.
   Image? _grainImage;
 
-  /// What [_grainImage] was drawn from. Grain amount, weights and the rect
-  /// position are applied when the image is drawn, so they are not part of
-  /// it. The seed is part of it only with scatter on.
+  /// What [_grainImage] was drawn from. Grain amount, weights, the rect
+  /// position and the debug dots are applied when the image is drawn, so
+  /// they are not part of it. The seed is part of it only with scatter on.
   Object? _grainImageSource;
 
   /// The shader that draws [_grainImage] with grain. It keeps the image it
@@ -383,7 +383,6 @@ class OMeshRectPaint {
     final source = (
       meshRect,
       _paintedTessellation,
-      debugMode,
       dither,
       grain.scatter,
       grain.scatter > 0 ? grain.seed : 0,
@@ -393,7 +392,11 @@ class OMeshRectPaint {
     var image = _grainImage;
     if (image == null || source != _grainImageSource) {
       final recorder = PictureRecorder();
-      _paintMesh(Canvas(recorder)..scale(dpr), Offset.zero & rect.size);
+      _paintMesh(
+        Canvas(recorder)..scale(dpr),
+        Offset.zero & rect.size,
+        debugDots: false,
+      );
       final picture = recorder.endRecording();
       image = picture.toImageSync(width, height);
       picture.dispose();
@@ -417,16 +420,28 @@ class OMeshRectPaint {
       ..setFloat(8, grain.highlights)
       ..setFloat(9, (grain.seed % 997).toDouble())
       ..setImageSampler(0, image);
+
+    // The debug dots go over the grain, in one layer with it, so that they
+    // invert the grained mesh alone.
+    final debugDots = debugMode?.enableDots ?? false;
+    if (debugDots) {
+      canvas.saveLayer(rect, Paint());
+    }
     canvas.drawRect(
       rect,
       Paint()
         ..shader = grainShader
         ..isAntiAlias = false,
     );
+    if (debugDots) {
+      _paintDebugDots(canvas, RenderedOMeshRect(mesh: meshRect, rect: rect));
+      canvas.restore();
+    }
   }
 
-  /// Paints the mesh itself, without visible grain, into [canvas] at [rect].
-  void _paintMesh(Canvas canvas, Rect rect) {
+  /// Paints the mesh itself, without visible grain, into [canvas] at [rect],
+  /// with the debug dots when [debugDots] is true and they are enabled.
+  void _paintMesh(Canvas canvas, Rect rect, {bool debugDots = true}) {
     _needsRepaint = false;
     _paintSize = rect.size;
 
@@ -499,7 +514,7 @@ class OMeshRectPaint {
         vertices.dispose();
       }
     }
-    if (debugMode?.enableDots ?? false) {
+    if (debugDots && (debugMode?.enableDots ?? false)) {
       _paintDebugDots(canvas, verticesMesh);
     }
     canvas.restore();
