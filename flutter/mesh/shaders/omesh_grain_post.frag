@@ -45,7 +45,7 @@ void main() {
         vec2 cell = mod(floor(local * uDpr), 4096.0);
         float n = toTriangular(hash13(vec3(cell, uSeed + 0.5)));
         float y = dot(clamp(c, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
-        float s = uAmount * response3(y, vec3(uShadows, uMidtones, uHighlights));
+        float s = max(0.0, uAmount * response3(y, vec3(uShadows, uMidtones, uHighlights)));
         c += min(vec3(s), min(c - lo, hi - c)) * n;
         base.rgb = c * base.a;
     }

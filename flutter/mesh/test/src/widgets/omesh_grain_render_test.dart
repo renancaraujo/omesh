@@ -70,6 +70,33 @@ const _even = OMeshGrain(
   highlights: 1,
 );
 
+/// Grain with negative weights, which the [OMeshGrain] constructor rejects
+/// only where asserts run.
+class _NegativeWeights implements OMeshGrain {
+  const _NegativeWeights();
+
+  @override
+  double get amount => 0.2;
+
+  @override
+  double get scatter => 0;
+
+  @override
+  double get shadows => -1;
+
+  @override
+  double get midtones => -1;
+
+  @override
+  double get highlights => -1;
+
+  @override
+  int get seed => 0;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _Pixels {
   _Pixels(this.width, this.height, this.bytes);
 
@@ -539,6 +566,25 @@ void main() {
       final far = await tile(t, const Color(0xff404040));
       expect(_std(channel(near, 0, 16)), closeTo(16 / math.sqrt(6), 1));
       expect(_std(channel(far, 0, 64)), closeTo(51 / math.sqrt(6), 1.2));
+    });
+
+    testWidgets('draws no grain with negative weights', (t) async {
+      await load(t);
+      for (final color in const [_black, _mid, _white]) {
+        final pixels = await _paint(
+          t,
+          provider,
+          _flat(color),
+          grain: const _NegativeWeights(),
+          dither: false,
+        );
+        expect(
+          _std(channel(pixels, 0, level(color, 0))),
+          0,
+          reason: '$color',
+        );
+        expect(pixels.red(0, 0), level(color, 0), reason: '$color');
+      }
     });
   });
 
