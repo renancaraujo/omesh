@@ -6,7 +6,7 @@ meta:
   bit-endian: be
 
 doc: |
-  Legacy binary format v1 for O'Mesh rectangular mesh gradients.
+  Legacy binary format v1 for O'Mesh gradients.
 
   Vertices are listed row by row, from the top-left corner.
 

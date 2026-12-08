@@ -6,7 +6,7 @@ meta:
   bit-endian: be
 
 doc: |
-  Binary format v2 for O'Mesh rectangular mesh gradients.
+  Binary format v2 for O'Mesh gradients.
 
   Vertices are listed row by row, from the top-left corner.
 
