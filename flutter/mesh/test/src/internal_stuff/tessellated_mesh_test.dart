@@ -92,6 +92,82 @@ void main() {
       });
     }
 
+    test('matches the reference evaluation with a level of its own for rows',
+        () {
+      const columns = 7;
+      const rows = 20;
+      final tessellated = TessellatedMesh(
+        tessellation: columns,
+        verticalTessellation: rows,
+      );
+      expect(tessellated.tessellation, columns);
+      expect(tessellated.verticalTessellation, rows);
+      expect(tessellated.floatsPerPatch, (columns + 1) * (rows + 1) * 2);
+
+      const cornerIndices = [4, 5, 7, 8];
+      final grid = Float32List(tessellated.floatsPerPatch);
+      tessellated.writePatchGrid(
+        cornerIndices: cornerIndices,
+        mesh: rendered,
+        output: grid,
+      );
+      final corners = [
+        for (final index in cornerIndices) rendered.vertices[index],
+      ];
+      for (var row = 0; row <= rows; row++) {
+        for (var col = 0; col <= columns; col++) {
+          final expected = _referencePoint(corners, col / columns, row / rows);
+          final i = (row * (columns + 1) + col) * 2;
+          expect(grid[i], closeTo(expected.dx, 1e-3));
+          expect(grid[i + 1], closeTo(expected.dy, 1e-3));
+        }
+      }
+    });
+
+    test('patches with different levels share their border bit for bit', () {
+      Float32List grid(List<int> cornerIndices, int columns, int rows) {
+        final tessellated = TessellatedMesh(
+          tessellation: columns,
+          verticalTessellation: rows,
+        );
+        final grid = Float32List(tessellated.floatsPerPatch);
+        tessellated.writePatchGrid(
+          cornerIndices: cornerIndices,
+          mesh: rendered,
+          output: grid,
+        );
+        return grid;
+      }
+
+      // Side by side: one level for the rows of both, and a level of its own
+      // for the columns of each.
+      const rows = 16;
+      const leftColumns = 12;
+      const rightColumns = 48;
+      final left = grid(const [3, 4, 6, 7], leftColumns, rows);
+      final right = grid(const [4, 5, 7, 8], rightColumns, rows);
+      for (var row = 0; row <= rows; row++) {
+        final l = (row * (leftColumns + 1) + leftColumns) * 2;
+        final r = row * (rightColumns + 1) * 2;
+        expect(left[l], right[r], reason: 'x of row $row');
+        expect(left[l + 1], right[r + 1], reason: 'y of row $row');
+      }
+
+      // One above the other: one level for the columns of both, and a level
+      // of its own for the rows of each.
+      const columns = 24;
+      const topRows = 12;
+      const bottomRows = 32;
+      final top = grid(const [1, 2, 4, 5], columns, topRows);
+      final bottom = grid(const [4, 5, 7, 8], columns, bottomRows);
+      for (var col = 0; col <= columns; col++) {
+        final t = (topRows * (columns + 1) + col) * 2;
+        final b = col * 2;
+        expect(top[t], bottom[b], reason: 'x of column $col');
+        expect(top[t + 1], bottom[b + 1], reason: 'y of column $col');
+      }
+    });
+
     test('writes at the given offset', () {
       final tessellated = TessellatedMesh(tessellation: 2);
       final grid = Float32List(tessellated.floatsPerPatch * 2);
@@ -115,10 +191,35 @@ void main() {
       ]);
     });
 
+    test('draws a grid with a level of its own for rows', () {
+      expect(
+        TessellatedMesh(tessellation: 2, verticalTessellation: 1).debugIndices,
+        [
+          0, 1, 4, 0, 3, 4, //
+          1, 2, 5, 1, 4, 5, //
+        ],
+      );
+      expect(
+        TessellatedMesh(tessellation: 1, verticalTessellation: 2).debugIndices,
+        [
+          0, 1, 3, 0, 2, 3, //
+          2, 3, 5, 2, 4, 5, //
+        ],
+      );
+    });
+
     test('accepts tessellations from 1 to 254', () {
       expect(() => TessellatedMesh(tessellation: 0), throwsRangeError);
       expect(() => TessellatedMesh(tessellation: -1), throwsRangeError);
       expect(() => TessellatedMesh(tessellation: 255), throwsRangeError);
+      expect(
+        () => TessellatedMesh(tessellation: 12, verticalTessellation: 0),
+        throwsRangeError,
+      );
+      expect(
+        () => TessellatedMesh(tessellation: 12, verticalTessellation: 255),
+        throwsRangeError,
+      );
 
       final indices = TessellatedMesh(tessellation: 254).debugIndices;
       expect(indices.length, 254 * 254 * 6);
@@ -150,6 +251,126 @@ void main() {
         ),
         throwsAssertionError,
       );
+    });
+
+    test('builds vertices from a grid written before', () {
+      final tessellated = TessellatedMesh(
+        tessellation: 4,
+        verticalTessellation: 6,
+      );
+      final grid = Float32List(tessellated.floatsPerPatch * 2);
+      tessellated.writePatchGrid(
+        cornerIndices: const [0, 1, 3, 4],
+        mesh: rendered,
+        output: grid,
+        offset: tessellated.floatsPerPatch,
+      );
+      expect(
+        () => tessellated
+            .getVerticesForGrid(
+              positions: Float32List.sublistView(
+                grid,
+                tessellated.floatsPerPatch,
+              ),
+              textureCoordinates: Float32List(tessellated.floatsPerPatch),
+            )
+            .dispose(),
+        returnsNormally,
+      );
+    });
+  });
+
+  group('foldMetric', () {
+    const tessellation = 12;
+    final tessellated = TessellatedMesh(tessellation: tessellation);
+
+    /// The metric of the only patch of a mesh with these corners: top left,
+    /// top right, bottom left and bottom right.
+    ///
+    /// Its edges are straight lines, whatever control points a patch with
+    /// these corners would be given.
+    List<OVertex> straightEdges(List<OVertex> corners) {
+      OVertex aThird(OVertex from, OVertex to) =>
+          OVertex(from.x + (to.x - from.x) / 3, from.y + (to.y - from.y) / 3);
+      final [topLeft, topRight, bottomLeft, bottomRight] = corners;
+      return [
+        topLeft.bezier(
+          east: aThird(topLeft, topRight),
+          south: aThird(topLeft, bottomLeft),
+        ),
+        topRight.bezier(
+          west: aThird(topRight, topLeft),
+          south: aThird(topRight, bottomRight),
+        ),
+        bottomLeft.bezier(
+          east: aThird(bottomLeft, bottomRight),
+          north: aThird(bottomLeft, topLeft),
+        ),
+        bottomRight.bezier(
+          west: aThird(bottomRight, bottomLeft),
+          north: aThird(bottomRight, topRight),
+        ),
+      ];
+    }
+
+    double metric(List<OVertex> corners, {int offset = 0}) {
+      final rendered = RenderedOMeshRect(
+        mesh: OMeshRect(
+          width: 2,
+          height: 2,
+          vertices: straightEdges(corners),
+          colors: List.filled(4, null),
+        ),
+        rect: const Rect.fromLTWH(10, 20, 300, 200),
+      );
+      final grid = Float32List(offset + tessellated.floatsPerPatch);
+      tessellated.writePatchGrid(
+        cornerIndices: const [0, 1, 2, 3],
+        mesh: rendered,
+        output: grid,
+        offset: offset,
+      );
+      return tessellated.foldMetric(grid, offset);
+    }
+
+    test('is one for a patch of even triangles', () {
+      expect(
+        metric([(0, 0).v, (1, 0).v, (0, 1).v, (1, 1).v]),
+        closeTo(1, 1e-4),
+      );
+    });
+
+    test('goes down as a corner is pushed in', () {
+      final pushed = metric([(0, 0).v, (1, 0).v, (0, 1).v, (0.6, 0.6).v]);
+      final pushedFurther =
+          metric([(0, 0).v, (1, 0).v, (0, 1).v, (0.52, 0.52).v]);
+      expect(pushed, inExclusiveRange(0, 1));
+      expect(pushedFurther, inExclusiveRange(0, pushed));
+    });
+
+    test('is below zero for a patch that folds over itself', () {
+      // The bottom corners swapped: the sides cross each other.
+      expect(
+        metric([(0, 0).v, (1, 0).v, (1, 1).v, (0, 1).v]),
+        lessThan(0),
+      );
+    });
+
+    test('is minus one for an even patch turned over', () {
+      // Left and right swapped: every triangle faces the other way.
+      expect(
+        metric([(1, 0).v, (0, 0).v, (1, 1).v, (0, 1).v]),
+        closeTo(-1, 1e-4),
+      );
+    });
+
+    test('is zero for a patch with no area', () {
+      expect(metric(List.filled(4, (0.5, 0.5).v)), 0);
+    });
+
+    test('reads the grid at the given offset', () {
+      final corners = [(0, 0).v, (1, 0).v, (0, 1).v, (0.6, 0.6).v];
+      expect(metric(corners, offset: 14), metric(corners));
     });
   });
 }

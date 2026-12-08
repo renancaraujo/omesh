@@ -54,6 +54,105 @@ final OMeshRect _bentMesh = OMeshRect(
   colors: const [_red, _green, _blue, _white],
 );
 
+/// A mesh of two patches with straight edges, where the second one comes
+/// back over the first: it starts on the right side, where the first one
+/// ends, and comes all the way back to the left side, half a rect lower and
+/// not as tall there.
+final OMeshRect _turnedBackMesh = () {
+  final positions = [
+    (0.0, 0.0).v, (1.0, 0.0).v, (0.0, 0.5).v, //
+    (0.0, 1.0).v, (1.0, 1.0).v, (0.0, 1.2).v, //
+  ];
+  OVertex? aThirdTo(int from, int column, int row) {
+    if (column < 0 || column > 2 || row < 0 || row > 1) return null;
+    final a = positions[from];
+    final b = positions[row * 3 + column];
+    return OVertex(a.x + (b.x - a.x) / 3, a.y + (b.y - a.y) / 3);
+  }
+
+  return OMeshRect(
+    width: 3,
+    height: 2,
+    colorSpace: OMeshColorSpace.linear,
+    smoothColors: false,
+    vertices: [
+      for (var i = 0; i < 6; i++)
+        OVertex.bezier(
+          position: positions[i],
+          north: aThirdTo(i, i % 3, i ~/ 3 - 1),
+          east: aThirdTo(i, i % 3 + 1, i ~/ 3),
+          south: aThirdTo(i, i % 3, i ~/ 3 + 1),
+          west: aThirdTo(i, i % 3 - 1, i ~/ 3),
+        ),
+    ],
+    colors: const [
+      _red, _red, _blue, //
+      _red, _red, _blue, //
+    ],
+  );
+}();
+
+const List<Color> _colors4x4 = [
+  _red, _green, _blue, _white, //
+  _yellow, _black, _red, _green, //
+  _blue, _white, _yellow, _black, //
+  _green, _red, _white, _blue, //
+];
+
+/// An even grid of 3 by 3 patches with one vertex dragged across its
+/// neighbours, which folds the patches around it. The last column and the
+/// last row of patches are away from the fold.
+final OMeshRect _localFoldMesh = OMeshRect(
+  width: 4,
+  height: 4,
+  colorSpace: OMeshColorSpace.linear,
+  smoothColors: false,
+  vertices: [
+    for (var row = 0; row < 4; row++)
+      for (var col = 0; col < 4; col++)
+        if (row == 1 && col == 1) (0.8, 0.53).v else (col / 3, row / 3).v,
+  ],
+  colors: _colors4x4,
+);
+
+/// An even grid of 3 by 3 patches, but for the first side of its top border,
+/// which bows by a thousandth of the mesh. Far too little to move a color,
+/// and enough for a screen with a huge pixel ratio to want more triangles in
+/// the first column of patches.
+final OMeshRect _barelyBowedMesh = _barelyBowed(_colors4x4);
+
+OMeshRect _barelyBowed(List<Color> colors) => OMeshRect(
+      width: 4,
+      height: 4,
+      colorSpace: OMeshColorSpace.linear,
+      smoothColors: false,
+      vertices: [
+        for (var row = 0; row < 4; row++)
+          for (var col = 0; col < 4; col++)
+            if (row == 0 && col == 0)
+              (0.0, 0.0).v.bezier(east: (1 / 9, 0.001).v)
+            else
+              (col / 3, row / 3).v,
+      ],
+      colors: colors,
+    );
+
+/// How many pixels of [a] and [b] are apart by more than [threshold] in one
+/// of their channels.
+int _differingPixels(ByteData a, ByteData b, {int threshold = 0}) {
+  var count = 0;
+  for (var i = 0; i < a.lengthInBytes; i += 4) {
+    for (var channel = 0; channel < 4; channel++) {
+      final difference = a.getUint8(i + channel) - b.getUint8(i + channel);
+      if (difference.abs() > threshold) {
+        count++;
+        break;
+      }
+    }
+  }
+  return count;
+}
+
 class _RecordingCanvas implements Canvas {
   final vertices = <Vertices>[];
   final points = <Float32List>[];
@@ -151,12 +250,18 @@ void main() {
     OMeshRect mesh, {
     int tessellation = 4,
     DebugMode? debugMode,
+    bool dither = true,
+    bool adaptiveTessellation = false,
+    double devicePixelRatio = 1,
   }) {
     return OMeshRectPaint(
       shaderProvider: provider,
       meshRect: mesh,
       tessellation: tessellation,
       debugMode: debugMode,
+      dither: dither,
+      adaptiveTessellation: adaptiveTessellation,
+      devicePixelRatio: devicePixelRatio,
     );
   }
 
@@ -442,6 +547,303 @@ void main() {
       paint.tessellation = 9;
       final bytes = await _render(tester, paint, rect);
       _expectMatches(bytes, _mesh3x3, rect);
+    });
+  });
+  group('adaptive tessellation', () {
+    const rect = Rect.fromLTWH(0, 0, 200, 200);
+
+    OMeshRectPaint adaptive(
+      OMeshRect mesh, {
+      int tessellation = 12,
+      DebugMode? debugMode,
+      double devicePixelRatio = 1,
+    }) {
+      return painter(
+        mesh,
+        tessellation: tessellation,
+        debugMode: debugMode,
+        adaptiveTessellation: true,
+        devicePixelRatio: devicePixelRatio,
+      );
+    }
+
+    test('is off unless asked for', () {
+      final paint = painter(_mesh3x3)..paint(_RecordingCanvas(), rect);
+      expect(paint.adaptiveTessellation, isFalse);
+      expect(paint.devicePixelRatio, 1);
+      expect(paint.debugColumnLevels, isNull);
+      expect(paint.debugRowLevels, isNull);
+    });
+
+    for (final tessellation in [4, 12]) {
+      testWidgets('paints a calm mesh just like the fixed level $tessellation',
+          (tester) async {
+        final paint = adaptive(_mesh3x3, tessellation: tessellation);
+        final bytes = await _render(tester, paint, rect, size: rect.size);
+        expect(paint.debugColumnLevels, [tessellation, tessellation]);
+        expect(paint.debugRowLevels, [tessellation, tessellation]);
+
+        final fixed = await _render(
+          tester,
+          painter(_mesh3x3, tessellation: tessellation),
+          rect,
+          size: rect.size,
+        );
+        expect(bytes.buffer.asUint8List(), fixed.buffer.asUint8List());
+      });
+    }
+
+    test('raises only the columns and rows of patches that touch a fold', () {
+      final paint = adaptive(_localFoldMesh)
+        ..paint(_RecordingCanvas(), const Rect.fromLTWH(0, 0, 400, 400));
+      expect(
+        paint.debugColumnLevels,
+        [greaterThan(12), greaterThan(12), 12],
+      );
+      expect(paint.debugRowLevels, [greaterThan(12), greaterThan(12), 12]);
+    });
+
+    testWidgets('brings a curved outline closer to the highest fixed level',
+        (tester) async {
+      final paint = adaptive(_bentMesh);
+      final bytes = await _render(tester, paint, rect, size: rect.size);
+      expect(paint.debugColumnLevels, [greaterThan(12)]);
+      expect(paint.debugRowLevels, [greaterThan(12)]);
+
+      Future<ByteData> fixed(int tessellation) => _render(
+            tester,
+            painter(_bentMesh, tessellation: tessellation),
+            rect,
+            size: rect.size,
+          );
+      final highest = await fixed(30);
+      final offAtTwelve = _differingPixels(await fixed(12), highest);
+      expect(offAtTwelve, greaterThan(0));
+      expect(_differingPixels(bytes, highest), lessThan(offAtTwelve / 2));
+    });
+
+    test('chooses the levels again for another device pixel ratio', () {
+      const small = Rect.fromLTWH(0, 0, 60, 60);
+      final paint = adaptive(_bentMesh)..paint(_RecordingCanvas(), small);
+      final columnLevel = paint.debugColumnLevels!.single;
+      final rowLevel = paint.debugRowLevels!.single;
+      expect(paint.needsRepaint, isFalse);
+
+      paint.devicePixelRatio = 3;
+      expect(paint.needsRepaint, isTrue);
+      paint.paint(_RecordingCanvas(), small);
+      expect(paint.debugColumnLevels!.single, greaterThan(columnLevel));
+      expect(paint.debugRowLevels!.single, greaterThan(rowLevel));
+    });
+
+    test('chooses the levels again for another paint size', () {
+      final paint = adaptive(_bentMesh)
+        ..paint(_RecordingCanvas(), const Rect.fromLTWH(0, 0, 60, 60));
+      final columnLevel = paint.debugColumnLevels!.single;
+      final rowLevel = paint.debugRowLevels!.single;
+
+      paint.paint(_RecordingCanvas(), const Rect.fromLTWH(0, 0, 180, 180));
+      expect(paint.debugColumnLevels!.single, greaterThan(columnLevel));
+      expect(paint.debugRowLevels!.single, greaterThan(rowLevel));
+    });
+
+    test('paints the same at a pixel ratio as at that many times the size', () {
+      final scaled = adaptive(_bentMesh, devicePixelRatio: 3)
+        ..paint(_RecordingCanvas(), const Rect.fromLTWH(0, 0, 60, 60));
+      final bigger = adaptive(_bentMesh)
+        ..paint(_RecordingCanvas(), const Rect.fromLTWH(0, 0, 180, 180));
+      expect(scaled.debugColumnLevels, bigger.debugColumnLevels);
+      expect(scaled.debugRowLevels, bigger.debugRowLevels);
+    });
+
+    test('needs a repaint when turned on or off', () {
+      final paint = painter(_bentMesh)..paint(_RecordingCanvas(), rect);
+      expect(paint.needsRepaint, isFalse);
+
+      paint.adaptiveTessellation = true;
+      expect(paint.needsRepaint, isTrue);
+      paint.paint(_RecordingCanvas(), rect);
+      expect(paint.debugColumnLevels, isNotNull);
+
+      paint.adaptiveTessellation = true;
+      expect(paint.needsRepaint, isFalse);
+
+      paint.adaptiveTessellation = false;
+      expect(paint.needsRepaint, isTrue);
+      paint.paint(_RecordingCanvas(), rect);
+      expect(paint.debugColumnLevels, isNull);
+    });
+
+    test('rejects a device pixel ratio that is not above zero', () {
+      expect(
+        () => painter(_mesh2x2, devicePixelRatio: 0),
+        throwsAssertionError,
+      );
+      final paint = painter(_mesh2x2);
+      expect(() => paint.devicePixelRatio = -1, throwsAssertionError);
+      expect(paint.devicePixelRatio, 1);
+    });
+
+    testWidgets('leaves a fixed level as it is', (tester) async {
+      Future<List<int>> render(OMeshRectPaint paint) async {
+        final bytes = await _render(tester, paint, rect, size: rect.size);
+        return bytes.buffer.asUint8List();
+      }
+
+      final fixed = await render(painter(_bentMesh, tessellation: 12));
+
+      // The pixel ratio is for the adaptive levels alone.
+      expect(
+        await render(
+          painter(_bentMesh, tessellation: 12, devicePixelRatio: 3),
+        ),
+        fixed,
+      );
+
+      // A painter that had it on paints a fixed level like one that never
+      // had.
+      final paint = adaptive(_bentMesh);
+      expect(await render(paint), isNot(fixed));
+      paint.adaptiveTessellation = false;
+      expect(await render(paint), fixed);
+    });
+
+    test('draws one set of vertices per patch and disposes each', () {
+      final canvas = _RecordingCanvas();
+      final paint = adaptive(_localFoldMesh)
+        ..paint(canvas, const Rect.fromLTWH(0, 0, 400, 400));
+      // Some patches at the level they started at and some above it.
+      expect(paint.debugColumnLevels, contains(12));
+      expect(paint.debugColumnLevels, contains(greaterThan(12)));
+      expect(canvas.vertices, hasLength(9));
+      expect(canvas.vertices.every((v) => v.debugDisposed), isTrue);
+    });
+
+    test('disposes the vertices when drawing throws', () {
+      final canvas = _RecordingCanvas()..errorOnDraw = StateError('draw');
+      expect(
+        () => adaptive(_bentMesh).paint(canvas, rect),
+        throwsStateError,
+      );
+      expect(canvas.vertices, hasLength(1));
+      expect(canvas.vertices.single.debugDisposed, isTrue);
+    });
+
+    testWidgets('every patch shows its own colors, at any level',
+        (tester) async {
+      const rect = Rect.fromLTWH(0, 0, 64, 64);
+      final paint = adaptive(_barelyBowedMesh, devicePixelRatio: 4000);
+      final bytes = await _render(tester, paint, rect);
+
+      // The first column of patches is above the level it started at, and
+      // the other two are not.
+      expect(paint.debugColumnLevels, [greaterThan(12), 12, 12]);
+      expect(paint.debugRowLevels, [12, 12, 12]);
+      _expectMatches(bytes, _barelyBowedMesh, rect);
+    });
+
+    testWidgets('paints patches that cover each other in the same order',
+        (tester) async {
+      const rect = Rect.fromLTWH(0, 0, 64, 64);
+      final paint = adaptive(_turnedBackMesh, devicePixelRatio: 4000);
+      final bytes = await _render(tester, paint, rect);
+
+      // The patch that comes back is turned over, which raises its levels.
+      expect(paint.debugColumnLevels![1], greaterThan(12));
+
+      // Its edges are straight, so it has the same shape at any level, and
+      // the mesh looks the same only if it is painted in the same order.
+      final fixed = await _render(
+        tester,
+        painter(_turnedBackMesh, tessellation: 12),
+        rect,
+      );
+      expect(_differingPixels(fixed, bytes, threshold: 8), 0);
+    });
+
+    testWidgets('keeps every patch on its own share of the texture',
+        (tester) async {
+      const rect = Rect.fromLTWH(0, 0, 64, 64);
+      const gray = Color(0xff808080);
+      final mesh = _barelyBowed(List.filled(16, gray));
+      final paint = adaptive(mesh, devicePixelRatio: 4000);
+      final bytes = await _render(tester, paint, rect);
+      expect(paint.debugColumnLevels, [greaterThan(12), 12, 12]);
+
+      // The dither of a pixel comes from its place on the texture, so the
+      // patches above the level they started at are dithered like the ones
+      // of a fixed level only if they take the same share of the texture.
+      final fixed = await _render(
+        tester,
+        painter(mesh, tessellation: 12),
+        rect,
+      );
+      final (r, g, b) = _pixel(fixed, 2, 2);
+      expect(
+        [
+          for (var x = 2; x < 20; x++)
+            for (var y = 2; y < 62; y++) _pixel(fixed, x, y),
+        ],
+        contains(isNot((r, g, b))),
+        reason: 'the first column of patches is dithered',
+      );
+      expect(_differingPixels(bytes, fixed), 0);
+    });
+
+    testWidgets('follows the paint size on a reused painter', (tester) async {
+      final paint = adaptive(_barelyBowedMesh, devicePixelRatio: 4000);
+      await _render(tester, paint, const Rect.fromLTWH(0, 0, 40, 40));
+
+      const rect = Rect.fromLTWH(0, 0, 64, 64);
+      final bytes = await _render(tester, paint, rect);
+      expect(paint.debugColumnLevels, [greaterThan(12), 12, 12]);
+      _expectMatches(bytes, _barelyBowedMesh, rect);
+    });
+
+    testWidgets('follows the tessellation on a reused painter', (tester) async {
+      const rect = Rect.fromLTWH(0, 0, 64, 64);
+      final paint = adaptive(_barelyBowedMesh, devicePixelRatio: 4000);
+      await _render(tester, paint, rect);
+
+      paint.tessellation = 20;
+      final bytes = await _render(tester, paint, rect);
+      expect(paint.debugColumnLevels, [greaterThan(20), 20, 20]);
+      expect(paint.debugRowLevels, [20, 20, 20]);
+      _expectMatches(bytes, _barelyBowedMesh, rect);
+    });
+
+    testWidgets('keeps the debug dots where the level it starts at puts them',
+        (tester) async {
+      const rect = Rect.fromLTWH(0, 0, 120, 120);
+      Future<ByteData> render(OMeshRectPaint paint) =>
+          _render(tester, paint, rect, size: rect.size);
+
+      final paint = adaptive(
+        _barelyBowedMesh,
+        debugMode: DebugMode.dots,
+        devicePixelRatio: 4000,
+      );
+      final dots = await render(paint);
+      expect(paint.debugColumnLevels, [greaterThan(12), 12, 12]);
+
+      // A dot inverts the color under it, which sets it far apart from a
+      // pixel with no dot on it.
+      const threshold = 64;
+      final plain = await render(
+        adaptive(_barelyBowedMesh, devicePixelRatio: 4000),
+      );
+      expect(
+        _differingPixels(dots, plain, threshold: threshold),
+        greaterThan(100),
+      );
+      final dotsAtTwelve = await render(
+        painter(
+          _barelyBowedMesh,
+          tessellation: 12,
+          debugMode: DebugMode.dots,
+        ),
+      );
+      expect(_differingPixels(dots, dotsAtTwelve, threshold: threshold), 0);
     });
   });
 }

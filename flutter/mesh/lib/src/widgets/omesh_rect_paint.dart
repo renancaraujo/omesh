@@ -20,6 +20,10 @@ import 'package:mesh/mesh.dart';
 /// [maxTessellation] is painted with [maxTessellation], and warns once per
 /// value in debug mode.
 ///
+/// Every patch is painted with [tessellation], unless
+/// [adaptiveTessellation] is on. Then [tessellation] is where every patch
+/// starts, and the patches whose triangles would show get more.
+///
 /// As on [OMeshGradient], the mesh is dithered by default. Pass
 /// `dither: false` to turn it off:
 ///
@@ -45,12 +49,17 @@ class OMeshRectPaint {
     required int tessellation,
     required DebugMode? debugMode,
     bool dither = true,
+    bool adaptiveTessellation = false,
+    double devicePixelRatio = 1.0,
   })  : assert(
           tessellation >= minTessellation,
           'tessellation must be at least $minTessellation',
         ),
+        assert(devicePixelRatio > 0, 'devicePixelRatio must be above zero'),
         _debugMode = debugMode,
         _tessellation = tessellation,
+        _adaptiveTessellation = adaptiveTessellation,
+        _devicePixelRatio = devicePixelRatio,
         _meshRect = meshRect,
         _dither = dither {
     _debugWarnAboveMax(tessellation);
@@ -67,6 +76,10 @@ class OMeshRectPaint {
   @visibleForTesting
   static int clampTessellation(int tessellation) =>
       tessellation.clamp(minTessellation, maxTessellation);
+
+  /// How far, in physical pixels, the triangles may be from the true shape
+  /// of the mesh with [adaptiveTessellation].
+  static const _adaptiveTolerance = 0.5;
 
   static final _warnedTessellations = <int>{};
 
@@ -114,6 +127,56 @@ class OMeshRectPaint {
   int _tessellation;
 
   int get _paintedTessellation => clampTessellation(_tessellation);
+
+  /// Whether the patches whose triangles would show are painted with more
+  /// than [tessellation].
+  ///
+  /// When false, which is the default, every patch is painted with
+  /// [tessellation].
+  ///
+  /// When true, [tessellation] is the level every patch starts at. Colors
+  /// come out the same at any level, so the triangles of a patch can only
+  /// be seen where one of its sides is a silhouette: on the outline of the
+  /// mesh, and around a patch that folds over itself. Where such a side is
+  /// curved, the column or row of patches it runs along is painted with 16,
+  /// 24, 32 or 48 instead, the first of them that keeps the triangles within
+  /// half a physical pixel of the true shape. A patch that folds over itself
+  /// has its column and its row raised until its inside is that close too.
+  ///
+  /// The levels are chosen again on every [paint], from the mesh, the size
+  /// of the painted rect and [devicePixelRatio]. A mesh with straight
+  /// borders and no folds stays at [tessellation] everywhere, and is painted
+  /// just as it is with this off.
+  ///
+  /// The dots of [DebugMode.enableDots] stay where [tessellation] puts them,
+  /// whatever the level of the patch they are on.
+  bool get adaptiveTessellation => _adaptiveTessellation;
+  set adaptiveTessellation(bool value) {
+    if (value == _adaptiveTessellation) return;
+    _adaptiveTessellation = value;
+    _needsRepaint = true;
+  }
+
+  bool _adaptiveTessellation;
+
+  /// The number of physical pixels for each logical pixel of the [Canvas]
+  /// given to [paint].
+  ///
+  /// Only used with [adaptiveTessellation], which works in physical pixels
+  /// to tell which triangles would show. The paint cannot tell if the canvas
+  /// is scaled any further, by a transform for example. To take that into
+  /// account, multiply the scale into this value.
+  ///
+  /// Defaults to 1.
+  double get devicePixelRatio => _devicePixelRatio;
+  set devicePixelRatio(double value) {
+    assert(value > 0, 'devicePixelRatio must be above zero');
+    if (value == _devicePixelRatio) return;
+    _devicePixelRatio = value;
+    _needsRepaint = true;
+  }
+
+  double _devicePixelRatio;
 
   /// The enabled debug features.
   DebugMode? get debugMode => _debugMode;
@@ -252,15 +315,21 @@ class OMeshRectPaint {
   @visibleForTesting
   int debugTextureGridBuilds = 0;
 
+  /// The mesh as it is on the texture: without distortion, at the size it
+  /// is painted.
+  late final CachedValue<RenderedOMeshRect> _textureMeshCache = CachedValue(
+    () => RenderedOMeshRect(
+      mesh: meshRect,
+      normalizedVerticesOverride: _textureVerticesCache.value,
+      rect: Offset.zero & _paintSize,
+    ),
+  ).withDependency(() => (meshRect.width, meshRect.height, _paintSize));
+
   late final CachedValue<Float32List> _textureGridCache = CachedValue(() {
     debugTextureGridBuilds++;
     final tessellated = _tessellatedMeshCache.value;
     final floatsPerPatch = tessellated.floatsPerPatch;
-    final textureMesh = RenderedOMeshRect(
-      mesh: meshRect,
-      normalizedVerticesOverride: _textureVerticesCache.value,
-      rect: Offset.zero & _paintSize,
-    );
+    final textureMesh = _textureMeshCache.value;
     final patches = _patchesCache.value;
     final grid = Float32List(patches.length * floatsPerPatch);
     for (final (index, cornerIndices) in patches.indexed) {
@@ -275,6 +344,121 @@ class OMeshRectPaint {
   }).withDependency(
     () => (meshRect.width, meshRect.height, _paintSize, _paintedTessellation),
   );
+
+  final _levels = AdaptiveTessellation();
+
+  /// Every patch at the level of [tessellation], one after the other in
+  /// reading order. The levels are chosen from it.
+  Float32List _baseGrid = Float32List(0);
+
+  /// What it takes to paint a patch above the level of [tessellation], for
+  /// each pair of levels of its column and its row.
+  final _raisedTessellations = <int, TessellatedMesh>{};
+  int? _raisedBase;
+
+  /// The texture positions of each patch that was painted above the level
+  /// of [tessellation], with the levels and the texture mesh they are for.
+  List<_RaisedTextureGrid?> _raisedTextureGrids = const [];
+
+  bool _debugPaintedAdaptive = false;
+
+  /// The level of the top and bottom sides of the patches of each column of
+  /// patches in the last [paint], or null if [adaptiveTessellation] was off.
+  @visibleForTesting
+  List<int>? get debugColumnLevels =>
+      _debugPaintedAdaptive ? _levels.columnLevels : null;
+
+  /// The level of the left and right sides of the patches of each row of
+  /// patches in the last [paint], or null if [adaptiveTessellation] was off.
+  @visibleForTesting
+  List<int>? get debugRowLevels =>
+      _debugPaintedAdaptive ? _levels.rowLevels : null;
+
+  /// Chooses the level of every column and row of patches of [verticesMesh].
+  AdaptiveTessellation _chooseLevels(
+    RenderedOMeshRect verticesMesh,
+    TessellatedMesh tessellated,
+    List<List<int>> patches,
+  ) {
+    final floatsPerPatch = tessellated.floatsPerPatch;
+    if (_baseGrid.length != patches.length * floatsPerPatch) {
+      _baseGrid = Float32List(patches.length * floatsPerPatch);
+    }
+    for (final (patchIndex, cornerIndices) in patches.indexed) {
+      tessellated.writePatchGrid(
+        cornerIndices: cornerIndices,
+        mesh: verticesMesh,
+        output: _baseGrid,
+        offset: patchIndex * floatsPerPatch,
+      );
+    }
+
+    // The grids of the raised patches are for one base level.
+    if (_raisedBase != tessellated.tessellation) {
+      _raisedBase = tessellated.tessellation;
+      _raisedTessellations.clear();
+    }
+    if (_raisedTextureGrids.length != patches.length) {
+      _raisedTextureGrids = List.filled(patches.length, null);
+    }
+
+    return _levels
+      ..choose(
+        mesh: verticesMesh,
+        baseTessellation: tessellated,
+        baseGrid: _baseGrid,
+        // The mesh is in logical pixels.
+        tolerance: _adaptiveTolerance / _devicePixelRatio,
+      );
+  }
+
+  /// A key for a pair of levels, which are far below 256 each.
+  static int _levelsKey(int columnLevel, int rowLevel) =>
+      columnLevel << 8 | rowLevel;
+
+  TessellatedMesh _raisedTessellation(int columnLevel, int rowLevel) {
+    return _raisedTessellations[_levelsKey(columnLevel, rowLevel)] ??=
+        TessellatedMesh(
+      tessellation: columnLevel,
+      verticalTessellation: rowLevel,
+    );
+  }
+
+  /// The texture positions of the patch at [patch] above the level of
+  /// [tessellation].
+  ///
+  /// They come from the same mesh as the ones of [_textureGridCache], so a
+  /// patch takes its colors and its dither from the same places of the
+  /// texture at any level. Every patch keeps to its own share of the
+  /// texture: Impeller runs the shader of a patch over the whole area its
+  /// texture positions cover.
+  ///
+  /// They are kept until the levels of the patch or the texture change.
+  Float32List _raisedTextureGrid(
+    int patch,
+    List<int> cornerIndices,
+    int columnLevel,
+    int rowLevel,
+  ) {
+    final textureMesh = _textureMeshCache.value;
+    final levels = _levelsKey(columnLevel, rowLevel);
+    final kept = _raisedTextureGrids[patch];
+    if (kept != null &&
+        kept.levels == levels &&
+        identical(kept.textureMesh, textureMesh)) {
+      return kept.grid;
+    }
+
+    final tessellated = _raisedTessellation(columnLevel, rowLevel);
+    final grid = Float32List(tessellated.floatsPerPatch);
+    tessellated.writePatchGrid(
+      cornerIndices: cornerIndices,
+      mesh: textureMesh,
+      output: grid,
+    );
+    _raisedTextureGrids[patch] = _RaisedTextureGrid(levels, textureMesh, grid);
+    return grid;
+  }
 
   /// Paints the mesh into the given [canvas] and [rect].
   void paint(Canvas canvas, Rect rect) {
@@ -294,8 +478,14 @@ class OMeshRectPaint {
       rect: rect,
     );
     final tessellated = _tessellatedMeshCache.value;
-    final textureGrid = _textureGridCache.value;
+    late final textureGrid = _textureGridCache.value;
     final floatsPerPatch = tessellated.floatsPerPatch;
+    final baseLevel = tessellated.tessellation;
+    final columns = meshRect.width - 1;
+    final levels = _adaptiveTessellation
+        ? _chooseLevels(verticesMesh, tessellated, patches)
+        : null;
+    _debugPaintedAdaptive = levels != null;
 
     // With dither on, the background is drawn inside the layer, so the
     // dithered patches are blended onto it before the only rounding to
@@ -319,26 +509,65 @@ class OMeshRectPaint {
       final (patchIndex, cornerIndices) = tuple;
       final [index00, _, _, index11] = cornerIndices;
 
+      // The patches are painted from the last one to the first.
+      final patch = patches.length - 1 - patchIndex;
+
+      // The level of the top and bottom sides of this patch, which it shares
+      // with its column of patches, and the one of its left and right sides,
+      // which it shares with its row.
+      final columnLevel = levels?.columnLevels[patch % columns] ?? baseLevel;
+      final rowLevel = levels?.rowLevels[patch ~/ columns] ?? baseLevel;
+      final raised = columnLevel != baseLevel || rowLevel != baseLevel;
+
+      final textureTopLeft = textureVertices[index00];
+      final textureBottomRight = textureVertices[index11];
+
       final gradientPaint = _getShaderPaint(
         patchIndex: patchIndex,
-        textureTopLeft: textureVertices[index00],
-        textureBottomRight: textureVertices[index11],
+        textureTopLeft: textureTopLeft,
+        textureBottomRight: textureBottomRight,
         cornerIndices: cornerIndices,
         shaderColors: shaderColors,
         colorSlopes: colorSlopes,
         rect: rect,
       );
 
-      final gridOffset = (patches.length - 1 - patchIndex) * floatsPerPatch;
-      final vertices = tessellated.getVerticesForPatch(
-        cornerIndices: cornerIndices,
-        verticesMesh: verticesMesh,
-        textureCoordinates: Float32List.sublistView(
+      final Vertices vertices;
+      if (raised) {
+        vertices =
+            _raisedTessellation(columnLevel, rowLevel).getVerticesForPatch(
+          cornerIndices: cornerIndices,
+          verticesMesh: verticesMesh,
+          textureCoordinates: _raisedTextureGrid(
+            patch,
+            cornerIndices,
+            columnLevel,
+            rowLevel,
+          ),
+        );
+      } else {
+        final gridOffset = patch * floatsPerPatch;
+        final textureCoordinates = Float32List.sublistView(
           textureGrid,
           gridOffset,
           gridOffset + floatsPerPatch,
-        ),
-      );
+        );
+        vertices = levels == null
+            ? tessellated.getVerticesForPatch(
+                cornerIndices: cornerIndices,
+                verticesMesh: verticesMesh,
+                textureCoordinates: textureCoordinates,
+              )
+            // Choosing the levels left the grid of this patch written.
+            : tessellated.getVerticesForGrid(
+                positions: Float32List.sublistView(
+                  _baseGrid,
+                  gridOffset,
+                  gridOffset + floatsPerPatch,
+                ),
+                textureCoordinates: textureCoordinates,
+              );
+      }
 
       try {
         canvas.drawVertices(
@@ -447,6 +676,15 @@ class OMeshRectPaint {
           },
         ));
   }
+}
+
+/// The texture positions of a patch at a pair of levels.
+class _RaisedTextureGrid {
+  _RaisedTextureGrid(this.levels, this.textureMesh, this.grid);
+
+  final int levels;
+  final RenderedOMeshRect textureMesh;
+  final Float32List grid;
 }
 
 extension on (int, int) {

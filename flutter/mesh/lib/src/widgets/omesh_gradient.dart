@@ -45,9 +45,15 @@ import 'package:mesh/mesh.dart';
 /// interpolated between each vertex of the mesh. The higher the value,
 /// the smoother the gradient will be, with some performance cost.
 /// Lower values will result in a more blocky gradient, but with better
-/// performance. The default value is 12.
+/// performance.
 ///
 /// It must be at least 1. Values above 30 are painted with 30.
+///
+/// When null, which is the default, the tessellation is automatic. Every
+/// patch of the mesh starts at 12, and the ones whose triangles would show
+/// get more, up to 48: the patches along a curved border of the mesh, and
+/// the ones around a place where the mesh folds over itself. A mesh with
+/// straight borders and no folds is painted just as with 12.
 /// {@endtemplate}
 ///
 /// Use [debugMode] to enable visual cues to assist the visualization of a
@@ -131,7 +137,7 @@ class OMeshGradient extends StatelessWidget {
           shaderProvider: shaderProvider,
           mesh: mesh,
           debugMode: debugMode,
-          tessellation: tessellation ?? 12,
+          tessellation: tessellation,
           size: size,
           dither: dither,
         );
@@ -416,7 +422,10 @@ class _OMeshGradient extends StatefulWidget {
   final OMeshShaderProvider shaderProvider;
   final bool dither;
   final OMeshRect mesh;
-  final int tessellation;
+
+  /// The tessellation of every patch, or null to have it chosen for each of
+  /// them, starting at [_automaticTessellationBase].
+  final int? tessellation;
   final DebugMode? debugMode;
   final Size? size;
 
@@ -424,12 +433,16 @@ class _OMeshGradient extends StatefulWidget {
   State<_OMeshGradient> createState() => _OMeshGradientState();
 }
 
+/// The tessellation every patch starts at when it is automatic.
+const _automaticTessellationBase = 12;
+
 class _OMeshGradientState extends State<_OMeshGradient> {
   late final draw = OMeshRectPaint(
     shaderProvider: widget.shaderProvider,
     meshRect: widget.mesh,
     debugMode: widget.debugMode,
-    tessellation: widget.tessellation,
+    tessellation: widget.tessellation ?? _automaticTessellationBase,
+    adaptiveTessellation: widget.tessellation == null,
     dither: widget.dither,
   );
 
@@ -441,12 +454,19 @@ class _OMeshGradientState extends State<_OMeshGradient> {
 
   @override
   Widget build(BuildContext context) {
+    // Not every app has a MediaQuery above its meshes.
+    final devicePixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ??
+        View.maybeOf(context)?.devicePixelRatio ??
+        1.0;
+
     return Center(
       child: CustomPaint(
         painter: _OMeshRectPainter(
           draw: draw
             ..meshRect = widget.mesh
-            ..tessellation = widget.tessellation
+            ..tessellation = widget.tessellation ?? _automaticTessellationBase
+            ..adaptiveTessellation = widget.tessellation == null
+            ..devicePixelRatio = devicePixelRatio
             ..debugMode = widget.debugMode
             ..dither = widget.dither,
         ),
