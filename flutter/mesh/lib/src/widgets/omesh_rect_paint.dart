@@ -219,6 +219,7 @@ class OMeshRectPaint {
     return shaderColors;
   })
           .withDependency(() => meshRect.colors)
+          .withDependency(() => meshRect.fallbackColor)
           .withDependency(() => meshRect.colorSpace)
           .withDependency(() => (meshRect.width, meshRect.height));
 
@@ -413,6 +414,7 @@ extension on UniformsSetter {
         OMeshColorSpace.lab => 0.0,
         OMeshColorSpace.linear => 1.0,
         OMeshColorSpace.xyY => 2.0,
+        OMeshColorSpace.oklab => 3.0,
       },
     );
   }

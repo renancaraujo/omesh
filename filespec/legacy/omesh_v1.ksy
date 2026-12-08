@@ -22,6 +22,7 @@ enums:
     0: linear
     1: lab
     2: xy_y
+    3: oklab
 
   color_space:
     0: srgb
@@ -57,6 +58,7 @@ types:
             - mesh_color_space::linear
             - mesh_color_space::lab
             - mesh_color_space::xy_y
+            - mesh_color_space::oklab
         doc: Bits 5-7 of metadata byte.
       - id: smooth_colors
         type: b1

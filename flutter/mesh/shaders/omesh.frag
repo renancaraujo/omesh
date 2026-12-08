@@ -157,14 +157,36 @@ vec4 oklab_to_srgb(vec4 color) {
     return vec4(rgb_to_srgb(rgb) * a, a);
 }
 
+// Converts a CIELAB color back to RGB (matches pre-Oklab OMeshColorSpace.lab).
+float f2(float t) {
+    float d = 6.0 / 29.0;
+    return t > d ? t * t * t : 3.0 * d * d * (t - 4.0 / 29.0);
+}
+
+vec3 lab_to_xyz(vec3 lab) {
+    float Xn = 0.950489;  // reference white
+    float Yn = 1.0;
+    float Zn = 0.825188;
+    float X = Xn * f2((lab.x + 16.0) / 116.0 + lab.y / 500.0);
+    float Y = Yn * f2((lab.x + 16.0) / 116.0);
+    float Z = Zn * f2((lab.x + 16.0) / 116.0 - lab.z / 200.0);
+    return vec3(X, Y, Z);
+}
+
+vec3 lab_to_rgb(vec3 lab) {
+    return xyz_to_rgb(lab_to_xyz(lab));
+}
+
 // Converts a color in the color space set by uInterpolationMode to sRGB
 vec4 fromInterpolationSpace(vec4 color) {
-    if(uInterpolationMode == 2.0) {
+    if(uInterpolationMode == 3.0) {
+        return oklab_to_srgb(color);
+    } else if(uInterpolationMode == 2.0) {
         return vec4(xyY_to_rgb(color.xyz), color.a);
     } else if(uInterpolationMode == 1.0) {
         return color;
     }
-    return oklab_to_srgb(color);
+    return vec4(lab_to_rgb(color.xyz), color.a);
 }
 
 // Cubic Hermite interpolation from p0 to p1, with slopes m0 and m1
@@ -243,8 +265,8 @@ void main() {
         vec2 h = ditherHash22(mod(floor(pos), 4096.0));
         float d = h.x - h.y;
         // Keep the noise inside [0, alpha], but never pull a channel past its
-        // own value: lab and xyY can give translucent rgb above alpha, and
-        // that must stay as it is with dither off.
+        // own value: lab, oklab, and xyY can give translucent rgb above alpha,
+        // and that must stay as it is with dither off.
         vec3 lo = min(color.rgb, vec3(0.0));
         vec3 hi = max(color.rgb, vec3(color.a));
         color.rgb = clamp(color.rgb + d * uDitherLsb / 255.0, lo, hi);

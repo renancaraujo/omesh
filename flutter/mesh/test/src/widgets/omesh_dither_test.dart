@@ -315,7 +315,11 @@ void main() {
       }
     });
 
-    for (final colorSpace in [OMeshColorSpace.lab, OMeshColorSpace.xyY]) {
+    for (final colorSpace in [
+      OMeshColorSpace.lab,
+      OMeshColorSpace.oklab,
+      OMeshColorSpace.xyY,
+    ]) {
       testWidgets('does not change the colors of translucent $colorSpace',
           (tester) async {
         // Mixing these in lab and xyY gives premultiplied red above alpha.
