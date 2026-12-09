@@ -179,9 +179,7 @@ class OMeshRectPaint {
   double _devicePixelRatio;
 
   /// The paint the grain noise is drawn with.
-  final Paint _noisePaint = Paint()
-    ..blendMode = BlendMode.modulate
-    ..isAntiAlias = false;
+  final Paint _noisePaint = Paint()..blendMode = BlendMode.modulate;
 
   /// The vertices of each patch, front to back, drawn by both grain passes
   /// of one paint.
@@ -449,7 +447,7 @@ class OMeshRectPaint {
       // Grain in three steps. Each patch, and then the background, is drawn
       // front to back, under what is already in the layer:
       //  1. The grain strength of each patch and of the background.
-      //  2. One rectangle of noise, which multiplies the strength and
+      //  2. Noise over the whole layer, which multiplies the strength and
       //     clears the alpha.
       //  3. The color of each patch and of the background, half a strength
       //     lower. The layer ends with color + strength * (noise - 0.5).

@@ -1,4 +1,4 @@
-// Grain noise, drawn over the painted rect with BlendMode.modulate between
+// Grain noise, drawn over the mesh layer with BlendMode.modulate between
 // the strength pass and the color pass of the mesh. One noise value per
 // physical pixel, in 0..1, with alpha 0.
 #version 460 core
