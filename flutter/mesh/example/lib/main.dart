@@ -4,6 +4,7 @@ import 'package:example/examples/advanced.dart';
 import 'package:example/examples/basic.dart';
 import 'package:example/examples/custom_animation.dart';
 import 'package:example/examples/dither.dart';
+import 'package:example/examples/grain.dart';
 import 'package:example/examples/instrinsic_animation.dart';
 import 'package:example/examples/masking.dart';
 import 'package:material_ui/material_ui.dart';
@@ -63,6 +64,13 @@ To opt out of dithering, set dither: false.
 Drag across the image to compare dither off (left) and on (right). On Impeller, dither removes banding on opaque meshes but not on translucent ones.''',
     code: DitherUsage.code,
   ),
+  grain(
+    view: GrainUsage(),
+    title: 'Grain',
+    description: '''
+Film grain and scatter with OMeshGrain. amount adds visible grain, weighted by brightness. scatter moves each pixel's color lookup by a small random offset, for a sandy edge between colors.''',
+    code: GrainUsage.code,
+  ),
   ;
 
   const Example({
@@ -112,7 +120,7 @@ class _MainState extends State<Main> {
                 style: BoxStyler()
                     .alignment(Alignment.center)
                     .width(145)
-                    .maxHeight(216)
+                    .maxHeight(252)
                     .borderRadius(
                       BorderRadiusGeometryMix.right(const Radius.circular(16)),
                     )
