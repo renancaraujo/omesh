@@ -53,10 +53,13 @@ class TessellatedMesh {
     );
   }
 
+  /// With [frontToBack], the triangles come in the opposite order, for a
+  /// pass that draws each triangle under the ones drawn before it.
   Vertices getVerticesForPatch({
     required List<int> cornerIndices,
     required RenderedOMeshRect verticesMesh,
     required Float32List textureCoordinates,
+    bool frontToBack = false,
   }) {
     writePatchGrid(
       cornerIndices: cornerIndices,
@@ -68,9 +71,11 @@ class TessellatedMesh {
       VertexMode.triangles,
       _positions,
       textureCoordinates: textureCoordinates,
-      indices: _indices,
+      indices: frontToBack ? _frontToBackIndices : _indices,
     );
   }
+
+  late final Uint16List _frontToBackIndices = _reverseTriangles(_indices);
 
   /// Returns a [Vertices] object with the given
   /// [cornerIndices], [verticesMesh] and [textureMesh].
@@ -168,6 +173,19 @@ class TessellatedMesh {
             v0 * topY + v1 * topControlY + v2 * bottomControlY + v3 * bottomY;
       }
     }
+  }
+
+  static Uint16List _reverseTriangles(Uint16List indices) {
+    final count = indices.length;
+    final reversed = Uint16List(count);
+    for (var i = 0; i < count; i += 3) {
+      final from = count - 3 - i;
+      reversed
+        ..[i] = indices[from]
+        ..[i + 1] = indices[from + 1]
+        ..[i + 2] = indices[from + 2];
+    }
+    return reversed;
   }
 
   static Uint16List _gridIndices(int tessellation) {

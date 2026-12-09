@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
@@ -21,7 +22,11 @@ import 'package:mesh/mesh.dart';
 /// value in debug mode.
 ///
 /// As on [OMeshGradient], the mesh is dithered by default. Pass
-/// `dither: false` to turn it off:
+/// `dither: false` to turn it off.
+///
+/// Grain works as on [OMeshGradient]. Grain cells follow
+/// physical pixels, so pass the device pixel ratio of the target canvas,
+/// and call [dispose] when done to free the shader the grain uses:
 ///
 /// ```dart
 /// final provider = await OMeshShaderProvider.load();
@@ -30,13 +35,15 @@ import 'package:mesh/mesh.dart';
 ///   meshRect: mesh,
 ///   tessellation: 12,
 ///   debugMode: null,
-///   dither: false,
+///   grain: const OMeshGrain(),
+///   devicePixelRatio: 2,
 /// );
 ///
 /// // In a paint method:
 /// meshPaint.paint(canvas, Offset.zero & size);
 ///
 /// // When no longer needed:
+/// meshPaint.dispose();
 /// provider.dispose();
 /// ```
 class OMeshRectPaint {
@@ -48,6 +55,8 @@ class OMeshRectPaint {
     required int tessellation,
     required DebugMode? debugMode,
     bool dither = true,
+    OMeshGrain? grain,
+    double devicePixelRatio = 1.0,
   })  : assert(
           tessellation >= minTessellation,
           'tessellation must be at least $minTessellation',
@@ -55,7 +64,9 @@ class OMeshRectPaint {
         _debugMode = debugMode,
         _tessellation = tessellation,
         _meshRect = meshRect,
-        _dither = dither {
+        _dither = dither,
+        _grain = grain,
+        _devicePixelRatio = devicePixelRatio {
     _debugWarnAboveMax(tessellation);
   }
 
@@ -139,6 +150,67 @@ class OMeshRectPaint {
   }
 
   bool _dither;
+
+  /// The grain and scatter applied to the mesh.
+  ///
+  /// Null, or [OMeshGrain.none], draws the mesh exactly as without grain.
+  OMeshGrain? get grain => _grain;
+  set grain(OMeshGrain? value) {
+    if (value == _grain) return;
+    _grain = value;
+    _needsRepaint = true;
+  }
+
+  OMeshGrain? _grain;
+
+  /// The number of physical pixels per logical pixel of the target canvas.
+  ///
+  /// Used to draw [OMeshGrain.amount] grain at one cell per physical pixel.
+  /// A canvas does not carry this value, so widgets pass
+  /// `MediaQuery.devicePixelRatioOf(context)`. Defaults to 1. A value that
+  /// is not finite or not above 0 draws the mesh without that grain.
+  double get devicePixelRatio => _devicePixelRatio;
+  set devicePixelRatio(double value) {
+    if (value == _devicePixelRatio) return;
+    _devicePixelRatio = value;
+    _needsRepaint = true;
+  }
+
+  double _devicePixelRatio;
+
+  /// The shader that draws the grain noise.
+  FragmentShader? _noiseShader;
+
+  /// Whether this paint holds a grain shader.
+  @visibleForTesting
+  bool get debugHasGrainShader => _noiseShader != null;
+
+  /// The paint the grain noise is drawn with.
+  final Paint _noisePaint = Paint()
+    ..blendMode = BlendMode.modulate
+    ..isAntiAlias = false;
+
+  /// The vertices of each patch, front to back, drawn by both grain passes
+  /// of one paint.
+  final List<Vertices> _grainVertices = [];
+
+  /// The grain uniforms of the background color for the mesh shader: the
+  /// premultiplied color, then the strength its rectangle stores in the
+  /// grain strength pass. All 0 without a background color.
+  final Float32List _grainBackground = Float32List(7);
+
+  bool _disposed = false;
+
+  /// Releases the shader used for grain.
+  ///
+  /// Call it when this paint is no longer used. Do not call [paint] after
+  /// this.
+  void dispose() {
+    _disposed = true;
+    _noisePaint.shader = null;
+    _noiseShader?.dispose();
+    _noiseShader = null;
+  }
 
   /// Whether the mesh needs to be repainted.
   bool get needsRepaint => _needsRepaint;
@@ -281,6 +353,38 @@ class OMeshRectPaint {
 
   /// Paints the mesh into the given [canvas] and [rect].
   void paint(Canvas canvas, Rect rect) {
+    assert(!_disposed, 'OMeshRectPaint.paint was called after dispose.');
+    final grain = this.grain;
+    final dpr = devicePixelRatio;
+    if (_disposed ||
+        grain == null ||
+        grain.amount <= 0 ||
+        !rect.isFinite ||
+        !dpr.isFinite ||
+        dpr <= 0) {
+      _paintMesh(canvas, rect);
+      return;
+    }
+    final noise = _noiseShader ??= shaderProvider.createGrainShader();
+    if (noise == null) {
+      _paintMesh(canvas, rect);
+      return;
+    }
+    noise
+      ..setFloat(0, rect.left)
+      ..setFloat(1, rect.top)
+      ..setFloat(2, dpr)
+      ..setFloat(3, (grain.seed % 997).toDouble());
+    _noisePaint.shader = noise;
+    _paintMesh(canvas, rect, visibleGrain: grain);
+  }
+
+  /// Paints the mesh into [canvas] at [rect], with the debug dots when they
+  /// are enabled.
+  ///
+  /// With [visibleGrain], the mesh gets that grain, with the noise shader
+  /// already set on [_noisePaint].
+  void _paintMesh(Canvas canvas, Rect rect, {OMeshGrain? visibleGrain}) {
     _needsRepaint = false;
     _paintSize = rect.size;
 
@@ -300,11 +404,40 @@ class OMeshRectPaint {
     final textureGrid = _textureGridCache.value;
     final floatsPerPatch = tessellated.floatsPerPatch;
 
+    Vertices verticesFor(int index, {bool frontToBack = false}) {
+      final gridOffset = index * floatsPerPatch;
+      return tessellated.getVerticesForPatch(
+        cornerIndices: patches[index],
+        verticesMesh: verticesMesh,
+        textureCoordinates: Float32List.sublistView(
+          textureGrid,
+          gridOffset,
+          gridOffset + floatsPerPatch,
+        ),
+        frontToBack: frontToBack,
+      );
+    }
+
+    Paint shaderPaint(int index, int shaderIndex, _MeshPass pass) {
+      final cornerIndices = patches[index];
+      return _getShaderPaint(
+        shaderIndex: shaderIndex,
+        pass: pass,
+        textureTopLeft: textureVertices[cornerIndices[0]],
+        textureBottomRight: textureVertices[cornerIndices[3]],
+        cornerIndices: cornerIndices,
+        shaderColors: shaderColors,
+        colorSlopes: colorSlopes,
+        rect: rect,
+      );
+    }
+
     // With dither on, the background is drawn inside the layer, so the
     // dithered patches are blended onto it before the only rounding to
     // 8 bits. Drawn under the layer, the layer's restore rounds a second
-    // time without dither and the bands come back.
-    final backgroundInLayer = dither;
+    // time without dither and the bands come back. With grain, it is drawn
+    // inside the layer too, where it gets grain.
+    final backgroundInLayer = dither || visibleGrain != null;
     final backgroundColor = meshRect.backgroundColor;
     if (backgroundColor != null && !backgroundInLayer) {
       canvas.drawRect(rect, Paint()..color = backgroundColor);
@@ -313,50 +446,228 @@ class OMeshRectPaint {
       rect,
       Paint(),
     );
-    if (backgroundColor != null && backgroundInLayer) {
-      canvas.drawRect(rect, Paint()..color = backgroundColor);
-    }
 
-    // Draw each patch one at a time.
-    for (final tuple in patches.reversed.indexed) {
-      final (patchIndex, cornerIndices) = tuple;
-      final [index00, _, _, index11] = cornerIndices;
+    final count = patches.length;
+    if (visibleGrain == null) {
+      if (backgroundColor != null && backgroundInLayer) {
+        canvas.drawRect(rect, Paint()..color = backgroundColor);
+      }
 
-      final gradientPaint = _getShaderPaint(
-        patchIndex: patchIndex,
-        textureTopLeft: textureVertices[index00],
-        textureBottomRight: textureVertices[index11],
-        cornerIndices: cornerIndices,
-        shaderColors: shaderColors,
-        colorSlopes: colorSlopes,
-        rect: rect,
-      );
-
-      final gridOffset = (patches.length - 1 - patchIndex) * floatsPerPatch;
-      final vertices = tessellated.getVerticesForPatch(
-        cornerIndices: cornerIndices,
-        verticesMesh: verticesMesh,
-        textureCoordinates: Float32List.sublistView(
-          textureGrid,
-          gridOffset,
-          gridOffset + floatsPerPatch,
-        ),
-      );
-
+      // Draw each patch one at a time, back to front.
+      for (var shaderIndex = 0; shaderIndex < count; shaderIndex++) {
+        final index = count - 1 - shaderIndex;
+        final vertices = verticesFor(index);
+        try {
+          canvas.drawVertices(
+            vertices,
+            BlendMode.srcOver,
+            shaderPaint(index, shaderIndex, _MeshPass.color),
+          );
+        } finally {
+          vertices.dispose();
+        }
+      }
+    } else {
+      // Grain in three steps. Each patch, and then the background, is drawn
+      // front to back, under what is already in the layer:
+      //  1. The grain strength of each patch and of the background.
+      //  2. One rectangle of noise, which multiplies the strength and
+      //     clears the alpha.
+      //  3. The color of each patch and of the background, half a strength
+      //     lower. The layer ends with color + strength * (noise - 0.5).
+      // The color pass has its own shaders: on the web, a shader drawn twice
+      // in one picture uses its last uniforms for both draws.
+      // Both passes are clipped to rect, where the noise multiplies the
+      // strength. A patch that reaches outside rect is cut off there.
+      // Each patch takes its grain from its color over the background color,
+      // as the shader works it out from these uniforms.
+      final grainBackground = _layerColor(backgroundColor);
+      _setGrainBackground(grainBackground, visibleGrain);
+      final kept = _grainVertices;
       try {
-        canvas.drawVertices(
-          vertices,
-          BlendMode.srcOver,
-          gradientPaint,
-        );
+        canvas
+          ..save()
+          ..clipRect(rect);
+        for (var index = 0; index < count; index++) {
+          final vertices = verticesFor(index, frontToBack: true);
+          kept.add(vertices);
+          canvas.drawVertices(
+            vertices,
+            BlendMode.srcOver,
+            shaderPaint(index, count - 1 - index, _MeshPass.grainStrength)
+              ..blendMode = BlendMode.dstOver,
+          );
+        }
+        if (grainBackground != null) {
+          canvas.drawRect(
+            rect,
+            Paint()
+              ..color = _grainedBackground(
+                grainBackground,
+                visibleGrain,
+                strengthPass: true,
+              )
+              ..blendMode = BlendMode.dstOver,
+          );
+        }
+        // The noise also covers the pixels on the edge of rect that are
+        // only partly inside it, so it is drawn outside the clip.
+        canvas
+          ..restore()
+          ..drawRect(rect.inflate(1), _noisePaint)
+          ..save()
+          ..clipRect(rect);
+        for (var index = 0; index < count; index++) {
+          canvas.drawVertices(
+            kept[index],
+            BlendMode.srcOver,
+            shaderPaint(index, count + index, _MeshPass.grainColor)
+              ..blendMode = BlendMode.dstOver,
+          );
+        }
+        if (grainBackground != null) {
+          canvas.drawRect(
+            rect,
+            Paint()
+              ..color = _grainedBackground(
+                grainBackground,
+                visibleGrain,
+                strengthPass: false,
+              )
+              ..blendMode = BlendMode.dstOver,
+          );
+        }
+        canvas.restore();
       } finally {
-        vertices.dispose();
+        for (final vertices in kept) {
+          vertices.dispose();
+        }
+        kept.clear();
       }
     }
     if (debugMode?.enableDots ?? false) {
       _paintDebugDots(canvas, verticesMesh);
     }
     canvas.restore();
+  }
+
+  /// [color] as the layer stores it: in extended sRGB, with each
+  /// premultiplied channel cut to 0..1 and on the nearest 8-bit step. The
+  /// channels are premultiplied in 32-bit floats, as the engine
+  /// premultiplies a paint color, so they round to the same step. Null
+  /// without a color or with an alpha of 0.
+  static Color? _layerColor(Color? color) {
+    if (color == null || color.a <= 0) {
+      return null;
+    }
+    final srgb = color.withValues(colorSpace: ColorSpace.extendedSRGB);
+    final floats = _layerFloats
+      ..[0] = srgb.a
+      ..[1] = srgb.r
+      ..[2] = srgb.g
+      ..[3] = srgb.b;
+    double channel(int index) {
+      floats[index] *= floats[0];
+      final premultiplied = floats[index].clamp(0.0, 1.0);
+      return (premultiplied * 255).roundToDouble() / 255 / srgb.a;
+    }
+
+    return Color.from(
+      alpha: srgb.a,
+      red: channel(1),
+      green: channel(2),
+      blue: channel(3),
+      colorSpace: ColorSpace.extendedSRGB,
+    );
+  }
+
+  /// The alpha and channels of a color in 32-bit floats, for [_layerColor].
+  static final Float32List _layerFloats = Float32List(4);
+
+  /// [color] as the mesh shader draws a patch of that color in the grain
+  /// strength pass, with [strengthPass], or else in the grain color pass.
+  static Color _grainedBackground(
+    Color color,
+    OMeshGrain grain, {
+    required bool strengthPass,
+  }) {
+    final alpha = color.a;
+    final most = _grainPeak(color, grain);
+    double channel(double value) {
+      final strength = _grainStrength(value, alpha, most);
+      if (strengthPass) {
+        return strength / alpha;
+      }
+      final lo = math.min<double>(value, 0);
+      return math.max(lo, value - 0.5 * strength / alpha);
+    }
+
+    return Color.from(
+      alpha: alpha,
+      red: channel(color.r),
+      green: channel(color.g),
+      blue: channel(color.b),
+      colorSpace: color.colorSpace,
+    );
+  }
+
+  /// Writes the grain uniforms of the background [color] into
+  /// [_grainBackground].
+  void _setGrainBackground(Color? color, OMeshGrain grain) {
+    final values = _grainBackground;
+    if (color == null) {
+      values.fillRange(0, values.length, 0);
+      return;
+    }
+    final alpha = color.a;
+    final most = _grainPeak(color, grain);
+    values
+      ..[0] = color.r * alpha
+      ..[1] = color.g * alpha
+      ..[2] = color.b * alpha
+      ..[3] = alpha
+      ..[4] = _grainStrength(color.r, alpha, most)
+      ..[5] = _grainStrength(color.g, alpha, most)
+      ..[6] = _grainStrength(color.b, alpha, most);
+  }
+
+  /// The most grain moves a channel of [color], as in the mesh shader.
+  static double _grainPeak(Color color, OMeshGrain grain) {
+    final brightness = 0.2126 * color.r.clamp(0.0, 1.0) +
+        0.7152 * color.g.clamp(0.0, 1.0) +
+        0.0722 * color.b.clamp(0.0, 1.0);
+    return math.max<double>(
+      0,
+      grain.amount * _grainResponse(brightness, grain),
+    );
+  }
+
+  /// The grain strength the strength pass stores for a channel [value] of
+  /// a color with [alpha], whose grain moves a channel at most [most]:
+  /// premultiplied, and rounded to an even number of 8-bit steps. The color
+  /// pass takes away half of it, so a color on the steps stays on them and
+  /// rounds as it does without grain.
+  static double _grainStrength(double value, double alpha, double most) {
+    final lo = math.min<double>(value, 0);
+    final hi = math.max<double>(value, 1);
+    final size = math.min(most, math.min(value - lo, hi - value));
+    return 2 * (alpha * size * 255 + 0.5).floorToDouble() / 255;
+  }
+
+  /// The grain weight at [brightness], as in the mesh shader.
+  static double _grainResponse(double brightness, OMeshGrain grain) {
+    double smoothstep(double from, double to, double x) {
+      final t = ((x - from) / (to - from)).clamp(0.0, 1.0);
+      return t * t * (3 - 2 * t);
+    }
+
+    double mix(double a, double b, double t) => a + (b - a) * t;
+    final low = mix(
+      grain.shadows,
+      grain.midtones,
+      smoothstep(0, 0.5, brightness),
+    );
+    return mix(low, grain.highlights, smoothstep(0.5, 1, brightness));
   }
 
   /// The radius of a debug dot, in logical pixels.
@@ -414,7 +725,8 @@ class OMeshRectPaint {
   }
 
   Paint _getShaderPaint({
-    required int patchIndex,
+    required int shaderIndex,
+    required _MeshPass pass,
     required OVertex textureTopLeft,
     required OVertex textureBottomRight,
     required List<int> cornerIndices,
@@ -422,8 +734,10 @@ class OMeshRectPaint {
     required (Float32List dx, Float32List dy)? colorSlopes,
     required Rect rect,
   }) {
+    final grain = this.grain;
+    final grainPass = pass != _MeshPass.color;
     return Paint()
-      ..shader = (shaderProvider.getShaderFor(patchIndex)
+      ..shader = (shaderProvider.getShaderFor(shaderIndex)
         ..setFloatUniforms(
           (s) {
             s
@@ -439,7 +753,25 @@ class OMeshRectPaint {
               ..setShaderVec4s(shaderColors, cornerIndices)
               ..setColorSpace(meshRect.colorSpace)
               ..setFloat(dither ? 1.0 : 0.0)
-              ..setBool(meshRect.smoothColors);
+              // Grain uniforms, in omesh.frag order: scatter, seed, pass,
+              // amount, the weights in shadows, midtones and highlights,
+              // then the background color and its strength.
+              ..setFloat(grain?.scatter ?? 0)
+              ..setFloat(((grain?.seed ?? 0) % 997).toDouble())
+              ..setFloat(pass.index.toDouble());
+            if (grainPass && grain != null) {
+              s
+                ..setFloat(grain.amount)
+                ..setFloat(grain.shadows)
+                ..setFloat(grain.midtones)
+                ..setFloat(grain.highlights);
+              for (var i = 0; i < _grainBackground.length; i++) {
+                s.setFloat(_grainBackground[i]);
+              }
+            } else {
+              s.setZeros(4 + _grainBackground.length);
+            }
+            s.setBool(meshRect.smoothColors);
             if (colorSlopes case (final dx, final dy)) {
               s
                 ..setShaderVec4s(dx, cornerIndices)
@@ -450,6 +782,18 @@ class OMeshRectPaint {
           },
         ));
   }
+}
+
+/// What the mesh shader draws, by its uGrainPass value.
+enum _MeshPass {
+  /// The mesh color.
+  color,
+
+  /// The grain strength, with the mesh alpha.
+  grainStrength,
+
+  /// The mesh color, half a grain strength lower.
+  grainColor,
 }
 
 extension on (int, int) {
