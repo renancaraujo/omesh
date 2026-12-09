@@ -440,12 +440,14 @@ OMeshGradient(
 
 | Parameter | Default | What it does |
 | --- | --- | --- |
-| `amount` | `0.05` | Visible grain, as a fraction of full scale. Around 0.05 is subtle, 0.2 is heavy. Each patch of the mesh is drawn twice on every paint, with one rectangle of noise between the two draws. |
+| `amount` | `0.05` | Visible grain, as a fraction of full scale. Around 0.05 is subtle, 0.2 is heavy. Each patch of the mesh is drawn twice on every paint, with noise drawn over the layer between the two draws. |
 | `scatter` | `12` | Moves each pixel's color lookup by up to this many logical pixels, for a sandy edge between colors. Runs in the mesh shader and costs almost nothing. |
-| `shadows`, `midtones`, `highlights` | `0.6`, `1`, `0.5` | How strong the grain is in dark, middle and bright areas. Near black and white each color channel gets less grain, and none at pure black or white, so the grain never shifts the average color. |
+| `shadows`, `midtones`, `highlights` | `0.6`, `1`, `0.5` | How strong the grain is in dark, middle and bright areas. Near black and white each color channel gets less grain, and none at pure black or white, so the grain keeps the average color. |
 | `seed` | `0` | Picks a different random pattern. |
 
 `OMeshGrain.none`, or a null `grain`, draws the mesh with no grain.
+
+A see-through color takes its grain from its own color: over a background color or another patch, a channel at 0 gets no grain. See the `OMeshGrain` docs for the cases.
 
 ## Troubleshooting
 
