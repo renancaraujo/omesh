@@ -13,12 +13,26 @@ import 'package:flutter/foundation.dart';
 ///   mesh, one grain cell per physical pixel. [shadows], [midtones] and
 ///   [highlights] weight the grain by the brightness of each pixel. Near
 ///   black and white each color channel gets less grain, and none at 0 or
-///   1, so the grain never changes the average color.
+///   1, so the grain keeps the average color.
 ///
 /// The grain ([amount] above zero) draws each patch of the mesh twice, once
-/// for the grain strength and once for the color, with one rectangle of
-/// noise between them, all in the layer the mesh is drawn in. [scatter]
-/// runs inside the mesh shader and costs almost nothing.
+/// for the grain strength and once for the color, with noise over the layer
+/// between them, all in the layer the mesh is drawn in. [scatter] runs
+/// inside the mesh shader and costs almost nothing.
+///
+/// A see-through patch takes its grain from its own color over the
+/// background color of the mesh, and never more than its own color allows.
+/// So the grain differs from the grain of the color on screen in these
+/// cases:
+///
+/// * A channel of a see-through color at 0 gets no grain, and a low one gets
+///   less, whatever lies under it. A see-through black over white has no
+///   grain; a see-through red over cyan has grain in red only.
+/// * Where see-through patches lie over each other, each brings its own
+///   grain. Over a background color the grain there is stronger, and a
+///   large [amount] makes the color darker.
+/// * With unequal [shadows], [midtones] and [highlights], a see-through
+///   patch keeps part of the grain of the background color under it.
 ///
 /// Pass it to the `grain` option of `OMeshGradient`,
 /// `AnimatedOMeshGradient` or `OMeshRectPaint`:

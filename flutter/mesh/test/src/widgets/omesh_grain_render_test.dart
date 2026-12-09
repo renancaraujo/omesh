@@ -1027,6 +1027,53 @@ void main() {
         expect(mixedDrawn.g, greaterThan(0));
       });
 
+      testWidgets('of a dark see-through color over a light background',
+          (t) async {
+        await load(t);
+        for (final color in const [
+          Color(0x80000000),
+          Color(0x80ff0000),
+          Color(0x80000080),
+          Color(0x80202020),
+        ]) {
+          for (final background in const [_white, Color(0xff00ffff)]) {
+            final mesh = _mesh(
+              colors: [color, color, color, color],
+              backgroundColor: background,
+            );
+            expect(
+              await meanChange(t, mesh),
+              lessThan(0.1),
+              reason: '$color over $background',
+            );
+          }
+        }
+      });
+
+      testWidgets(
+          'of see-through patches folded over each other on a background',
+          (t) async {
+        await load(t);
+        const clear = Color(0x80ffffff);
+        // The second column of patches lies mirrored over the first.
+        final folded = OMeshRect(
+          width: 3,
+          height: 2,
+          colorSpace: OMeshColorSpace.linear,
+          backgroundColor: _black,
+          vertices: [
+            (0.0, 0.0).v, (1.0, 0.0).v, (0.0, 0.0).v, //
+            (0.0, 1.0).v, (1.0, 1.0).v, (0.0, 1.0).v, //
+          ],
+          colors: const [clear, clear, clear, clear, clear, clear],
+        );
+        expect(await meanChange(t, folded), lessThan(0.5));
+        expect(
+          await meanChange(t, folded, grain: const OMeshGrain()),
+          lessThan(0.5),
+        );
+      });
+
       testWidgets('of a faint color over black, with strong grain', (t) async {
         await load(t);
         const red = Color(0x1aff0000);
