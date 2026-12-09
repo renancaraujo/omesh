@@ -127,6 +127,14 @@ void main() {
         expect(OMeshGrain.lerp(a, null, 0.5), a);
       });
 
+      test('keeps both ends when neither has an effect on', () {
+        const from = OMeshGrain(amount: 0, scatter: 0, shadows: 0.2, seed: 3);
+        const to = OMeshGrain(amount: 0, scatter: 0, shadows: 0.8, seed: 7);
+        expect(OMeshGrain.lerp(from, to, 0), from);
+        expect(OMeshGrain.lerp(from, to, 1), to);
+        expect(OMeshGrain.lerp(from, to, 0.25)!.shadows, closeTo(0.35, 1e-9));
+      });
+
       test('takes null as no grain and never goes negative', () {
         final fromNull = OMeshGrain.lerp(null, b, 0.5)!;
         expect(fromNull.amount, closeTo(0.1, 1e-9));

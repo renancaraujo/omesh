@@ -149,15 +149,17 @@ class OMeshGrain {
   /// Linearly interpolates between two grain settings.
   ///
   /// [amount], [scatter] and the brightness weights interpolate. [seed]
-  /// switches at the halfway point. An end that is null or has every effect
-  /// off counts as the other end with an [amount] and a [scatter] of 0, so
-  /// grain fades in and out with its own weights and pattern.
+  /// switches at the halfway point. An end that is null, or that has every
+  /// effect off while the other end has one on, counts as the other end with
+  /// an [amount] and a [scatter] of 0, so grain fades in and out with its own
+  /// weights and pattern.
   static OMeshGrain? lerp(OMeshGrain? a, OMeshGrain? b, double t) {
     if (identical(a, b)) {
       return a;
     }
     OMeshGrain end(OMeshGrain? grain, OMeshGrain? other) {
-      if (grain != null && (grain.isActive || other == null)) {
+      if (grain != null &&
+          (grain.isActive || other == null || !other.isActive)) {
         return grain;
       }
       return other!.copyWith(amount: 0, scatter: 0);
