@@ -989,6 +989,44 @@ void main() {
         });
       }
 
+      test('with the channels of a background color outside sRGB', () {
+        const wide = Color.from(
+          alpha: 1,
+          red: 1,
+          green: 0.15,
+          blue: 0.1,
+          colorSpace: ui.ColorSpace.displayP3,
+        );
+        final extended = wide.withValues(
+          colorSpace: ui.ColorSpace.extendedSRGB,
+        );
+        expect(extended.r, greaterThan(1));
+        expect(extended.g, lessThan(0));
+        expect(extended.b, lessThan(0));
+        final drawn = OMeshRectPaint.debugGrainBackground(wide, _even)!;
+        expect(drawn.colorSpace, ui.ColorSpace.extendedSRGB);
+        expect(drawn.a, 1);
+        expect(drawn.r, extended.r);
+        expect(drawn.g, extended.g);
+        expect(drawn.b, extended.b);
+
+        // A channel inside sRGB is half its grain strength lower.
+        const mixed = Color.from(
+          alpha: 1,
+          red: 1,
+          green: 0.5,
+          blue: 0.1,
+          colorSpace: ui.ColorSpace.displayP3,
+        );
+        final mixedExtended = mixed.withValues(
+          colorSpace: ui.ColorSpace.extendedSRGB,
+        );
+        final mixedDrawn = OMeshRectPaint.debugGrainBackground(mixed, _even)!;
+        expect(mixedDrawn.r, mixedExtended.r);
+        expect(mixedDrawn.g, lessThan(mixedExtended.g - 0.01));
+        expect(mixedDrawn.g, greaterThan(0));
+      });
+
       testWidgets('of a faint color over black, with strong grain', (t) async {
         await load(t);
         const red = Color(0x1aff0000);

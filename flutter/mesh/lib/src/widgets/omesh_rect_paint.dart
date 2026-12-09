@@ -500,10 +500,10 @@ class OMeshRectPaint {
           canvas.drawRect(
             rect,
             Paint()
-              ..color = _grainedBackground(
+              ..color = _colorPassBackground(
+                backgroundColor!,
                 grainBackground,
                 visibleGrain,
-                strengthPass: false,
               )
               ..blendMode = BlendMode.dstOver,
           );
@@ -521,7 +521,7 @@ class OMeshRectPaint {
     canvas.restore();
   }
 
-  /// [color] as the layer stores it: in extended sRGB, with each
+  /// [color] as an 8-bit layer stores it: in extended sRGB, with each
   /// premultiplied channel cut to 0..1 and on the nearest 8-bit step. The
   /// channels are premultiplied in 32-bit floats, as the engine
   /// premultiplies a paint color, so they round to the same step. Null
@@ -579,6 +579,39 @@ class OMeshRectPaint {
       blue: channel(color.b),
       colorSpace: color.colorSpace,
     );
+  }
+
+  /// The color of the background rectangle in the grain color pass:
+  /// [stored], the [_layerColor] of [background], half its grain strength
+  /// lower. A channel of [background] outside 0..1 has no grain and keeps
+  /// its value, which a wide gamut layer shows.
+  static Color _colorPassBackground(
+    Color background,
+    Color stored,
+    OMeshGrain grain,
+  ) {
+    final under = _grainedBackground(stored, grain, strengthPass: false);
+    final wide = background.withValues(colorSpace: ColorSpace.extendedSRGB);
+    double channel(double wideValue, double value) {
+      final premultiplied = wideValue * wide.a;
+      return premultiplied < 0 || premultiplied > 1 ? wideValue : value;
+    }
+
+    return Color.from(
+      alpha: under.a,
+      red: channel(wide.r, under.r),
+      green: channel(wide.g, under.g),
+      blue: channel(wide.b, under.b),
+      colorSpace: ColorSpace.extendedSRGB,
+    );
+  }
+
+  /// The color [OMeshRectPaint] draws the background [color] with in the
+  /// grain color pass. Null without a color to draw.
+  @visibleForTesting
+  static Color? debugGrainBackground(Color color, OMeshGrain grain) {
+    final stored = _layerColor(color);
+    return stored == null ? null : _colorPassBackground(color, stored, grain);
   }
 
   /// Writes the grain uniforms of the background [color] into
