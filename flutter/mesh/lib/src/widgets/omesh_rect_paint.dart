@@ -455,17 +455,14 @@ class OMeshRectPaint {
       //     lower. The layer ends with color + strength * (noise - 0.5).
       // The color pass has its own shaders: on the web, a shader drawn twice
       // in one picture uses its last uniforms for both draws.
-      // Both passes are clipped to rect, where the noise multiplies the
-      // strength. A patch that reaches outside rect is cut off there.
+      // Both passes draw the same shapes as the mesh without grain, so the
+      // layer gets the same alpha.
       // Each patch takes its grain from its color over the background color,
       // as the shader works it out from these uniforms.
       final grainBackground = _layerColor(backgroundColor);
       _setGrainBackground(grainBackground, visibleGrain);
       final kept = _grainVertices;
       try {
-        canvas
-          ..save()
-          ..clipRect(rect);
         for (var index = 0; index < count; index++) {
           final vertices = verticesFor(index, frontToBack: true);
           kept.add(vertices);
@@ -488,13 +485,9 @@ class OMeshRectPaint {
               ..blendMode = BlendMode.dstOver,
           );
         }
-        // The noise also covers the pixels on the edge of rect that are
-        // only partly inside it, so it is drawn outside the clip.
-        canvas
-          ..restore()
-          ..drawRect(rect.inflate(1), _noisePaint)
-          ..save()
-          ..clipRect(rect);
+        // The noise covers the whole layer, so every pixel that holds a
+        // strength.
+        canvas.drawPaint(_noisePaint);
         for (var index = 0; index < count; index++) {
           canvas.drawVertices(
             kept[index],
@@ -515,7 +508,6 @@ class OMeshRectPaint {
               ..blendMode = BlendMode.dstOver,
           );
         }
-        canvas.restore();
       } finally {
         for (final vertices in kept) {
           vertices.dispose();

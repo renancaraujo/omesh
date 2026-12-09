@@ -1109,8 +1109,7 @@ void main() {
       expect(halvesDifferent, greaterThan(both.width * both.height));
     });
 
-    testWidgets('draws nothing outside the rect when patches reach past it',
-        (t) async {
+    testWidgets('draws the shape the mesh has without grain', (t) async {
       await load(t);
       // Vertices on the corners, with tangents that bend each edge outward.
       final bulge = OMeshRect(
@@ -1124,48 +1123,44 @@ void main() {
         ],
         colors: opaqueColors.sublist(0, 4),
       );
-      const rect = Rect.fromLTWH(16, 16, 32, 32);
-      const size = Size(64, 64);
-      final center = size.center(Offset.zero);
-      const angle = 10 * math.pi / 180;
-      final painter = OMeshRectPaint(
-        shaderProvider: provider,
-        meshRect: bulge,
-        tessellation: 8,
-        debugMode: null,
-        grain: _even,
-      );
-      final pixels = await _record(t, size, 1, (canvas) {
-        canvas
-          ..translate(center.dx, center.dy)
-          ..rotate(angle)
-          ..translate(-center.dx, -center.dy);
-        painter.paint(canvas, rect);
-      });
+      const clear = Color(0x80808080);
+      final meshes = {
+        'opaque': _flat(_mid),
+        'translucent': _flat(clear),
+        'translucent on a background':
+            _flat(clear).setBackgroundColor(const Color(0xff204060)),
+        'reaching past the rect': bulge,
+      };
+      // Not on whole pixels, so the edges of the rect cover pixels in part.
+      const rect = Rect.fromLTWH(10.3, 7.7, 80, 60);
+      const size = Size(110, 100);
+      for (final scale in const [0.25, 0.4, 0.75, 1.0, 1.5]) {
+        for (final angle in const [0.0, 0.3]) {
+          for (final MapEntry(key: name, value: mesh) in meshes.entries) {
+            Future<_Pixels> draw(OMeshGrain? grain) {
+              final painter = OMeshRectPaint(
+                shaderProvider: provider,
+                meshRect: mesh,
+                tessellation: 8,
+                debugMode: null,
+                grain: grain,
+              );
+              return _record(t, size, scale, (canvas) {
+                canvas.rotate(angle);
+                painter.paint(canvas, rect);
+              });
+            }
 
-      // The rect, grown by a pixel and a half for the anti-aliased edge.
-      final edge = rect.inflate(1.5);
-      var inside = 0;
-      var drawnOutside = 0;
-      for (var y = 0; y < pixels.height; y++) {
-        for (var x = 0; x < pixels.width; x++) {
-          // The pixel centre, turned back into the coordinates of rect.
-          final dx = x + 0.5 - center.dx;
-          final dy = y + 0.5 - center.dy;
-          final local = Offset(
-            center.dx + dx * math.cos(angle) + dy * math.sin(angle),
-            center.dy - dx * math.sin(angle) + dy * math.cos(angle),
-          );
-          final alpha = pixels.channel(x, y, 3);
-          if (rect.deflate(1.5).contains(local)) {
-            if (alpha == 255) inside++;
-          } else if (!edge.contains(local) && alpha != 0) {
-            drawnOutside++;
+            final plain = await draw(null);
+            final grained = await draw(_even.copyWith(amount: 0.5));
+            var different = 0;
+            for (var i = 3; i < plain.bytes.length; i += 4) {
+              if (grained.bytes[i] != plain.bytes[i]) different++;
+            }
+            expect(different, 0, reason: '$name, scale $scale, angle $angle');
           }
         }
       }
-      expect(inside, greaterThan(28 * 28));
-      expect(drawnOutside, 0);
     });
   });
 
