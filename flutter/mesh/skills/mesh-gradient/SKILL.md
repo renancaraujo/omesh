@@ -313,9 +313,8 @@ meshPaint.paint(canvas, Offset.zero & size);
 provider.dispose();
 ```
 
-For grain, also pass `grain` and the canvas's `devicePixelRatio`, await
-`provider.loadGrainShader()` before the first paint, and call
-`meshPaint.dispose()` when tearing down.
+For grain, also pass `grain` and the canvas's `devicePixelRatio`, and await
+`provider.loadGrainShader()` before the first paint.
 
 ## Tuning & Quality Guidelines
 

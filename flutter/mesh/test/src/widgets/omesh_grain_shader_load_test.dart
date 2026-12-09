@@ -74,9 +74,9 @@ void main() {
     // Drawn without grain until the shader has loaded.
     expect(await _redNoise(tester), 0);
 
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 100)),
-    );
+    final provider = (await tester.runAsync(OMeshShaderProvider.load))!;
+    addTearDown(provider.dispose);
+    await tester.runAsync(provider.loadGrainShader);
     await tester.pump();
     expect(await _redNoise(tester), greaterThan(5));
   });

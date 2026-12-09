@@ -58,11 +58,26 @@ class OMeshGrain {
     this.midtones = 1,
     this.highlights = 0.5,
     this.seed = 0,
-  })  : assert(amount >= 0, 'amount must not be negative'),
-        assert(scatter >= 0, 'scatter must not be negative'),
-        assert(shadows >= 0, 'shadows must not be negative'),
-        assert(midtones >= 0, 'midtones must not be negative'),
-        assert(highlights >= 0, 'highlights must not be negative'),
+  })  : assert(
+          amount >= 0 && amount < double.infinity,
+          'amount must be finite and not negative',
+        ),
+        assert(
+          scatter >= 0 && scatter < double.infinity,
+          'scatter must be finite and not negative',
+        ),
+        assert(
+          shadows >= 0 && shadows < double.infinity,
+          'shadows must be finite and not negative',
+        ),
+        assert(
+          midtones >= 0 && midtones < double.infinity,
+          'midtones must be finite and not negative',
+        ),
+        assert(
+          highlights >= 0 && highlights < double.infinity,
+          'highlights must be finite and not negative',
+        ),
         assert(seed >= 0, 'seed must not be negative');
 
   /// Every effect off. Renders exactly like no grain at all.
@@ -120,14 +135,22 @@ class OMeshGrain {
   /// Linearly interpolates between two grain settings.
   ///
   /// [amount], [scatter] and the brightness weights interpolate. [seed]
-  /// switches at the halfway point. A null value counts as
-  /// [OMeshGrain.none].
+  /// switches at the halfway point. An end that is null or has every effect
+  /// off counts as the other end with an [amount] and a [scatter] of 0, so
+  /// grain fades in and out with its own weights and pattern.
   static OMeshGrain? lerp(OMeshGrain? a, OMeshGrain? b, double t) {
     if (identical(a, b)) {
       return a;
     }
-    final from = a ?? none;
-    final to = b ?? none;
+    OMeshGrain end(OMeshGrain? grain, OMeshGrain? other) {
+      if (grain != null && (grain.isActive || other == null)) {
+        return grain;
+      }
+      return other!.copyWith(amount: 0, scatter: 0);
+    }
+
+    final from = end(a, b);
+    final to = end(b, a);
     double mix(double x, double y) => lerpDouble(x, y, t)!;
     return OMeshGrain(
       amount: mix(from.amount, to.amount).clamp(0, double.infinity),

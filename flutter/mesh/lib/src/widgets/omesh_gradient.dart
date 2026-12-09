@@ -145,6 +145,7 @@ class OMeshGradient extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _ShaderPreloader(
+      withGrain: (grain?.amount ?? 0) > 0,
       (context, shaderProvider) {
         Widget child = _OMeshGradient(
           shaderProvider: shaderProvider,
@@ -348,8 +349,7 @@ class OMeshShaderProvider {
   /// The shader that draws the noise of [OMeshGrain.amount] grain is loaded
   /// separately, the first time grain is drawn. See [loadGrainShader].
   static Future<OMeshShaderProvider> load() async {
-    final program = await _loadProgram();
-    return OMeshShaderProvider._(program);
+    return OMeshShaderProvider._(await _loadProgram());
   }
 
   static FragmentProgram? _programCache;
@@ -370,7 +370,9 @@ class OMeshShaderProvider {
   @visibleForTesting
   static bool get debugGrainShaderLoadStarted => _grainProgramLoad != null;
 
-  static const _grainAssetKeys = [
+  /// The asset keys the grain shader is looked for under, in order.
+  @visibleForTesting
+  static List<String> debugGrainShaderAssetKeys = const [
     'packages/mesh/shaders/omesh_grain_noise.frag',
     'shaders/omesh_grain_noise.frag',
   ];
@@ -381,31 +383,22 @@ class OMeshShaderProvider {
   /// Fetches the grain shader. A failure is reported once and disables
   /// visible grain; the mesh itself still draws.
   static Future<FragmentProgram?> _fetchGrainProgram() async {
-    Object? firstError;
-    StackTrace? firstStackTrace;
-    for (final assetKey in _grainAssetKeys) {
-      try {
-        _grainProgramCache = await FragmentProgram.fromAsset(assetKey);
-        _grainProgramSettled = true;
-        return _grainProgramCache;
-      } catch (error, stackTrace) {
-        firstError ??= error;
-        firstStackTrace ??= stackTrace;
-      }
-    }
-
-    _grainProgramSettled = true;
-    FlutterError.reportError(
-      FlutterErrorDetails(
-        exception: firstError!,
-        stack: firstStackTrace,
-        library: 'mesh',
-        context: ErrorDescription(
-          'while loading the grain shader; OMeshGrain.amount is ignored',
+    try {
+      _grainProgramCache = await _fetchProgram(debugGrainShaderAssetKeys);
+    } catch (error, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'mesh',
+          context: ErrorDescription(
+            'while loading the grain shader; OMeshGrain.amount is ignored',
+          ),
         ),
-      ),
-    );
-    return null;
+      );
+    }
+    _grainProgramSettled = true;
+    return _grainProgramCache;
   }
 
   /// Loads the shader that draws [OMeshGrain.amount] grain.
@@ -427,38 +420,56 @@ class OMeshShaderProvider {
       return p;
     }
 
+    try {
+      return _programCache = await _fetchProgram(_assetKeys);
+    } catch (error, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(exception: error, stack: stackTrace),
+      );
+      rethrow;
+    }
+  }
+
+  /// Loads the shader from the first of [assetKeys] that has it.
+  static Future<FragmentProgram> _fetchProgram(List<String> assetKeys) async {
     Object? firstError;
     StackTrace? firstStackTrace;
-    for (final assetKey in _assetKeys) {
+    for (final assetKey in assetKeys) {
       try {
-        return _programCache = await FragmentProgram.fromAsset(assetKey);
+        return await FragmentProgram.fromAsset(assetKey);
       } catch (error, stackTrace) {
         firstError ??= error;
         firstStackTrace ??= stackTrace;
       }
     }
-
-    FlutterError.reportError(
-      FlutterErrorDetails(exception: firstError!, stack: firstStackTrace),
-    );
-    Error.throwWithStackTrace(firstError, firstStackTrace!);
+    Error.throwWithStackTrace(firstError!, firstStackTrace!);
   }
 
   final FragmentProgram _program;
 
   final Map<int, FragmentShader> _shaders = {};
 
-  /// Creates a shader that draws the noise of [OMeshGrain.amount] grain.
+  FragmentShader? _grainShader;
+
+  /// Whether this provider holds a grain shader.
+  @visibleForTesting
+  bool get debugHasGrainShader => _grainShader != null;
+
+  /// Returns the shader that draws the noise of [OMeshGrain.amount] grain.
   ///
   /// Null until the shader has loaded, or if it could not be loaded. The
-  /// first call starts loading it. The caller disposes the shader.
-  FragmentShader? createGrainShader() {
+  /// first call starts loading it.
+  FragmentShader? getGrainShader() {
+    final shader = _grainShader;
+    if (shader != null) {
+      return shader;
+    }
     final program = _grainProgramCache;
     if (program == null) {
       unawaited(_loadGrainProgram());
       return null;
     }
-    return program.fragmentShader();
+    return _grainShader = program.fragmentShader();
   }
 
   /// Returns the shader for the given patch index.
@@ -471,13 +482,18 @@ class OMeshShaderProvider {
     for (final shader in _shaders.values) {
       shader.dispose();
     }
+    _grainShader?.dispose();
+    _grainShader = null;
   }
 }
 
 class _ShaderPreloader extends StatefulWidget {
-  const _ShaderPreloader(this.builder);
+  const _ShaderPreloader(this.builder, {required this.withGrain});
 
   final Widget Function(BuildContext, OMeshShaderProvider) builder;
+
+  /// Whether to load the grain shader along with the mesh shader.
+  final bool withGrain;
 
   @override
   State<_ShaderPreloader> createState() => _ShaderPreloaderState();
@@ -489,6 +505,10 @@ class _ShaderPreloaderState extends State<_ShaderPreloader> {
   @override
   void initState() {
     super.initState();
+
+    if (widget.withGrain) {
+      unawaited(OMeshShaderProvider._loadGrainProgram());
+    }
 
     final cached = OMeshShaderProvider._loadFromCache();
     if (cached != null) {
@@ -592,12 +612,6 @@ class _OMeshGradientState extends State<_OMeshGradient> {
   void reassemble() {
     super.reassemble();
     draw.markNeedsRepaint();
-  }
-
-  @override
-  void dispose() {
-    draw.dispose();
-    super.dispose();
   }
 
   @override

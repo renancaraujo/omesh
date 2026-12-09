@@ -16,13 +16,14 @@ void main() {
       expect(OMeshGrain.none.scatter, 0);
     });
 
-    test('rejects negative values', () {
-      const negative = -0.1;
-      expect(() => OMeshGrain(amount: negative), throwsAssertionError);
-      expect(() => OMeshGrain(scatter: negative), throwsAssertionError);
-      expect(() => OMeshGrain(shadows: negative), throwsAssertionError);
-      expect(() => OMeshGrain(midtones: negative), throwsAssertionError);
-      expect(() => OMeshGrain(highlights: negative), throwsAssertionError);
+    test('rejects negative values and values that are not finite', () {
+      for (final bad in [-0.1, double.infinity, double.nan]) {
+        expect(() => OMeshGrain(amount: bad), throwsAssertionError);
+        expect(() => OMeshGrain(scatter: bad), throwsAssertionError);
+        expect(() => OMeshGrain(shadows: bad), throwsAssertionError);
+        expect(() => OMeshGrain(midtones: bad), throwsAssertionError);
+        expect(() => OMeshGrain(highlights: bad), throwsAssertionError);
+      }
       expect(() => OMeshGrain(seed: -1), throwsAssertionError);
     });
 
@@ -90,16 +91,43 @@ void main() {
       const b = OMeshGrain(amount: 0.2, scatter: 10, seed: 5);
 
       test('interpolates amounts and switches the seed halfway', () {
-        final early = OMeshGrain.lerp(a, b, 0.25)!;
+        const from = OMeshGrain(amount: 0, scatter: 2, seed: 1);
+        final early = OMeshGrain.lerp(from, b, 0.25)!;
         expect(early.amount, closeTo(0.05, 1e-9));
-        expect(early.scatter, closeTo(2.5, 1e-9));
-        expect(early.seed, 0);
+        expect(early.scatter, closeTo(4, 1e-9));
+        expect(early.seed, 1);
 
-        final late = OMeshGrain.lerp(a, b, 0.75)!;
+        final late = OMeshGrain.lerp(from, b, 0.75)!;
         expect(late.seed, 5);
       });
 
-      test('treats null as none and never goes negative', () {
+      test('fades from no grain with the weights and seed of the grain', () {
+        const grain = OMeshGrain(
+          amount: 0.2,
+          scatter: 10,
+          shadows: 1,
+          midtones: 0.25,
+          highlights: 0,
+          seed: 5,
+        );
+        for (final off in [null, a, a.copyWith(shadows: 0, seed: 9)]) {
+          for (final t in [0.0, 0.25, 0.75]) {
+            final fadeIn = OMeshGrain.lerp(off, grain, t)!;
+            final fadeOut = OMeshGrain.lerp(grain, off, 1 - t)!;
+            for (final mixed in [fadeIn, fadeOut]) {
+              expect(mixed.amount, closeTo(0.2 * t, 1e-9));
+              expect(mixed.scatter, closeTo(10 * t, 1e-9));
+              expect(
+                mixed.copyWith(amount: grain.amount, scatter: grain.scatter),
+                grain,
+              );
+            }
+          }
+        }
+        expect(OMeshGrain.lerp(a, null, 0.5), a);
+      });
+
+      test('takes null as no grain and never goes negative', () {
         final fromNull = OMeshGrain.lerp(null, b, 0.5)!;
         expect(fromNull.amount, closeTo(0.1, 1e-9));
         final overshoot = OMeshGrain.lerp(b, a, 1.2)!;

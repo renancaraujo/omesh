@@ -25,11 +25,12 @@ import 'package:mesh/mesh.dart';
 /// `dither: false` to turn it off.
 ///
 /// Grain works as on [OMeshGradient]. Grain cells follow
-/// physical pixels, so pass the device pixel ratio of the target canvas,
-/// and call [dispose] when done to free the shader the grain uses:
+/// physical pixels, so pass the device pixel ratio of the target canvas.
+/// The mesh is drawn without grain until the grain shader has loaded:
 ///
 /// ```dart
 /// final provider = await OMeshShaderProvider.load();
+/// await provider.loadGrainShader();
 /// final meshPaint = OMeshRectPaint(
 ///   shaderProvider: provider,
 ///   meshRect: mesh,
@@ -43,7 +44,6 @@ import 'package:mesh/mesh.dart';
 /// meshPaint.paint(canvas, Offset.zero & size);
 ///
 /// // When no longer needed:
-/// meshPaint.dispose();
 /// provider.dispose();
 /// ```
 class OMeshRectPaint {
@@ -178,13 +178,6 @@ class OMeshRectPaint {
 
   double _devicePixelRatio;
 
-  /// The shader that draws the grain noise.
-  FragmentShader? _noiseShader;
-
-  /// Whether this paint holds a grain shader.
-  @visibleForTesting
-  bool get debugHasGrainShader => _noiseShader != null;
-
   /// The paint the grain noise is drawn with.
   final Paint _noisePaint = Paint()
     ..blendMode = BlendMode.modulate
@@ -198,19 +191,6 @@ class OMeshRectPaint {
   /// premultiplied color, then the strength its rectangle stores in the
   /// grain strength pass. All 0 without a background color.
   final Float32List _grainBackground = Float32List(7);
-
-  bool _disposed = false;
-
-  /// Releases the shader used for grain.
-  ///
-  /// Call it when this paint is no longer used. Do not call [paint] after
-  /// this.
-  void dispose() {
-    _disposed = true;
-    _noisePaint.shader = null;
-    _noiseShader?.dispose();
-    _noiseShader = null;
-  }
 
   /// Whether the mesh needs to be repainted.
   bool get needsRepaint => _needsRepaint;
@@ -353,11 +333,9 @@ class OMeshRectPaint {
 
   /// Paints the mesh into the given [canvas] and [rect].
   void paint(Canvas canvas, Rect rect) {
-    assert(!_disposed, 'OMeshRectPaint.paint was called after dispose.');
     final grain = this.grain;
     final dpr = devicePixelRatio;
-    if (_disposed ||
-        grain == null ||
+    if (grain == null ||
         grain.amount <= 0 ||
         !rect.isFinite ||
         !dpr.isFinite ||
@@ -365,7 +343,7 @@ class OMeshRectPaint {
       _paintMesh(canvas, rect);
       return;
     }
-    final noise = _noiseShader ??= shaderProvider.createGrainShader();
+    final noise = shaderProvider.getGrainShader();
     if (noise == null) {
       _paintMesh(canvas, rect);
       return;

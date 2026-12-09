@@ -227,7 +227,6 @@ Future<_Pixels> _paint(
     dpr,
     (canvas) => painter.paint(canvas, rect),
   );
-  painter.dispose();
   return pixels;
 }
 
@@ -279,9 +278,7 @@ void main() {
     provider = (await tester.runAsync(OMeshShaderProvider.load))!;
     addTearDown(provider.dispose);
     await tester.runAsync(provider.loadGrainShader);
-    final shader = provider.createGrainShader();
-    expect(shader, isNotNull);
-    shader!.dispose();
+    expect(provider.getGrainShader(), isNotNull);
   }
 
   group('grain off', () {
@@ -1087,9 +1084,6 @@ void main() {
         2,
         (canvas) => alone[1].paint(canvas, right),
       );
-      for (final painter in [...together, ...alone]) {
-        painter.dispose();
-      }
 
       var leftDifferent = 0;
       var rightDifferent = 0;
@@ -1148,7 +1142,6 @@ void main() {
           ..translate(-center.dx, -center.dy);
         painter.paint(canvas, rect);
       });
-      painter.dispose();
 
       // The rect, grown by a pixel and a half for the anti-aliased edge.
       final edge = rect.inflate(1.5);
@@ -1220,7 +1213,6 @@ void main() {
       ))!;
       picture.dispose();
       final pixels = await _toPixels(t, image);
-      painter.dispose();
       return pixels;
     }
 
@@ -1350,7 +1342,6 @@ void main() {
 
       painter.devicePixelRatio = 2;
       expect(painter.needsRepaint, isTrue);
-      painter.dispose();
     });
 
     testWidgets('creates no image', (t) async {
@@ -1369,7 +1360,6 @@ void main() {
           painter.paint(Canvas(recorder), Rect.fromLTWH(0, 0, 16.0 + i, 16));
           recorder.endRecording().dispose();
         }
-        painter.dispose();
         expect(created, isEmpty);
       });
     });
@@ -1396,7 +1386,6 @@ void main() {
         debugMode: debugMode,
         grain: grain,
       );
-      addTearDown(painter.dispose);
 
       // Each step changes the painter, then checks that it paints the same
       // as a new painter with the same settings.
@@ -1528,7 +1517,6 @@ void main() {
           reason: '$grain',
         );
         recorder.endRecording().dispose();
-        painter.dispose();
       }
     });
 
@@ -1566,15 +1554,16 @@ void main() {
           (canvas) => painter.paint(canvas, rect),
         );
         expect(pixels.maxDifference(plain), 0, reason: '$ratio');
-        painter.dispose();
       }
     });
 
-    testWidgets('holds its grain shader from its first grain until dispose',
-        (t) async {
-      await load(t);
+    testWidgets(
+        'its provider holds the grain shader from the first grain until it '
+        'is disposed', (t) async {
+      final own = (await t.runAsync(OMeshShaderProvider.load))!;
+      await t.runAsync(own.loadGrainShader);
       final painter = OMeshRectPaint(
-        shaderProvider: provider,
+        shaderProvider: own,
         meshRect: _flat(_mid),
         tessellation: 4,
         debugMode: null,
@@ -1586,55 +1575,22 @@ void main() {
       }
 
       paint();
-      expect(painter.debugHasGrainShader, isFalse);
+      expect(own.debugHasGrainShader, isFalse);
 
       painter.grain = const OMeshGrain(amount: 0, scatter: 4);
       paint();
-      expect(painter.debugHasGrainShader, isFalse);
+      expect(own.debugHasGrainShader, isFalse);
 
       painter.grain = _even;
       paint();
-      expect(painter.debugHasGrainShader, isTrue);
+      expect(own.debugHasGrainShader, isTrue);
 
       painter.grain = null;
       paint();
-      expect(painter.debugHasGrainShader, isTrue);
+      expect(own.debugHasGrainShader, isTrue);
 
-      painter.dispose();
-      expect(painter.debugHasGrainShader, isFalse);
-    });
-
-    testWidgets('paint after dispose fails an assertion', (t) async {
-      await load(t);
-      final painter = OMeshRectPaint(
-        shaderProvider: provider,
-        meshRect: _flat(_mid),
-        tessellation: 4,
-        debugMode: null,
-        grain: _even,
-      )..dispose();
-      final recorder = ui.PictureRecorder();
-      expect(
-        () => painter.paint(
-          Canvas(recorder),
-          const Rect.fromLTWH(0, 0, 16, 16),
-        ),
-        throwsAssertionError,
-      );
-      recorder.endRecording().dispose();
-    });
-
-    testWidgets('dispose works without painting', (t) async {
-      await load(t);
-      final painter = OMeshRectPaint(
-        shaderProvider: provider,
-        meshRect: _flat(_mid),
-        tessellation: 4,
-        debugMode: null,
-        grain: const OMeshGrain(),
-        devicePixelRatio: 2,
-      );
-      expect(painter.dispose, returnsNormally);
+      own.dispose();
+      expect(own.debugHasGrainShader, isFalse);
     });
   });
 
