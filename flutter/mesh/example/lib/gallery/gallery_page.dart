@@ -7,6 +7,7 @@ import 'package:example/gallery/expanded.dart';
 import 'package:example/gallery/gist_meshes.dart';
 import 'package:example/gallery/grains.dart';
 import 'package:example/gallery/mesh_thumb.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -24,7 +25,91 @@ class GalleryPage extends StatefulWidget {
 }
 
 class _GalleryPageState extends State<GalleryPage> {
+  static const _gridTop = 20.0;
+  static const _gap = 14.0;
+  static const _rowGap = 8.0;
+
   Mode? filter;
+
+  final GlobalKey<State<StatefulWidget>> _view = GlobalKey();
+  final GlobalKey<State<StatefulWidget>> _grid = GlobalKey();
+
+  /// The entries in the grid, and how the grid is laid out: its columns, the
+  /// side of a tile, and the room to the left of the first column.
+  List<GalleryEntry> _entries = const [];
+  int _columns = 2;
+  double _tile = 0;
+  double _left = 0;
+
+  /// The room the page has, and the entry that is open over it, if any.
+  Size _room = Size.zero;
+  GalleryEntry? _showing;
+
+  /// How far the grid is scrolled.
+  ScrollPosition? get _position {
+    final grid = _grid.currentContext;
+    return grid == null ? null : Scrollable.maybeOf(grid)?.position;
+  }
+
+  /// How far down the scroll view the row of the tile at [index] starts.
+  double _rowTop(int index) {
+    final grid = _grid.currentContext?.findRenderObject();
+    final before =
+        grid is RenderSliver ? grid.constraints.precedingScrollExtent : 0.0;
+    final row = _tile + GalleryTile.captionHeight + _rowGap;
+    return before + _gridTop + (index ~/ _columns) * row;
+  }
+
+  /// Where the mesh of the tile of [entry] is on the screen, scrolled into
+  /// view or not.
+  Rect _place(GalleryEntry entry) {
+    final index = math.max(0, _entries.indexOf(entry));
+    final view = _view.currentContext?.findRenderObject();
+    final corner = view is RenderBox && view.attached
+        ? view.localToGlobal(Offset.zero)
+        : Offset.zero;
+    final scrolled = _position?.pixels ?? 0.0;
+    return Rect.fromLTWH(
+      corner.dx + _left + (index % _columns) * (_tile + _gap),
+      corner.dy + _rowTop(index) - scrolled,
+      _tile,
+      _tile,
+    );
+  }
+
+  /// Scrolls the grid until the whole tile of [entry] is in view.
+  void _reveal(GalleryEntry entry) {
+    final position = _position;
+    if (position == null) return;
+    final top = _rowTop(math.max(0, _entries.indexOf(entry)));
+    final height = _tile + GalleryTile.captionHeight;
+    final room = position.viewportDimension;
+    if (top >= position.pixels && top + height <= position.pixels + room) {
+      return;
+    }
+    position.jumpTo(
+      (top - (room - height) / 2).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      ),
+    );
+  }
+
+  void _open(int index) {
+    _showing = _entries[index];
+    unawaited(
+      openExpanded(
+        context,
+        entries: _entries,
+        index: index,
+        origin: _place,
+        onShown: (entry) {
+          _showing = entry;
+          _reveal(entry);
+        },
+      ).whenComplete(() => _showing = null),
+    );
+  }
 
   static final GalleryEntry _hero = animated(
     'hero',
@@ -44,14 +129,26 @@ class _GalleryPageState extends State<GalleryPage> {
             for (final e in galleryEntries)
               if (e.mode == filter) e,
           ];
+    _entries = entries;
 
     return LayoutBuilder(
       builder: (context, constraints) {
         // Leaves room for the examples menu that floats on the left.
         final left = constraints.maxWidth >= 760 ? 164.0 : 16.0;
         const right = 20.0;
+        _left = left;
+        // The grid is laid out anew in a room of another size, and the tile
+        // of the open entry may have left the view.
+        if (_showing != null && constraints.biggest != _room) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            final entry = _showing;
+            if (mounted && entry != null) _reveal(entry);
+          });
+        }
+        _room = constraints.biggest;
 
         return CustomScrollView(
+          key: _view,
           slivers: [
             SliverPadding(
               padding: EdgeInsets.fromLTRB(left, 20, right, 0),
@@ -85,25 +182,28 @@ class _GalleryPageState extends State<GalleryPage> {
               ),
             ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(left, 20, right, 48),
+              key: _grid,
+              padding: EdgeInsets.fromLTRB(left, _gridTop, right, 48),
               sliver: SliverLayoutBuilder(
                 builder: (context, sliver) {
-                  const gap = 14.0;
                   final width = sliver.crossAxisExtent;
                   final columns = math.max(2, (width / 220).floor());
-                  final tile = (width - gap * (columns - 1)) / columns;
+                  final tile = (width - _gap * (columns - 1)) / columns;
+                  _columns = columns;
+                  _tile = tile;
 
                   return SliverGrid(
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: columns,
-                      crossAxisSpacing: gap,
-                      mainAxisSpacing: 8,
+                      crossAxisSpacing: _gap,
+                      mainAxisSpacing: _rowGap,
                       mainAxisExtent: tile + GalleryTile.captionHeight,
                     ),
                     delegate: SliverChildBuilderDelegate(
                       (context, i) => GalleryTile(
                         key: ValueKey(entries[i].name),
                         entry: entries[i],
+                        onOpen: () => _open(i),
                       ),
                       childCount: entries.length,
                     ),
@@ -234,18 +334,20 @@ class _FilterChip extends StatelessWidget {
 }
 
 class GalleryTile extends StatefulWidget {
-  const GalleryTile({required this.entry, super.key});
+  const GalleryTile({required this.entry, required this.onOpen, super.key});
 
   static const captionHeight = 38.0;
 
   final GalleryEntry entry;
+
+  /// Called when the viewer selects the mesh.
+  final VoidCallback onOpen;
 
   @override
   State<GalleryTile> createState() => _GalleryTileState();
 }
 
 class _GalleryTileState extends State<GalleryTile> {
-  final GlobalKey<State<StatefulWidget>> _meshKey = GlobalKey();
   Timer? _noticeTimer;
   String? notice;
 
@@ -258,22 +360,6 @@ class _GalleryTileState extends State<GalleryTile> {
     _noticeTimer = Timer(const Duration(milliseconds: 1400), () {
       if (mounted) setState(() => notice = null);
     });
-  }
-
-  Rect _place = Rect.zero;
-
-  /// Where the mesh of the tile is on the screen, or where it last was once
-  /// the tile is gone.
-  Rect _measure() {
-    final box = _meshKey.currentContext?.findRenderObject();
-    if (box is RenderBox && box.attached && box.hasSize) {
-      _place = box.localToGlobal(Offset.zero) & box.size;
-    }
-    return _place;
-  }
-
-  void _expand() {
-    openExpanded(context, entry: widget.entry, origin: _measure);
   }
 
   @override
@@ -298,9 +384,8 @@ class _GalleryTileState extends State<GalleryTile> {
           child: MouseRegion(
             cursor: SystemMouseCursors.click,
             child: GestureDetector(
-              onTap: _expand,
+              onTap: widget.onOpen,
               child: Container(
-                key: _meshKey,
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: const Color(0xff000000),
@@ -759,6 +844,11 @@ class _MeshStageState extends State<MeshStage>
     );
   }
 
+  /// Takes [at] as the place of the pointer, while the stage is on screen.
+  void _point(Offset? at) {
+    if (mounted) setState(() => pointer = at);
+  }
+
   List<OMeshRect> _meshes() {
     final entry = widget.entry;
     final look = widget.look;
@@ -834,20 +924,19 @@ class _MeshStageState extends State<MeshStage>
 
         return MouseRegion(
           onEnter: (_) => hovering = true,
-          onExit: (_) => setState(() {
+          onExit: (_) {
             hovering = false;
-            pointer = null;
-          }),
+            _point(null);
+          },
           child: Listener(
-            onPointerHover: (e) =>
-                setState(() => pointer = at(e.localPosition)),
-            onPointerDown: (e) => setState(() => pointer = at(e.localPosition)),
-            onPointerMove: (e) => setState(() => pointer = at(e.localPosition)),
+            onPointerHover: (e) => _point(at(e.localPosition)),
+            onPointerDown: (e) => _point(at(e.localPosition)),
+            onPointerMove: (e) => _point(at(e.localPosition)),
             onPointerUp: (_) {
               // A lifted finger leaves; a released mouse button is still there.
-              if (!hovering) setState(() => pointer = null);
+              if (!hovering) _point(null);
             },
-            onPointerCancel: (_) => setState(() => pointer = null),
+            onPointerCancel: (_) => _point(null),
             child: picture,
           ),
         );

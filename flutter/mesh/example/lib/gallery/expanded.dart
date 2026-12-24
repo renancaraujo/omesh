@@ -19,32 +19,39 @@ const _fill = Color(0x2bffffff);
 const _glass = Color(0xd9101013);
 const _settle = Duration(milliseconds: 320);
 
-/// Grows the mesh of [entry] out of the rectangle of its tile, which [origin]
-/// gives each time it is asked, and lays its knobs next to it.
-void openExpanded(
+/// Grows the mesh of the entry at [index] in [entries] out of the rectangle
+/// of its tile and lays its knobs next to it. From there the viewer steps to
+/// the other [entries]. [origin] gives the rectangle of the tile of an entry
+/// each time it is asked, and [onShown] hears of each entry stepped to. The
+/// future completes once the view has closed and is gone from the screen.
+Future<void> openExpanded(
   BuildContext context, {
-  required GalleryEntry entry,
-  required Rect Function() origin,
+  required List<GalleryEntry> entries,
+  required int index,
+  required Rect Function(GalleryEntry entry) origin,
+  required void Function(GalleryEntry entry) onShown,
 }) {
   final style = DefaultTextStyle.of(context).style;
-  Navigator.of(context).push(
-    PageRouteBuilder<void>(
-      opaque: false,
-      barrierDismissible: true,
-      barrierLabel: 'Close',
-      barrierColor: const Color(0xe6000000),
-      transitionDuration: const Duration(milliseconds: 380),
-      reverseTransitionDuration: const Duration(milliseconds: 240),
-      pageBuilder: (context, animation, _) => DefaultTextStyle(
-        style: style,
-        child: ExpandedMesh(
-          entry: entry,
-          origin: origin,
-          animation: animation,
-        ),
+  final route = PageRouteBuilder<void>(
+    opaque: false,
+    barrierDismissible: true,
+    barrierLabel: 'Close',
+    barrierColor: const Color(0xe6000000),
+    transitionDuration: const Duration(milliseconds: 380),
+    reverseTransitionDuration: const Duration(milliseconds: 240),
+    pageBuilder: (context, animation, _) => DefaultTextStyle(
+      style: style,
+      child: ExpandedMesh(
+        entries: entries,
+        index: index,
+        origin: origin,
+        onShown: onShown,
+        animation: animation,
       ),
     ),
   );
+  Navigator.of(context).push(route);
+  return route.completed;
 }
 
 /// The largest rectangle of [aspect], width over height, that fits the square
@@ -84,21 +91,36 @@ String _ratio(double aspect) {
 
 class ExpandedMesh extends StatefulWidget {
   const ExpandedMesh({
-    required this.entry,
+    required this.entries,
+    required this.index,
     required this.origin,
+    required this.onShown,
     required this.animation,
     super.key,
   });
 
-  final GalleryEntry entry;
+  /// The entries the viewer steps through, and the one shown first.
+  final List<GalleryEntry> entries;
+  final int index;
 
-  /// Where the tile is now, on the screen.
-  final Rect Function() origin;
+  /// Where the tile of an entry is now, on the screen.
+  final Rect Function(GalleryEntry entry) origin;
+
+  /// Called with each entry the viewer steps to.
+  final void Function(GalleryEntry entry) onShown;
   final Animation<double> animation;
 
   @override
   State<ExpandedMesh> createState() => _ExpandedMeshState();
 }
+
+/// The keys the expanded view answers to.
+final Set<LogicalKeyboardKey> _once = {
+  LogicalKeyboardKey.escape,
+  LogicalKeyboardKey.keyF,
+  LogicalKeyboardKey.arrowLeft,
+  LogicalKeyboardKey.arrowRight,
+};
 
 /// How the picture is shown while it has a narrow screen to itself.
 enum _Showing { fit, fill, layers }
@@ -144,9 +166,21 @@ class _ExpandedMeshState extends State<ExpandedMesh>
   double turn = LayerView.restTurn;
   double pitch = LayerView.restPitch;
 
+  /// The place in the list of the entry on screen.
+  late int index = widget.index;
+
+  GalleryEntry get entry => widget.entries[index];
+
   /// More than one mesh, so there is a pile to show.
-  late final bool _layered =
-      widget.entry.layers(Frame(k: widget.entry.defaults)).length > 1;
+  bool _layered = false;
+
+  /// The aspect of the widest of the entries.
+  late final double _widest =
+      widget.entries.map((e) => e.aspect).reduce(math.max);
+
+  /// The side the entry on screen came in from: 1 after a step forward, -1
+  /// after a step back.
+  int _from = 0;
 
   // Each runs from 0 to 1 as its switch goes on.
   late final _up = AnimationController(vsync: this, duration: _settle);
@@ -160,7 +194,14 @@ class _ExpandedMeshState extends State<ExpandedMesh>
     duration: const Duration(milliseconds: 620),
   );
   late final _whole = AnimationController(vsync: this, duration: _settle);
-  late final _moving = Listenable.merge([_curve, _up, _filled, _apart, _whole]);
+  late final _arrive = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+    value: 1,
+  );
+  late final _moving = Listenable.merge(
+    [_curve, _up, _filled, _apart, _whole, _arrive],
+  );
 
   double _eased(AnimationController c, [Curve curve = Curves.easeOutCubic]) =>
       curve.transform(c.value);
@@ -192,6 +233,25 @@ class _ExpandedMeshState extends State<ExpandedMesh>
     Navigator.of(context).pop();
   }
 
+  /// Shows the entry [by] places further on; the list goes round at its
+  /// ends.
+  void _step(int by) {
+    final count = widget.entries.length;
+    if (count < 2 || widget.animation.status.isDismissed) return;
+    if (widget.animation.status == AnimationStatus.reverse) return;
+    _noticeTimer?.cancel();
+    setState(() {
+      index = (index + by) % count;
+      _from = by;
+      notice = null;
+      layersOn = false;
+      _show();
+    });
+    _apart.value = 0;
+    _arrive.forward(from: 0);
+    widget.onShown(entry);
+  }
+
   void _setLayers({required bool on}) {
     setState(() => layersOn = on);
     _apart.animateTo(on ? 1 : 0);
@@ -216,7 +276,7 @@ class _ExpandedMeshState extends State<ExpandedMesh>
   @override
   void initState() {
     super.initState();
-    _reset();
+    _show();
     _stopWatching = onFullscreenLeft(() {
       if (mounted) _setFull(on: false);
     });
@@ -228,6 +288,7 @@ class _ExpandedMeshState extends State<ExpandedMesh>
     _stopWatching();
     if (full) setFullscreen(on: false);
     _whole.dispose();
+    _arrive.dispose();
     _curve.dispose();
     _up.dispose();
     _filled.dispose();
@@ -235,17 +296,23 @@ class _ExpandedMeshState extends State<ExpandedMesh>
     super.dispose();
   }
 
+  /// Takes up the entry at [index] as it comes.
+  void _show() {
+    _layered = entry.layers(Frame(k: entry.defaults)).length > 1;
+    _reset();
+  }
+
   void _reset() {
-    k = [...widget.entry.defaults];
+    k = [...entry.defaults];
     speed = 1;
     hue = 0;
     saturation = 1;
     exposure = 0;
-    tessellation = widget.entry.tessellation ?? 12;
+    tessellation = entry.tessellation ?? 12;
     dots = false;
     grainOn = true;
-    grainAmount = widget.entry.grain?.amount ?? 0;
-    grainScatter = widget.entry.grain?.scatter ?? 0;
+    grainAmount = entry.grain?.amount ?? 0;
+    grainScatter = entry.grain?.scatter ?? 0;
     colorSpace = null;
     smooth = null;
     turn = LayerView.restTurn;
@@ -270,7 +337,7 @@ class _ExpandedMeshState extends State<ExpandedMesh>
   Future<void> _copy() async {
     // The hashes of the meshes on screen, with the knob and color settings.
     // A hash does not hold the grain.
-    final meshes = widget.entry.layers(Frame(k: k));
+    final meshes = entry.layers(Frame(k: k));
     final ok = await copyHashes([for (final m in meshes) _look.finish(m)]);
     if (!mounted) return;
     setState(() => notice = ok ? 'Hash copied' : "Couldn't copy");
@@ -281,7 +348,6 @@ class _ExpandedMeshState extends State<ExpandedMesh>
   }
 
   List<Widget> _controls({bool narrow = false}) {
-    final entry = widget.entry;
     final meshes = entry.layers(Frame(k: k));
     final first = meshes.first;
     final size = meshes.length == 1
@@ -289,31 +355,15 @@ class _ExpandedMeshState extends State<ExpandedMesh>
         : '${meshes.length} meshes';
     final shape = entry.aspect == 1 ? '' : ' · ${_ratio(entry.aspect)}';
 
-    return [
+    final controls = [
       Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  entry.name,
-                  style: const TextStyle(
-                    color: _white,
-                    fontSize: 22,
-                    height: 1.15,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${entry.mode.label} · $size$shape',
-                  style: const TextStyle(color: _faintText, fontSize: 12),
-                ),
-              ],
-            ),
-          ),
+          if (widget.entries.length > 1) ...[
+            _ArrowButton(onTap: () => _step(-1)),
+            const SizedBox(width: 6),
+            _ArrowButton(forward: true, onTap: () => _step(1)),
+          ],
+          const Spacer(),
           _Chip(
             label: 'Full screen',
             onTap:
@@ -322,6 +372,21 @@ class _ExpandedMeshState extends State<ExpandedMesh>
           const SizedBox(width: 8),
           _CloseButton(onTap: _close),
         ],
+      ),
+      const SizedBox(height: 14),
+      Text(
+        entry.name,
+        style: const TextStyle(
+          color: _white,
+          fontSize: 22,
+          height: 1.15,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        '${entry.mode.label} · $size$shape',
+        style: const TextStyle(color: _faintText, fontSize: 12),
       ),
       const SizedBox(height: 12),
       Text(
@@ -451,6 +516,12 @@ class _ExpandedMeshState extends State<ExpandedMesh>
         ],
       ),
     ];
+    // Each entry has controls of its own, so a drag ends with the entry it
+    // began on.
+    return [
+      for (final (i, control) in controls.indexed)
+        KeyedSubtree(key: ValueKey('${entry.name} $i'), child: control),
+    ];
   }
 
   /// The picture in [rect]. With [layers] it is a pile of sheets, which
@@ -464,41 +535,47 @@ class _ExpandedMeshState extends State<ExpandedMesh>
   }) {
     final piled = (layers?.spread ?? 0) > 0;
     final corners = BorderRadius.circular(radius);
+    // An entry stepped to slides in from its side as it appears.
+    final arrived = _eased(_arrive);
     return Positioned.fromRect(
-      rect: rect,
+      rect: rect.shift(Offset(_from * 28 * (1 - arrived), 0)),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        // The same widgets flat or piled, so the stage keeps its place in
-        // the animation; a pile brings its own ground, edges and corners.
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: piled ? null : const Color(0xff000000),
-            borderRadius: corners,
-          ),
+        child: Opacity(
+          opacity: arrived,
+          // The same widgets flat or piled, so the stage keeps its place in
+          // the animation; a pile brings its own ground, edges and corners.
           child: DecoratedBox(
-            position: DecorationPosition.foreground,
             decoration: BoxDecoration(
+              color: piled ? null : const Color(0xff000000),
               borderRadius: corners,
-              border: Border.all(
-                color: _hairline.withValues(
-                  alpha: piled ? 0 : _hairline.a * border,
+            ),
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                borderRadius: corners,
+                border: Border.all(
+                  color: _hairline.withValues(
+                    alpha: piled ? 0 : _hairline.a * border,
+                  ),
                 ),
               ),
-            ),
-            child: ClipRRect(
-              borderRadius: corners,
-              clipBehavior: piled ? Clip.none : Clip.antiAlias,
-              // Covers the box it is in: the square of the tile at first,
-              // and nothing is left to crop once the box has the mesh's
-              // aspect.
-              child: CoverBox(
-                aspect: widget.entry.aspect,
-                clip: !piled,
-                child: MeshStage(
-                  entry: widget.entry,
-                  look: _look,
-                  layerView: layers,
+              child: ClipRRect(
+                borderRadius: corners,
+                clipBehavior: piled ? Clip.none : Clip.antiAlias,
+                // Covers the box it is in: the square of the tile at first,
+                // and nothing is left to crop once the box has the mesh's
+                // aspect.
+                child: CoverBox(
+                  aspect: entry.aspect,
+                  clip: !piled,
+                  child: MeshStage(
+                    key: ValueKey(entry.name),
+                    entry: entry,
+                    look: _look,
+                    layerView: layers,
+                  ),
                 ),
               ),
             ),
@@ -565,21 +642,26 @@ class _ExpandedMeshState extends State<ExpandedMesh>
     const gap = 18.0;
     const knobWidth = 330.0;
     final height = math.min(size.height - 48, 760);
-    // The picture takes what its shape allows of the room beside the
-    // knobs, and the knobs sit right against it.
-    final aspect = widget.entry.aspect;
-    final room = size.width - 48 - gap - knobWidth;
+    // The widest of the entries takes what its shape allows of the room
+    // beside the knobs, and the knobs sit right against it. Every picture
+    // is centered in that room, so the knobs are in the same place for
+    // every entry.
+    final aspect = entry.aspect;
+    final room = math.min(
+      size.width - 48 - gap - knobWidth,
+      height * _widest,
+    );
     final width = math.min(room, height * aspect);
-    final left = (size.width - width - gap - knobWidth) / 2;
+    final left = (size.width - room - gap - knobWidth) / 2;
     final top = (size.height - height) / 2;
     final meshRect = Rect.fromLTWH(
-      left,
+      left + (room - width) / 2,
       top + (height - width / aspect) / 2,
       width,
       width / aspect,
     );
     final knobRect = Rect.fromLTWH(
-      left + width + gap,
+      left + room + gap,
       top,
       knobWidth,
       height.toDouble(),
@@ -630,7 +712,7 @@ class _ExpandedMeshState extends State<ExpandedMesh>
               ),
             ),
             _picture(
-              Rect.lerp(widget.origin(), rect, v)!,
+              Rect.lerp(widget.origin(entry), rect, v)!,
               (16 + 8 * v) * (1 - out),
               border: 1 - out,
               onTap: full ? toggleChrome : null,
@@ -668,7 +750,6 @@ class _ExpandedMeshState extends State<ExpandedMesh>
   /// The picture on the whole screen, and the knobs as a sheet that comes up
   /// from the bottom and pushes the picture into the room above it.
   Widget _narrow(Size size) {
-    final entry = widget.entry;
     final pad = MediaQuery.paddingOf(context);
     final top = pad.top + 16;
     final side = math.min(size.width - 32, (size.height - pad.vertical) * 0.42);
@@ -724,7 +805,7 @@ class _ExpandedMeshState extends State<ExpandedMesh>
               ),
             ),
             _picture(
-              Rect.lerp(widget.origin(), meshRect, v)!,
+              Rect.lerp(widget.origin(entry), meshRect, v)!,
               16 + (24 * up - 16) * v,
               border: 1 - v * (1 - up),
               onTap: knobsUp ? null : toggleChrome,
@@ -774,7 +855,7 @@ class _ExpandedMeshState extends State<ExpandedMesh>
             if (up < 1)
               Positioned.fill(
                 child: IgnorePointer(
-                  ignoring: knobsUp || !chrome,
+                  ignoring: knobsUp || !chrome || v < 1,
                   child: AnimatedOpacity(
                     opacity: chrome ? 1 : 0,
                     duration: const Duration(milliseconds: 180),
@@ -794,7 +875,6 @@ class _ExpandedMeshState extends State<ExpandedMesh>
   /// What lies over the picture while it has the whole screen. On a [wide]
   /// screen the way back is to the knobs beside the picture.
   Widget _chrome(EdgeInsets pad, {bool wide = false}) {
-    final entry = widget.entry;
     return Padding(
       padding: EdgeInsets.fromLTRB(12, pad.top + 12, 12, pad.bottom + 12),
       child: Stack(
@@ -806,6 +886,20 @@ class _ExpandedMeshState extends State<ExpandedMesh>
               onTap: _close,
             ),
           ),
+          if (widget.entries.length > 1) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: _ArrowButton(glass: true, onTap: () => _step(-1)),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: _ArrowButton(
+                forward: true,
+                glass: true,
+                onTap: () => _step(1),
+              ),
+            ),
+          ],
           Align(
             alignment: Alignment.bottomCenter,
             child: Container(
@@ -902,15 +996,16 @@ class _ExpandedMeshState extends State<ExpandedMesh>
             _close();
           }
         },
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _step(-1),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () => _step(1),
       },
       child: Focus(
         autofocus: true,
         // A held key acts once.
-        onKeyEvent: (node, event) => event is KeyRepeatEvent &&
-                (event.logicalKey == LogicalKeyboardKey.escape ||
-                    event.logicalKey == LogicalKeyboardKey.keyF)
-            ? KeyEventResult.handled
-            : KeyEventResult.ignored,
+        onKeyEvent: (node, event) =>
+            event is KeyRepeatEvent && _once.contains(event.logicalKey)
+                ? KeyEventResult.handled
+                : KeyEventResult.ignored,
         child: LayoutBuilder(
           builder: (context, constraints) {
             final size = constraints.biggest;
@@ -1211,6 +1306,72 @@ class _CloseButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A round button with an arrowhead that points back, or on when [forward].
+/// The arrowhead is drawn, so it needs no font.
+class _ArrowButton extends StatelessWidget {
+  const _ArrowButton({
+    required this.onTap,
+    this.forward = false,
+    this.glass = false,
+  });
+
+  final VoidCallback onTap;
+  final bool forward;
+
+  /// Whether it sits over a picture and needs a ground of its own.
+  final bool glass;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = glass ? 38.0 : 32.0;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: glass ? _glass : _track,
+            shape: BoxShape.circle,
+            border: glass ? Border.all(color: _hairline) : null,
+          ),
+          child: CustomPaint(painter: _ArrowPainter(forward: forward)),
+        ),
+      ),
+    );
+  }
+}
+
+class _ArrowPainter extends CustomPainter {
+  const _ArrowPainter({required this.forward});
+
+  final bool forward;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = _white
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+    final c = size.center(Offset.zero);
+    final tip = forward ? 2.5 : -2.5;
+    canvas.drawPath(
+      Path()
+        ..moveTo(c.dx - tip, c.dy - 5)
+        ..lineTo(c.dx + tip, c.dy)
+        ..lineTo(c.dx - tip, c.dy + 5),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ArrowPainter oldDelegate) =>
+      oldDelegate.forward != forward;
 }
 
 class _CrossPainter extends CustomPainter {
