@@ -51,10 +51,10 @@ jobs:
         run: flutter analyze lib test
       - name: test
         run: flutter test
-      - name: test hashes on the web
-        run: flutter test --platform chrome test/src/hash
-      - name: test hashes on the web with wasm
-        run: flutter test --platform chrome --wasm test/src/hash
+      - name: test hashes and grain on the web
+        run: flutter test --platform chrome test/src/hash test/src/internal_stuff/grain_blender_test.dart
+      - name: test hashes and grain on the web with wasm
+        run: flutter test --platform chrome --wasm test/src/hash test/src/internal_stuff/grain_blender_test.dart
       - name: format
         run: dart format --set-exit-if-changed .
       - name: test hashes with the oldest archive allowed

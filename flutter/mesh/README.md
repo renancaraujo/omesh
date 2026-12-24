@@ -448,14 +448,14 @@ OMeshGradient(
 
 | Parameter | Default | What it does |
 | --- | --- | --- |
-| `amount` | `0.05` | Visible grain, as a fraction of full scale. Around 0.05 is subtle, 0.2 is heavy. Each patch of the mesh is drawn twice on every paint, with noise drawn over the layer between the two draws. |
+| `amount` | `0.05` | Visible grain, as a fraction of full scale. Around 0.05 is subtle, 0.2 is heavy. One mesh is drawn twice on every paint, with noise between the two draws. Several meshes are drawn once, and the grain is laid over the result. |
 | `scatter` | `12` | Moves each pixel's color lookup by up to this many logical pixels, for a sandy edge between colors. Runs in the mesh shader and costs almost nothing. |
 | `shadows`, `midtones`, `highlights` | `0.6`, `1`, `0.5` | How strong the grain is in dark, middle and bright areas. Near black and white each color channel gets less grain, and none at pure black or white, so the grain keeps the average color. |
 | `seed` | `0` | Picks a different random pattern. |
 
 `OMeshGrain.none`, or a null `grain`, draws the mesh with no grain.
 
-A see-through color takes its grain from its own color: over a background color or another patch, a channel at 0 gets no grain. See the `OMeshGrain` docs for the cases.
+In a gradient with one mesh, a see-through color takes its grain from its own color: over a background color or another patch, a channel at 0 gets no grain. See the `OMeshGrain` docs for the cases.
 
 ### 7. Several meshes
 
@@ -473,7 +473,9 @@ OMeshGradient(
 
 `OMeshBlendMode` has the blend modes of the web. A mesh also blends with what is painted behind the widget where the meshes under it are see-through.
 
-`tessellation`, `dither` and `grain` apply to every mesh. With `AnimatedOMeshGradient`, an added mesh fades in and a removed one fades out.
+`grain` lies once over the finished picture, like a sheet of glass on top of all the meshes. With grain, the meshes blend only with each other, not with what is behind the widget.
+
+`tessellation` and `dither` apply to every mesh. With `AnimatedOMeshGradient`, an added mesh fades in and a removed one fades out.
 
 To share the whole gradient as text, use `getHashFromMeshes` and `getMeshesFromHash` from `package:mesh/hash.dart`:
 
@@ -498,7 +500,7 @@ meshes with too many vertices. It must be at least 1, and values above 30 are pa
 
 Every mesh in `meshes` is drawn on every paint, so each one adds its own cost.
 
-A grain `amount` above 0 draws each patch of the mesh twice on every paint. For animated meshes on slow devices, try `amount: 0` and keep only `scatter`.
+A grain `amount` above 0 draws a single mesh twice on every paint, and several meshes once. For animated meshes on slow devices, try `amount: 0` and keep only `scatter`.
 
 ### I see some artifacts when the mesh is distorted
 

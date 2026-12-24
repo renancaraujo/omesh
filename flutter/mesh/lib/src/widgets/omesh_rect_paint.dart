@@ -24,7 +24,7 @@ import 'package:mesh/mesh.dart';
 /// As on [OMeshGradient], the mesh is dithered by default. Pass
 /// `dither: false` to turn it off.
 ///
-/// Grain works as on [OMeshGradient]. Grain cells follow
+/// Grain works as on an [OMeshGradient] with one mesh. Grain cells follow
 /// physical pixels, so pass the device pixel ratio of the target canvas.
 /// The mesh is drawn without grain until the grain shader has loaded:
 ///
