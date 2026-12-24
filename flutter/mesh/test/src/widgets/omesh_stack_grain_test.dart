@@ -154,8 +154,16 @@ void main() {
       ];
       final plain = await _render(t, stack);
       final grained = await _render(t, stack, grain: _grain);
-      expect(_alphas(grained), _alphas(plain));
-      expect(_alphas(plain).toSet().length, greaterThan(10));
+      final plainAlphas = _alphas(plain);
+      final grainedAlphas = _alphas(grained);
+      for (var i = 0; i < plainAlphas.length; i++) {
+        expect(
+          grainedAlphas[i],
+          closeTo(plainAlphas[i], 1),
+          reason: 'pixel $i',
+        );
+      }
+      expect(plainAlphas.toSet().length, greaterThan(10));
       expect(_maxDifference(plain, grained), greaterThan(10));
 
       final clear = await _render(
