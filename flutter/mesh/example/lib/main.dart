@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:example/example_step.dart';
 import 'package:example/examples/advanced.dart';
 import 'package:example/examples/basic.dart';
 import 'package:example/examples/custom_animation.dart';
@@ -7,12 +8,19 @@ import 'package:example/examples/dither.dart';
 import 'package:example/examples/grain.dart';
 import 'package:example/examples/instrinsic_animation.dart';
 import 'package:example/examples/masking.dart';
+import 'package:example/examples/recap.dart';
+import 'package:example/gallery/gallery_page.dart';
+import 'package:example/gallery/sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mix/mix.dart';
 import 'package:syntax_highlight/syntax_highlight.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 void main() {
+  if (Uri.base.queryParameters.containsKey('sheet')) {
+    runApp(const SheetApp());
+    return;
+  }
   runApp(
     const MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -71,6 +79,12 @@ Drag across the image to compare dither off (left) and on (right). On Impeller, 
 Film grain and scatter with OMeshGrain. amount adds visible grain, weighted by brightness. scatter moves each pixel's color lookup by a small random offset, for a sandy edge between colors.''',
     code: GrainUsage.code,
   ),
+  recap(
+    view: RecapUsage(),
+    title: 'Recap card',
+    description: RecapUsage.description,
+    code: RecapUsage.code,
+  ),
   ;
 
   const Example({
@@ -78,12 +92,16 @@ Film grain and scatter with OMeshGrain. amount adds visible grain, weighted by b
     required this.view,
     required this.description,
     required this.code,
+    this.steps = const [],
   });
 
   final String title;
   final Widget view;
   final String description;
   final String code;
+
+  /// How the example is built, one step at a time.
+  final List<ExampleStep> steps;
 }
 
 class Main extends StatefulWidget {
@@ -97,6 +115,7 @@ class Main extends StatefulWidget {
 
 class _MainState extends State<Main> {
   Example exampleScreen = Example.values.first;
+  bool showGallery = false;
 
   @override
   Widget build(BuildContext context) {
@@ -106,10 +125,12 @@ class _MainState extends State<Main> {
         children: [
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 100),
-            child: ExampleView(
-              key: ValueKey(exampleScreen),
-              example: exampleScreen,
-            ),
+            child: showGallery
+                ? const GalleryPage(key: ValueKey('gallery'))
+                : ExampleView(
+                    key: ValueKey(exampleScreen),
+                    example: exampleScreen,
+                  ),
           ),
           Positioned(
             left: 0,
@@ -120,7 +141,7 @@ class _MainState extends State<Main> {
                 style: BoxStyler()
                     .alignment(Alignment.center)
                     .width(145)
-                    .maxHeight(252)
+                    .maxHeight(324)
                     .borderRadius(
                       BorderRadiusGeometryMix.right(const Radius.circular(16)),
                     )
@@ -155,13 +176,21 @@ class _MainState extends State<Main> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           for (final i in Example.values)
-                            ExampleButton(
-                              example: i,
-                              selected: exampleScreen == i,
-                              onSelect: (e) => setState(() {
-                                exampleScreen = e;
+                            MenuButton(
+                              title: i.title,
+                              selected: !showGallery && exampleScreen == i,
+                              onPress: () => setState(() {
+                                exampleScreen = i;
+                                showGallery = false;
                               }),
                             ),
+                          MenuButton(
+                            title: 'Gallery',
+                            selected: showGallery,
+                            onPress: () => setState(() {
+                              showGallery = true;
+                            }),
+                          ),
                         ],
                       ),
                     ),
@@ -176,16 +205,16 @@ class _MainState extends State<Main> {
   }
 }
 
-class ExampleButton extends StatelessWidget {
-  const ExampleButton({
-    required this.example,
-    required this.onSelect,
+class MenuButton extends StatelessWidget {
+  const MenuButton({
+    required this.title,
+    required this.onPress,
     required this.selected,
     super.key,
   });
 
-  final Example example;
-  final ValueChanged<Example> onSelect;
+  final String title;
+  final VoidCallback onPress;
   final bool selected;
 
   @override
@@ -207,9 +236,9 @@ class ExampleButton extends StatelessWidget {
           )
           .onPressed(BoxStyler().scale(0.95))
           .animate(AnimationConfig.linear(const Duration(milliseconds: 100))),
-      onPress: () => onSelect(example),
+      onPress: onPress,
       child: StyledText(
-        example.title,
+        title,
         style: TextStyler()
             .color(Colors.white)
             .fontSize(12)
@@ -218,6 +247,19 @@ class ExampleButton extends StatelessWidget {
     );
   }
 }
+
+/// The rounded outline around a view or a block of code.
+final BoxStyler _outline =
+    BoxStyler().borderRadius(BorderRadiusGeometryMix.circular(12)).border(
+          BorderMix.all(
+            BorderSideMix(
+              color: Colors.white.withAlpha((255 * 0.6).floor()),
+              width: 1,
+              style: BorderStyle.solid,
+              strokeAlign: -1,
+            ),
+          ),
+        );
 
 class ExampleView extends StatelessWidget {
   const ExampleView({
@@ -307,20 +349,8 @@ class ExampleView extends StatelessWidget {
                 ),
               ),
               Box(
-                style: BoxStyler()
-                    .borderRadius(BorderRadiusGeometryMix.circular(12))
-                    .clipBehavior(Clip.antiAlias)
-                    .border(
-                      BorderMix.all(
-                        BorderSideMix(
-                          color: Colors.white.withAlpha((255 * 0.6).floor()),
-                          width: 1,
-                          style: BorderStyle.solid,
-                          strokeAlign: -1,
-                        ),
-                      ),
-                    ),
-                child: example.view,
+                style: _outline.clipBehavior(Clip.antiAlias),
+                child: PausedOutOfView(child: example.view),
               ),
               Box(
                 style: BoxStyler().padding(
@@ -334,6 +364,8 @@ class ExampleView extends StatelessWidget {
                       .fontWeight(FontWeight.w300),
                 ),
               ),
+              for (final (index, step) in example.steps.indexed)
+                ExampleStepView(number: index + 1, step: step),
               Box(
                 style: BoxStyler()
                     .margin(EdgeInsetsGeometryMix.vertical(20))
@@ -347,24 +379,9 @@ class ExampleView extends StatelessWidget {
                 ),
               ),
               Box(
-                style: BoxStyler()
-                    .padding(
-                      EdgeInsetsGeometryMix.symmetric(
-                        vertical: 32,
-                        horizontal: 22,
-                      ),
-                    )
-                    .borderRadius(BorderRadiusGeometryMix.circular(12))
-                    .border(
-                      BorderMix.all(
-                        BorderSideMix(
-                          color: Colors.white.withAlpha((255 * 0.6).floor()),
-                          width: 1,
-                          style: BorderStyle.solid,
-                          strokeAlign: -1,
-                        ),
-                      ),
-                    ),
+                style: _outline.padding(
+                  EdgeInsetsGeometryMix.symmetric(vertical: 32, horizontal: 22),
+                ),
                 child: CodeBlock(
                   code: example.code,
                 ),
@@ -374,6 +391,111 @@ class ExampleView extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// One step of an example's walkthrough: what it does, how it looks and the
+/// code for it.
+class ExampleStepView extends StatelessWidget {
+  const ExampleStepView({
+    required this.number,
+    required this.step,
+    super.key,
+  });
+
+  final int number;
+  final ExampleStep step;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Box(
+          style: BoxStyler().padding(
+            EdgeInsetsGeometryMix.fromLTRB(10, 50, 10, 10),
+          ),
+          child: StyledText(
+            '$number. ${step.title}',
+            style: TextStyler()
+                .color(Colors.white)
+                .fontSize(24)
+                .fontWeight(FontWeight.w800),
+          ),
+        ),
+        Box(
+          style: BoxStyler().padding(
+            EdgeInsetsGeometryMix.fromLTRB(10, 0, 10, 20),
+          ),
+          child: StyledText(
+            step.text,
+            style: TextStyler()
+                .color(Colors.white.withAlpha((255 * 0.9).floor()))
+                .fontSize(16)
+                .fontWeight(FontWeight.w300),
+          ),
+        ),
+        Box(
+          style: _outline.clipBehavior(Clip.antiAlias),
+          child: PausedOutOfView(child: step.view),
+        ),
+        Box(
+          style: _outline.margin(EdgeInsetsGeometryMix.only(top: 20)).padding(
+                EdgeInsetsGeometryMix.symmetric(vertical: 16, horizontal: 22),
+              ),
+          child: CodeBlock(code: step.code),
+        ),
+      ],
+    );
+  }
+}
+
+/// Stops the animations of [child] while it is scrolled out of view.
+class PausedOutOfView extends StatefulWidget {
+  const PausedOutOfView({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  State<PausedOutOfView> createState() => _PausedOutOfViewState();
+}
+
+class _PausedOutOfViewState extends State<PausedOutOfView> {
+  ScrollPosition? position;
+  bool inView = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The size of the window decides how much of the page is in view.
+    MediaQuery.sizeOf(context);
+    final scrolled = Scrollable.of(context).position;
+    if (scrolled != position) {
+      position?.removeListener(look);
+      position = scrolled..addListener(look);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => look());
+  }
+
+  @override
+  void dispose() {
+    position?.removeListener(look);
+    super.dispose();
+  }
+
+  void look() {
+    if (!mounted) return;
+    final box = context.findRenderObject()! as RenderBox;
+    final page =
+        Scrollable.of(context).context.findRenderObject()! as RenderBox;
+    final top = box.localToGlobal(Offset.zero, ancestor: page).dy;
+    final nowInView = top < page.size.height && top + box.size.height > 0;
+    if (nowInView != inView) setState(() => inView = nowInView);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TickerMode(enabled: inView, child: widget.child);
   }
 }
 
