@@ -5,7 +5,7 @@
 /// [OMeshBinaryFormatCodec] class.
 ///
 /// To generate a hash from and to a hash String, use the
-/// [getHashFromMesh] and [getMeshFromHash] functions.
+/// [getHashFromMeshes] and [getMeshesFromHash] functions.
 library;
 
 import 'package:mesh/hash.dart';

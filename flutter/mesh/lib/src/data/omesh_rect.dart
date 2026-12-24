@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:mesh/hash.dart';
@@ -97,6 +99,18 @@ class const OMeshRect._({
   /// interior edges, `C1` at vertices). Note that the 2D Coons interior can
   /// still slightly overshoot `[0, 1]`.
   required final bool smoothColors,
+
+  /// How the finished mesh is blended onto what is under it: the meshes before
+  /// it in the same [OMeshGradient], and what is painted behind them.
+  ///
+  /// Defaults to [OMeshBlendMode.normal].
+  required final OMeshBlendMode blendMode,
+
+  /// The opacity of the whole mesh, from 0 to 1. It covers [colors] and
+  /// [backgroundColor].
+  ///
+  /// Defaults to 1.
+  required final double opacity,
 }) {
   /// Creates a new [OMeshRect].
   const new({
@@ -108,6 +122,8 @@ class const OMeshRect._({
     Color? backgroundColor,
     OMeshColorSpace? colorSpace,
     bool? smoothColors = true,
+    OMeshBlendMode blendMode = OMeshBlendMode.normal,
+    double opacity = 1,
   }) : this._(
          width: width,
          height: height,
@@ -117,22 +133,32 @@ class const OMeshRect._({
          backgroundColor: backgroundColor,
          colorSpace: colorSpace ?? OMeshColorSpace.oklab,
          smoothColors: smoothColors ?? true,
+         blendMode: blendMode,
+         opacity: opacity,
        );
 
-  /// Creates a new [OMeshRect] from a hash string.
+  /// Creates a new [OMeshRect] from the hash string of a single mesh.
+  ///
+  /// Throws a [FormatException] when the hash holds more than one mesh.
   ///
   /// See also:
-  /// * [getHashFromMesh], to get the hash string from a mesh.
-  /// * [getMeshFromHash], to create a mesh from a hash.
+  /// * [getMeshesFromHash], to get every mesh of a hash.
+  /// * [getHashFromMeshes], to get the hash string from several meshes.
   /// * [getHash], to get the hash string from this mesh.
   factory fromHash({
     required String hash,
   }) {
-    final mesh = getMeshFromHash(hash);
-    return mesh;
+    final meshes = getMeshesFromHash(hash);
+    if (meshes.length != 1) {
+      throw FormatException(
+        "O'Mesh hash holds ${meshes.length} meshes, use getMeshesFromHash",
+      );
+    }
+    return meshes.single;
   }
 
-  /// Checks the size of the mesh and its number of vertices and colors.
+  /// Checks the size of the mesh, its number of vertices and colors, and its
+  /// opacity.
   this
     : assert(
         width > 1 && height > 1,
@@ -154,6 +180,10 @@ class const OMeshRect._({
         'colors must contain width * height'
         ' ($width * $height = ${width * height})'
         ' amount of elements, use null to omit a vertex color',
+      ),
+      assert(
+        opacity >= 0 && opacity <= 1,
+        'opacity must be between 0 and 1',
       );
 
   /// Linearly interpolates between two [OMeshRect]s.
@@ -185,6 +215,8 @@ class const OMeshRect._({
       ),
       colorSpace: b.colorSpace,
       smoothColors: b.smoothColors,
+      blendMode: b.blendMode,
+      opacity: a.opacity + (b.opacity - a.opacity) * t,
       vertices: [
         for (int i = 0; i < b.vertices.length; i++)
           a.vertices[i].lerpTo(b.vertices[i], t),
@@ -196,18 +228,45 @@ class const OMeshRect._({
     );
   }
 
+  /// Linearly interpolates between two lists of [OMeshRect]s, pairing them by
+  /// position.
+  ///
+  /// When one list is longer, its extra meshes fade in or out through their
+  /// [opacity].
+  static List<OMeshRect> lerpList(
+    List<OMeshRect> a,
+    List<OMeshRect> b,
+    double t,
+  ) {
+    if (t <= 0.0) {
+      return a;
+    }
+
+    if (t >= 1.0) {
+      return b;
+    }
+
+    final common = math.min(a.length, b.length);
+    return [
+      for (var i = 0; i < common; i++) OMeshRect.lerp(a[i], b[i], t),
+      for (final mesh in a.skip(common))
+        mesh.setOpacity(mesh.opacity * (1 - t)),
+      for (final mesh in b.skip(common)) mesh.setOpacity(mesh.opacity * t),
+    ];
+  }
+
   /// Returns a hash string that represents the mesh.
   ///
-  /// The mesh is encoded with [codec], see [getHashFromMesh] for the
+  /// The mesh is encoded with [codec], see [getHashFromMeshes] for the
   /// available options.
   ///
   /// See also:
-  /// * [getMeshFromHash], to create a mesh from a hash.
+  /// * [getHashFromMeshes], to get the hash string from several meshes.
   /// * [OMeshRect.fromHash], to create a mesh from a hash.
   String getHash({
     OMeshBinaryFormatCodec codec = OMeshBinaryFormatCodec.v2,
   }) {
-    return getHashFromMesh(this, codec: codec);
+    return getHashFromMeshes([this], codec: codec);
   }
 
   /// Returns a new [OMeshRect] with the given properties.
@@ -220,6 +279,8 @@ class const OMeshRect._({
     Color? backgroundColor,
     OMeshColorSpace? colorSpace,
     bool? smoothColors,
+    OMeshBlendMode? blendMode,
+    double? opacity,
   }) {
     return OMeshRect._(
       width: width ?? this.width,
@@ -230,6 +291,8 @@ class const OMeshRect._({
       backgroundColor: backgroundColor ?? this.backgroundColor,
       colorSpace: colorSpace ?? this.colorSpace,
       smoothColors: smoothColors ?? this.smoothColors,
+      blendMode: blendMode ?? this.blendMode,
+      opacity: opacity ?? this.opacity,
     );
   }
 
@@ -245,7 +308,9 @@ class const OMeshRect._({
         listEquals(other.vertices, vertices) &&
         listEquals(other.colors, colors) &&
         other.colorSpace == colorSpace &&
-        other.smoothColors == smoothColors;
+        other.smoothColors == smoothColors &&
+        other.blendMode == blendMode &&
+        other.opacity == opacity;
   }
 
   @override
@@ -259,6 +324,8 @@ class const OMeshRect._({
       Object.hashAll(colors),
       colorSpace,
       smoothColors,
+      blendMode,
+      opacity,
     );
   }
 
@@ -272,7 +339,9 @@ class const OMeshRect._({
         'vertices: $vertices, '
         'colors: $colors, '
         'colorSpace: $colorSpace, '
-        'smoothColors: $smoothColors'
+        'smoothColors: $smoothColors, '
+        'blendMode: $blendMode, '
+        'opacity: $opacity'
         ')';
   }
 
@@ -287,6 +356,8 @@ class const OMeshRect._({
       backgroundColor: backgroundColor,
       colorSpace: colorSpace,
       smoothColors: smoothColors,
+      blendMode: blendMode,
+      opacity: opacity,
     );
   }
 
@@ -311,6 +382,8 @@ class const OMeshRect._({
       backgroundColor: backgroundColor,
       colorSpace: colorSpace,
       smoothColors: smoothColors,
+      blendMode: blendMode,
+      opacity: opacity,
     );
   }
 
@@ -325,6 +398,8 @@ class const OMeshRect._({
       backgroundColor: backgroundColor,
       colorSpace: colorSpace,
       smoothColors: smoothColors,
+      blendMode: blendMode,
+      opacity: opacity,
     );
   }
 
@@ -339,6 +414,8 @@ class const OMeshRect._({
       backgroundColor: backgroundColor,
       colorSpace: colorSpace,
       smoothColors: smoothColors,
+      blendMode: blendMode,
+      opacity: opacity,
     );
   }
 
@@ -363,6 +440,8 @@ class const OMeshRect._({
       backgroundColor: backgroundColor,
       colorSpace: colorSpace,
       smoothColors: smoothColors,
+      blendMode: blendMode,
+      opacity: opacity,
     );
   }
 
@@ -377,8 +456,17 @@ class const OMeshRect._({
       backgroundColor: backgroundColor,
       colorSpace: colorSpace,
       smoothColors: smoothColors,
+      blendMode: blendMode,
+      opacity: opacity,
     );
   }
+
+  /// Returns a new [OMeshRect] with the given [blendMode].
+  OMeshRect setBlendMode(OMeshBlendMode blendMode) =>
+      copyWith(blendMode: blendMode);
+
+  /// Returns a new [OMeshRect] with the given [opacity].
+  OMeshRect setOpacity(double opacity) => copyWith(opacity: opacity);
 
   /// Creates a copy of this [OMeshRect].
   OMeshRect clone() {
@@ -391,6 +479,8 @@ class const OMeshRect._({
       backgroundColor: backgroundColor,
       colorSpace: colorSpace,
       smoothColors: smoothColors,
+      blendMode: blendMode,
+      opacity: opacity,
     );
   }
 }
