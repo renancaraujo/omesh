@@ -1,18 +1,19 @@
 import 'dart:async';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 import 'package:mesh/mesh.dart';
 
 /// A [Widget] that renders a multi-color gradient over a
 /// tessellated Two-Dimensional mesh of vertices.
 ///
-/// Each vertex of the [mesh] has a color that is interpolated
+/// Each vertex of a mesh has a color that is interpolated
 /// trough a [OMeshRect.colorSpace] color space.
 ///
 /// This widget is useful for creating complex gradients with multiple colors.
 ///
-/// The [mesh] is tessellated into a grid of [OMeshRect.width]
+/// Each mesh is tessellated into a grid of [OMeshRect.width]
 /// * [OMeshRect.height] vertices, where each vertex is interpolated \
 /// from the surrounding vertices.
 ///
@@ -20,26 +21,43 @@ import 'package:mesh/mesh.dart';
 ///
 /// ```dart
 /// OMeshGradient(
-///  mesh: OMeshRect(
-///   width: 2,
-///   height: 2,
-///   vertices: [
-///     (0.0, 0.0).v,
-///     (1.0, 0.0).v,
-///     (0.0, 1.0).v,
-///     (1.0, 1.0).v,
+///   meshes: [
+///     OMeshRect(
+///       width: 2,
+///       height: 2,
+///       vertices: [
+///         (0.0, 0.0).v,
+///         (1.0, 0.0).v,
+///         (0.0, 1.0).v,
+///         (1.0, 1.0).v,
+///       ],
+///       colors: [
+///         Colors.red,
+///         Colors.green,
+///         Colors.blue,
+///         Colors.yellow,
+///       ],
+///       colorSpace: OMeshColorSpace.lab,
+///       smoothColors: true,
+///     ),
 ///   ],
-///   colors: [
-///     Colors.red,
-///     Colors.green,
-///     Colors.blue,
-///     Colors.yellow,
-///   ],
-///   colorSpace: OMeshColorSpace.lab,
-///   smoothColors: true,
-///  ),
 /// )
 /// ```
+///
+/// Several [meshes] are painted on top of each other, the first one at the
+/// bottom. Use [OMeshRect.blendMode] and [OMeshRect.opacity] to set how each
+/// one goes onto what is under it:
+///
+/// ```dart
+/// OMeshGradient(
+///   meshes: [
+///     night,
+///     ember.copyWith(blendMode: OMeshBlendMode.screen),
+///     haze.copyWith(blendMode: OMeshBlendMode.hardLight, opacity: 0.6),
+///   ],
+/// )
+/// ```
+///
 /// {@template tessellation-explanation}
 /// Use [tessellation] to control the number of vertices that will be
 /// interpolated between each vertex of the mesh. The higher the value,
@@ -53,21 +71,21 @@ import 'package:mesh/mesh.dart';
 /// Use [debugMode] to enable visual cues to assist the visualization of a
 /// mesh gradient.
 ///
-/// The mesh is dithered by default, which removes the bands of slow, dark
+/// The meshes are dithered by default, which removes the bands of slow, dark
 /// gradients. Set [dither] to false to turn it off:
 ///
 /// ```dart
-/// OMeshGradient(mesh: mesh, dither: false)
+/// OMeshGradient(meshes: [mesh], dither: false)
 /// ```
 ///
 /// {@template omesh-grain}
-/// Use [grain] to add film grain or scatter. See [OMeshGrain]. Null draws
-/// the mesh without either.
+/// Use [grain] to add film grain or scatter to every mesh. See [OMeshGrain].
+/// Null draws them without either.
 /// {@endtemplate}
 ///
 /// ```dart
 /// OMeshGradient(
-///   mesh: mesh,
+///   meshes: [mesh],
 ///   // Grain of 5% and a scatter of up to 12 logical pixels.
 ///   grain: const OMeshGrain(amount: 0.05, scatter: 12),
 /// )
@@ -83,11 +101,11 @@ import 'package:mesh/mesh.dart';
 /// * [OMeshRect], a class that describes a mesh of vertices with colors.
 /// * [OMeshRectTween], a class that interpolates between two [OMeshRect].
 /// * [AnimatedOMeshGradient], an implicitly animated widget that animates
-/// whenever the [mesh] changes.
+/// whenever the [meshes] change.
 class OMeshGradient extends StatelessWidget {
-  /// Creates a new [OMeshGradient] with the given [mesh].
+  /// Creates a new [OMeshGradient] with the given [meshes].
   const OMeshGradient({
-    required this.mesh,
+    required this.meshes,
     super.key,
     this.debugMode,
     this.tessellation,
@@ -100,8 +118,8 @@ class OMeshGradient extends StatelessWidget {
           'tessellation must be at least 1',
         );
 
-  /// The mesh that will be rendered.
-  final OMeshRect mesh;
+  /// The meshes that will be rendered, the first one at the bottom.
+  final List<OMeshRect> meshes;
 
   /// Whether to enable dithering for the mesh gradient.
   ///
@@ -115,7 +133,7 @@ class OMeshGradient extends StatelessWidget {
   /// {@endtemplate}
   final bool dither;
 
-  /// Grain and scatter applied to the mesh.
+  /// Grain and scatter applied to every mesh.
   ///
   /// {@macro omesh-grain}
   final OMeshGrain? grain;
@@ -146,10 +164,10 @@ class OMeshGradient extends StatelessWidget {
   Widget build(BuildContext context) {
     return _ShaderPreloader(
       withGrain: (grain?.amount ?? 0) > 0,
-      (context, shaderProvider) {
+      (context, program) {
         Widget child = _OMeshGradient(
-          shaderProvider: shaderProvider,
-          mesh: mesh,
+          program: program,
+          meshes: meshes,
           debugMode: debugMode,
           tessellation: tessellation ?? 12,
           size: size,
@@ -167,11 +185,12 @@ class OMeshGradient extends StatelessWidget {
   }
 }
 
-/// An implicitly animated widget that animates the [mesh] of an
+/// An implicitly animated widget that animates the [meshes] of an
 /// [OMeshGradient].
 ///
-/// A change in the [mesh] will be animated over the [duration] with the given
-/// [curve].
+/// A change in the [meshes] will be animated over the [duration] with the given
+/// [curve]. Meshes are paired by position. An added mesh fades in and a removed
+/// mesh fades out.
 ///
 /// Usage example:
 ///
@@ -189,35 +208,37 @@ class OMeshGradient extends StatelessWidget {
 ///     });
 ///   },
 ///   child: AnimatedOMeshGradient(
-///     mesh: OMeshRect(
-///       width: 3,
-///       height: 3,
-///       vertices: [
-///        (0.0, 0.0).v,
-///        (0.5, 0.0).v,
-///        (1.0, 0.0).v, // top row
+///     meshes: [
+///       OMeshRect(
+///         width: 3,
+///         height: 3,
+///         vertices: [
+///           (0.0, 0.0).v,
+///           (0.5, 0.0).v,
+///           (1.0, 0.0).v, // top row
 ///
-///        (0.0, 0.5).v,
-///        (center, center).v,
-///        (1.0, 0.5).v, // middle row
+///           (0.0, 0.5).v,
+///           (center, center).v,
+///           (1.0, 0.5).v, // middle row
 ///
-///        (0.0, 1.0).v,
-///        (0.5, 1.0).v,
-///        (1.0, 1.0).v, // bottom row
-///       ],
-///       colors: [
-///         Colors.red,
-///         Colors.green,
-///         Colors.blue,
-///         Colors.yellow,
-///         Colors.purple,
-///         Colors.orange,
-///         Colors.pink,
-///         Colors.teal,
-///         Colors.cyan,
-///       ],
-///       colorSpace: OMeshColorSpace.lab,
-///     ),
+///           (0.0, 1.0).v,
+///           (0.5, 1.0).v,
+///           (1.0, 1.0).v, // bottom row
+///         ],
+///         colors: [
+///           Colors.red,
+///           Colors.green,
+///           Colors.blue,
+///           Colors.yellow,
+///           Colors.purple,
+///           Colors.orange,
+///           Colors.pink,
+///           Colors.teal,
+///           Colors.cyan,
+///         ],
+///         colorSpace: OMeshColorSpace.lab,
+///       ),
+///     ],
 ///     duration: const Duration(seconds: 1),
 ///     curve: Curves.easeInOut,
 ///   ),
@@ -233,9 +254,9 @@ class OMeshGradient extends StatelessWidget {
 /// * [OMeshRectTween], a class that interpolates between two [OMeshRect].
 /// * [AnimatedContainer], a widget that animates changes in its properties.
 class AnimatedOMeshGradient extends StatelessWidget {
-  /// Creates a new [AnimatedOMeshGradient] with the given [mesh].
+  /// Creates a new [AnimatedOMeshGradient] with the given [meshes].
   const AnimatedOMeshGradient({
-    required this.mesh,
+    required this.meshes,
     required this.duration,
     this.curve,
     this.tessellation,
@@ -249,14 +270,14 @@ class AnimatedOMeshGradient extends StatelessWidget {
           'tessellation must be at least 1',
         );
 
-  /// Grain and scatter applied to the mesh. A change is animated like a
-  /// change of [mesh], with [OMeshGrain.lerp].
+  /// Grain and scatter applied to every mesh. A change is animated like a
+  /// change of [meshes], with [OMeshGrain.lerp].
   ///
   /// {@macro omesh-grain}
   final OMeshGrain? grain;
 
-  /// The mesh that will be rendered.
-  final OMeshRect mesh;
+  /// The meshes that will be rendered, the first one at the bottom.
+  final List<OMeshRect> meshes;
 
   /// Whether to add a plus or minus one color step dither that removes
   /// banding.
@@ -267,7 +288,7 @@ class AnimatedOMeshGradient extends StatelessWidget {
   /// The duration of the animation.
   final Duration duration;
 
-  /// The curve to apply when animating the [mesh].
+  /// The curve to apply when animating the [meshes].
   final Curve? curve;
 
   /// The number of vertices that will be interpolated between each
@@ -288,20 +309,21 @@ class AnimatedOMeshGradient extends StatelessWidget {
   Widget build(BuildContext context) {
     final curve = this.curve ?? Curves.linear;
     final grain = this.grain ?? OMeshGrain.none;
+    final meshes = _MeshList(this.meshes);
     return RepaintBoundary(
       child: TweenAnimationBuilder<OMeshGrain>(
         tween: _OMeshGrainTween(begin: grain, end: grain),
         duration: duration,
         curve: curve,
         builder: (context, grain, _) {
-          return TweenAnimationBuilder<OMeshRect>(
-            tween: OMeshRectTween(begin: mesh, end: mesh),
+          return TweenAnimationBuilder<_MeshList>(
+            tween: _MeshListTween(begin: meshes, end: meshes),
             duration: duration,
             curve: curve,
-            builder: (context, mesh, _) {
+            builder: (context, meshes, _) {
               return OMeshGradient(
                 size: size,
-                mesh: mesh,
+                meshes: meshes.list,
                 debugMode: debugMode,
                 tessellation: tessellation,
                 addRepaintBoundary: false,
@@ -314,6 +336,34 @@ class AnimatedOMeshGradient extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A list of meshes that is equal to another with equal meshes, so that a
+/// rebuild with the same meshes does not restart the animation.
+@immutable
+class _MeshList {
+  const _MeshList(this.list);
+
+  final List<OMeshRect> list;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _MeshList && listEquals(other.list, list);
+
+  @override
+  int get hashCode => Object.hashAll(list);
+}
+
+/// Interpolates between two lists of meshes with [OMeshRect.lerpList].
+class _MeshListTween extends Tween<_MeshList> {
+  _MeshListTween({
+    required _MeshList super.begin,
+    required _MeshList super.end,
+  });
+
+  @override
+  _MeshList lerp(double t) =>
+      _MeshList(OMeshRect.lerpList(begin!.list, end!.list, t));
 }
 
 /// Interpolates between two [OMeshGrain] with [OMeshGrain.lerp].
@@ -353,14 +403,6 @@ class OMeshShaderProvider {
   }
 
   static FragmentProgram? _programCache;
-
-  static OMeshShaderProvider? _loadFromCache() {
-    final program = _programCache;
-    if (program == null) {
-      return null;
-    }
-    return OMeshShaderProvider._(program);
-  }
 
   static FragmentProgram? _grainProgramCache;
   static Future<FragmentProgram?>? _grainProgramLoad;
@@ -490,7 +532,7 @@ class OMeshShaderProvider {
 class _ShaderPreloader extends StatefulWidget {
   const _ShaderPreloader(this.builder, {required this.withGrain});
 
-  final Widget Function(BuildContext, OMeshShaderProvider) builder;
+  final Widget Function(BuildContext, FragmentProgram) builder;
 
   /// Whether to load the grain shader along with the mesh shader.
   final bool withGrain;
@@ -500,7 +542,7 @@ class _ShaderPreloader extends StatefulWidget {
 }
 
 class _ShaderPreloaderState extends State<_ShaderPreloader> {
-  OMeshShaderProvider? shaderProvider;
+  FragmentProgram? program = OMeshShaderProvider._programCache;
 
   @override
   void initState() {
@@ -510,17 +552,15 @@ class _ShaderPreloaderState extends State<_ShaderPreloader> {
       unawaited(OMeshShaderProvider._loadGrainProgram());
     }
 
-    final cached = OMeshShaderProvider._loadFromCache();
-    if (cached != null) {
-      shaderProvider = cached;
+    if (program != null) {
       return;
     }
 
     unawaited(
-      OMeshShaderProvider.load().then((provider) {
+      OMeshShaderProvider._loadProgram().then((loaded) {
         if (mounted) {
           setState(() {
-            shaderProvider = provider;
+            program = loaded;
           });
         }
       }),
@@ -528,35 +568,30 @@ class _ShaderPreloaderState extends State<_ShaderPreloader> {
   }
 
   @override
-  void dispose() {
-    shaderProvider?.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    if (shaderProvider == null) {
+    final program = this.program;
+    if (program == null) {
       return const SizedBox.shrink();
     }
-    return widget.builder(context, shaderProvider!);
+    return widget.builder(context, program);
   }
 }
 
 class _OMeshGradient extends StatefulWidget {
   const _OMeshGradient({
-    required this.mesh,
+    required this.meshes,
     required this.tessellation,
     required this.debugMode,
-    required this.shaderProvider,
+    required this.program,
     required this.dither,
     this.size,
     this.grain,
   });
 
-  final OMeshShaderProvider shaderProvider;
+  final FragmentProgram program;
   final bool dither;
   final OMeshGrain? grain;
-  final OMeshRect mesh;
+  final List<OMeshRect> meshes;
   final int tessellation;
   final DebugMode? debugMode;
   final Size? size;
@@ -566,27 +601,51 @@ class _OMeshGradient extends StatefulWidget {
 }
 
 class _OMeshGradientState extends State<_OMeshGradient> {
-  late final draw = OMeshRectPaint(
-    shaderProvider: widget.shaderProvider,
-    meshRect: widget.mesh,
-    debugMode: widget.debugMode,
-    tessellation: widget.tessellation,
-    dither: widget.dither,
-    grain: widget.grain,
-  );
+  /// The paint of each mesh, bottom first. Each has its own shaders, since
+  /// a shader holds the values of one patch.
+  final List<OMeshRectPaint> paints = [];
 
   bool _loadingGrainShader = false;
 
   @override
   void initState() {
     super.initState();
+    _matchPaintsToMeshes();
     _loadGrainShaderIfNeeded();
   }
 
   @override
   void didUpdateWidget(_OMeshGradient oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _matchPaintsToMeshes();
     _loadGrainShaderIfNeeded();
+  }
+
+  @override
+  void dispose() {
+    for (final paint in paints) {
+      paint.shaderProvider.dispose();
+    }
+    super.dispose();
+  }
+
+  /// Adds or removes paints at the top until there is one for each mesh.
+  void _matchPaintsToMeshes() {
+    while (paints.length > widget.meshes.length) {
+      paints.removeLast().shaderProvider.dispose();
+    }
+    for (final mesh in widget.meshes.skip(paints.length)) {
+      paints.add(
+        OMeshRectPaint(
+          shaderProvider: OMeshShaderProvider._(widget.program),
+          meshRect: mesh,
+          debugMode: widget.debugMode,
+          tessellation: widget.tessellation,
+          dither: widget.dither,
+          grain: widget.grain,
+        ),
+      );
+    }
   }
 
   /// Loads the grain shader the first time visible grain is asked for,
@@ -601,56 +660,67 @@ class _OMeshGradientState extends State<_OMeshGradient> {
     }
     _loadingGrainShader = true;
     unawaited(
-      widget.shaderProvider.loadGrainShader().then((_) {
+      OMeshShaderProvider._loadGrainProgram().then((_) {
         _loadingGrainShader = false;
-        if (mounted) setState(draw.markNeedsRepaint);
+        if (mounted) setState(_markNeedsRepaint);
       }),
     );
+  }
+
+  void _markNeedsRepaint() {
+    for (final paint in paints) {
+      paint.markNeedsRepaint();
+    }
   }
 
   @override
   void reassemble() {
     super.reassemble();
-    draw.markNeedsRepaint();
+    _markNeedsRepaint();
   }
 
   @override
   Widget build(BuildContext context) {
+    final devicePixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ??
+        View.maybeOf(context)?.devicePixelRatio ??
+        1.0;
+    for (final (index, paint) in paints.indexed) {
+      paint
+        ..meshRect = widget.meshes[index]
+        ..tessellation = widget.tessellation
+        ..debugMode = widget.debugMode
+        ..dither = widget.dither
+        ..grain = widget.grain
+        ..devicePixelRatio = devicePixelRatio;
+    }
     return Center(
       child: CustomPaint(
-        painter: _OMeshRectPainter(
-          draw: draw
-            ..meshRect = widget.mesh
-            ..tessellation = widget.tessellation
-            ..debugMode = widget.debugMode
-            ..dither = widget.dither
-            ..grain = widget.grain
-            ..devicePixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ??
-                View.maybeOf(context)?.devicePixelRatio ??
-                1.0,
-        ),
-        isComplex: draw.tessellation > 2,
-        willChange: draw.needsRepaint,
+        painter: _OMeshRectsPainter(paints: List.of(paints)),
+        isComplex: widget.tessellation > 2,
+        willChange: paints.any((paint) => paint.needsRepaint),
         size: widget.size ?? Size.infinite,
       ),
     );
   }
 }
 
-class _OMeshRectPainter extends CustomPainter {
-  _OMeshRectPainter({
-    required this.draw,
+class _OMeshRectsPainter extends CustomPainter {
+  _OMeshRectsPainter({
+    required this.paints,
   });
 
-  final OMeshRectPaint draw;
+  final List<OMeshRectPaint> paints;
 
   @override
   void paint(Canvas canvas, Size size) {
-    draw.paint(canvas, Offset.zero & size);
+    for (final paint in paints) {
+      paint.paint(canvas, Offset.zero & size);
+    }
   }
 
   @override
-  bool shouldRepaint(_OMeshRectPainter oldDelegate) {
-    return draw.needsRepaint;
+  bool shouldRepaint(_OMeshRectsPainter oldDelegate) {
+    return paints.length != oldDelegate.paints.length ||
+        paints.any((paint) => paint.needsRepaint);
   }
 }

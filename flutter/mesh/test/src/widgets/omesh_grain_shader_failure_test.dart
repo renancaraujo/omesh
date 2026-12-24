@@ -40,7 +40,7 @@ Widget _gradient(OMeshGrain grain) => Center(
         key: _boundaryKey,
         child: SizedBox.square(
           dimension: 32,
-          child: OMeshGradient(mesh: _grey, grain: grain, dither: false),
+          child: OMeshGradient(meshes: [_grey], grain: grain, dither: false),
         ),
       ),
     );

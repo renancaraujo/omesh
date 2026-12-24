@@ -7,7 +7,7 @@ import 'package:mesh/src/hash/binary_payload/omesh_rect_v2_payload.dart';
 /// The whole information contained on a omesh binary file
 typedef OMeshBinaryFormat = ({
   int specVersion,
-  OMeshRect mesh,
+  List<OMeshRect> meshes,
 });
 
 /// A [PayloadType] for [OMeshBinaryFormat]
@@ -28,38 +28,50 @@ class OMeshBinaryFormatPayloadType extends PayloadType<OMeshBinaryFormat> {
   /// Whether to quantize coordinates when writing spec version 2.
   final bool compact;
 
+  static const _v2 =
+      OMeshRectListV2PayloadType(OMeshRectV2PayloadType.lossless);
+  static const _v2Compact =
+      OMeshRectListV2PayloadType(OMeshRectV2PayloadType.quantized);
+
   @override
   OMeshBinaryFormat get(ByteReader reader, [Endian? endian]) {
     final specVersion = reader.uint8();
 
-    final mesh = switch (specVersion) {
-      1 => OMeshRectPayloadType.instance.get(reader, endian),
-      2 => OMeshRectV2PayloadType.lossless.get(reader, endian),
+    final meshes = switch (specVersion) {
+      1 => [OMeshRectPayloadType.instance.get(reader, endian)],
+      2 => _v2.get(reader, endian),
       _ => throw FormatException(
           "Unsupported O'Mesh binary format version $specVersion",
         ),
     };
     return (
       specVersion: specVersion,
-      mesh: mesh,
+      meshes: meshes,
     );
   }
 
   @override
   void set(ByteWriter writer, OMeshBinaryFormat value, [Endian? endian]) {
-    final meshPayloadType = switch (value.specVersion) {
-      1 => OMeshRectPayloadType.instance,
-      2 => compact
-          ? OMeshRectV2PayloadType.quantized
-          : OMeshRectV2PayloadType.lossless,
-      _ => throw ArgumentError.value(
+    writer.uint8(value.specVersion);
+    switch (value.specVersion) {
+      case 1:
+        if (value.meshes.length != 1) {
+          throw ArgumentError.value(
+            value.meshes.length,
+            'meshes',
+            'the v1 binary format holds a single mesh, '
+                'use OMeshBinaryFormatCodec.v2 instead',
+          );
+        }
+        OMeshRectPayloadType.instance.set(writer, value.meshes.single, endian);
+      case 2:
+        (compact ? _v2Compact : _v2).set(writer, value.meshes, endian);
+      default:
+        throw ArgumentError.value(
           value.specVersion,
           'specVersion',
           "Unsupported O'Mesh binary format version",
-        ),
-    };
-
-    writer.uint8(value.specVersion);
-    meshPayloadType.set(writer, value.mesh, endian);
+        );
+    }
   }
 }

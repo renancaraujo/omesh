@@ -71,32 +71,34 @@ Code:
 
 ```dart
 OMeshGradient(
-    mesh: OMeshRect(
-        width: 3,
-        height: 3,
-        vertices: [
-            // Positions are in a normalized space
-            // where top-left is 0,0 and bottom right is 1,1
+    meshes: [
+      OMeshRect(
+          width: 3,
+          height: 3,
+          vertices: [
+              // Positions are in a normalized space
+              // where top-left is 0,0 and bottom right is 1,1
 
 
-            // use // to mark the end of rows
-            // so the dart auto formatter will respect your spacing
+              // use // to mark the end of rows
+              // so the dart auto formatter will respect your spacing
 
 
-            (-0.06, -0.08).v, (0.58, -0.05).v,  (1.36, 0.04).v, // Row 1
+              (-0.06, -0.08).v, (0.58, -0.05).v,  (1.36, 0.04).v, // Row 1
 
-            (-0.02, 0.31).v, (0.44, 0.63).v, (1.11, 0.4).v, // Row 2
+              (-0.02, 0.31).v, (0.44, 0.63).v, (1.11, 0.4).v, // Row 2
 
-            (-0.01, 1.01).v,  (1.01, 1.0).v,  (1.02, 0.73).v, // Row 3
-        ],
-        colors: const [
-            Color(0xffa52b68), Color(0xff4693a9), Color(0xff4693a9), // Row 1
+              (-0.01, 1.01).v,  (1.01, 1.0).v,  (1.02, 0.73).v, // Row 3
+          ],
+          colors: const [
+              Color(0xffa52b68), Color(0xff4693a9), Color(0xff4693a9), // Row 1
 
-            Color(0xffa52ba0), Color(0xffe8dad4), Color(0xff4693a9), // Row 2
+              Color(0xffa52ba0), Color(0xffe8dad4), Color(0xff4693a9), // Row 2
 
-            Color(0xff9715a9), Color(0xff4693a9), Color(0xff4693a9), // Row 3
-        ],
-    ),
+              Color(0xff9715a9), Color(0xff4693a9), Color(0xff4693a9), // Row 3
+          ],
+      ),
+    ],
 );
 ```
 
@@ -112,81 +114,83 @@ Code:
 
 ```dart
 OMeshGradient(
-    mesh: OMeshRect(
-        width: 5,
-        height: 5,
-        fallbackColor: const Color(0xffade3fa),
-        backgroundColor: const Color(0xffcae3ec),
-        vertices: [
-            (-0.06, -0.01).v,  (0.24, -0.07).v, (0.51, -0.11).v,  (0.74, -0.05).v, (1.03, -0.02).v, // Row 1
+    meshes: [
+      OMeshRect(
+          width: 5,
+          height: 5,
+          fallbackColor: const Color(0xffade3fa),
+          backgroundColor: const Color(0xffcae3ec),
+          vertices: [
+              (-0.06, -0.01).v,  (0.24, -0.07).v, (0.51, -0.11).v,  (0.74, -0.05).v, (1.03, -0.02).v, // Row 1
 
-            (-0.04, 0.34).v, (0.25, 0.29).v,  (0.51, 0.17).v,  (0.75, 0.25).v,  (1.03, 0.27).v, // Row 2
+              (-0.04, 0.34).v, (0.25, 0.29).v,  (0.51, 0.17).v,  (0.75, 0.25).v,  (1.03, 0.27).v, // Row 2
 
-            // Notice that some of the vertices below have custom bezier
-            // control points. These modify the curved distortion
-            // of the mesh
+              // Notice that some of the vertices below have custom bezier
+              // control points. These modify the curved distortion
+              // of the mesh
 
-            (-0.05, 0.44).v,
-            (0.15, 0.61).v.bezier(
-                east: (0.25, 0.57).v,
-                west: (0.05, 0.65).v,
-            ),
-            (0.48, 0.44).v.bezier(
-                east: (0.66, 0.43).v,
-                west: (0.3, 0.47).v,
-            ),
-            (0.81, 0.51).v.bezier(
-                east: (0.89, 0.51).v,
-                west: (0.68, 0.48).v,
-            ),
-            (1.03, 0.4).v, // Row 3
+              (-0.05, 0.44).v,
+              (0.15, 0.61).v.bezier(
+                  east: (0.25, 0.57).v,
+                  west: (0.05, 0.65).v,
+              ),
+              (0.48, 0.44).v.bezier(
+                  east: (0.66, 0.43).v,
+                  west: (0.3, 0.47).v,
+              ),
+              (0.81, 0.51).v.bezier(
+                  east: (0.89, 0.51).v,
+                  west: (0.68, 0.48).v,
+              ),
+              (1.03, 0.4).v, // Row 3
 
-            (-0.06, 0.67).v,
-            (0.15, 0.65).v.bezier(
-                east: (0.25, 0.61).v,
-                west: (0.07, 0.68).v,
-            ),
-            (0.48, 0.54).v.bezier(
-                east: (0.69, 0.55).v,
-                west: (0.28, 0.56).v,
-            ),
-            (0.92, 0.67).v.bezier(
-                north: (0.92, 0.6).v,
-            ),
-            (1.03, 0.7).v, // Row 4
+              (-0.06, 0.67).v,
+              (0.15, 0.65).v.bezier(
+                  east: (0.25, 0.61).v,
+                  west: (0.07, 0.68).v,
+              ),
+              (0.48, 0.54).v.bezier(
+                  east: (0.69, 0.55).v,
+                  west: (0.28, 0.56).v,
+              ),
+              (0.92, 0.67).v.bezier(
+                  north: (0.92, 0.6).v,
+              ),
+              (1.03, 0.7).v, // Row 4
 
-            (-0.03, 1.04).v, (0.35, 1.02).v, (0.65, 1.06).v, (0.93, 1.02).v, (1.07, 1.03).v, // Row 5
-        ],
-        colors: const [
-            // Null colors will fallback to 'fallbackColor'
-            null, null,null, null, null, // Row 1
+              (-0.03, 1.04).v, (0.35, 1.02).v, (0.65, 1.06).v, (0.93, 1.02).v, (1.07, 1.03).v, // Row 5
+          ],
+          colors: const [
+              // Null colors will fallback to 'fallbackColor'
+              null, null,null, null, null, // Row 1
 
-            Color(0xffeef8ff),
-            Color(0xffd5ebff),
-            Color(0xffedf5ff),
-            Color(0xffedf5ff),
-            Color(0xffedf5ff), // Row 2
+              Color(0xffeef8ff),
+              Color(0xffd5ebff),
+              Color(0xffedf5ff),
+              Color(0xffedf5ff),
+              Color(0xffedf5ff), // Row 2
 
-            // Colors with opacity will blend with the 'backgroundColor'
-            Color(0x73efe8ff),
-            Color(0x73efe8ff),
-            Color(0x54efe8ff),
-            Color(0x73efe8ff),
-            Color(0x73efe8ff), // Row 3
+              // Colors with opacity will blend with the 'backgroundColor'
+              Color(0x73efe8ff),
+              Color(0x73efe8ff),
+              Color(0x54efe8ff),
+              Color(0x73efe8ff),
+              Color(0x73efe8ff), // Row 3
 
-            Color(0xff003e48),
-            Color(0xff00495b),
-            Color(0xff004e5b),
-            Color(0xff004e5b),
-            Color(0xff004e5b), // Row 4
+              Color(0xff003e48),
+              Color(0xff00495b),
+              Color(0xff004e5b),
+              Color(0xff004e5b),
+              Color(0xff004e5b), // Row 4
 
-            Color(0xf7010c0c),
-            Color(0xf7011515),
-            Color(0xf7011e1e),
-            Color(0xf7013131),
-            Color(0xff025352), // Row 5
-        ],
-    ),
+              Color(0xf7010c0c),
+              Color(0xf7011515),
+              Color(0xf7011e1e),
+              Color(0xf7013131),
+              Color(0xff025352), // Row 5
+          ],
+      ),
+    ],
 );
 ```
 
@@ -229,33 +233,35 @@ class _MyWidgetState extends State<MyWidget> {
             curve: Curves.easeInOut,
             tessellation: 14, // custom tessellation factor, use this with care
             duration: const Duration(seconds: 1),
-            mesh: OMeshRect(
-              width: 3,
-              height: 4,
-              colorSpace: OMeshColorSpace.linear,
-              vertices: [
-                (0.0, 0.0).v, (0.5, 0.0).v, (1.0, 0.0).v, //
+            meshes: [
+              OMeshRect(
+                width: 3,
+                height: 4,
+                colorSpace: OMeshColorSpace.linear,
+                vertices: [
+                  (0.0, 0.0).v, (0.5, 0.0).v, (1.0, 0.0).v, //
 
-                (0.0, 0.33).v,
-                (middle, middle).v.bezier(
-                      east: (middle + (0.9 - middle), middle).v,
-                      west: (middle - (middle - 0.1), middle).v,
-                    ),
-                (1.0, 0.33).v, //
+                  (0.0, 0.33).v,
+                  (middle, middle).v.bezier(
+                        east: (middle + (0.9 - middle), middle).v,
+                        west: (middle - (middle - 0.1), middle).v,
+                      ),
+                  (1.0, 0.33).v, //
 
-                (0.0, 0.66).v,
-                (middle, 0.66).v.bezier(),
-                (1.0, 0.66).v, //
+                  (0.0, 0.66).v,
+                  (middle, 0.66).v.bezier(),
+                  (1.0, 0.66).v, //
 
-                (0.0, 1.0).v, (0.5, 1.0).v, (1.0, 1.0).v, //
-              ],
-              colors: const [
-                Colors.red, Colors.green, Colors.blue, //
-                Colors.yellow, Colors.purple, Colors.orange, //
-                Colors.teal, Colors.green, Colors.pink, //
-                Colors.cyan, Colors.pinkAccent, Colors.amber, //
-              ],
-            ),
+                  (0.0, 1.0).v, (0.5, 1.0).v, (1.0, 1.0).v, //
+                ],
+                colors: const [
+                  Colors.red, Colors.green, Colors.blue, //
+                  Colors.yellow, Colors.purple, Colors.orange, //
+                  Colors.teal, Colors.green, Colors.pink, //
+                  Colors.cyan, Colors.pinkAccent, Colors.amber, //
+                ],
+              ),
+            ],
           ),
           ElevatedButton(
             onPressed: () {
@@ -343,51 +349,53 @@ class _MyWidgetState extends State<MyWidget>
           return OMeshGradient(
             tessellation: 12,
             size: Size.infinite,
-            mesh: OMeshRect(
-              width: 3,
-              height: 4,
-              // We have some different color spaces available
-              colorSpace: OMeshColorSpace.lab,
-              fallbackColor: C.transparent,
-              vertices: [
-                (0.0, 0.3).v.to((0.0, 0.0).v, dt),
-                (0.5, 0.15).v.to((0.5, 0.1).v, dt * dt),
-                (1.0, -0.1).v.to((1.0, 0.3).v, dt * dt), //
+            meshes: [
+              OMeshRect(
+                width: 3,
+                height: 4,
+                // We have some different color spaces available
+                colorSpace: OMeshColorSpace.lab,
+                fallbackColor: C.transparent,
+                vertices: [
+                  (0.0, 0.3).v.to((0.0, 0.0).v, dt),
+                  (0.5, 0.15).v.to((0.5, 0.1).v, dt * dt),
+                  (1.0, -0.1).v.to((1.0, 0.3).v, dt * dt), //
 
-                (-0.05, 0.68).v.to((0.0, 0.45).v, dt),
-                (0.63, 0.3).v.to((0.48, 0.54).v, dt),
-                (1.0, 0.1).v.to((1.0, 0.6).v, dt), //
+                  (-0.05, 0.68).v.to((0.0, 0.45).v, dt),
+                  (0.63, 0.3).v.to((0.48, 0.54).v, dt),
+                  (1.0, 0.1).v.to((1.0, 0.6).v, dt), //
 
-                (-0.2, 0.92).v.to((0.0, 0.58).v, dt),
-                (0.32, 0.72).v.to((0.58, 0.69).v, dt * dt),
-                (1.0, 0.3).v.to((1.0, 0.8).v, dt), //
+                  (-0.2, 0.92).v.to((0.0, 0.58).v, dt),
+                  (0.32, 0.72).v.to((0.58, 0.69).v, dt * dt),
+                  (1.0, 0.3).v.to((1.0, 0.8).v, dt), //
 
-                (0.0, 1.2).v.to((0.0, 0.86).v, dt),
-                (0.5, 0.88).v.to((0.5, 0.95).v, dt),
-                (1.0, 0.82).v.to((1.0, 1.0).v, dt), //
-              ],
-              colors: [
-                null, null, null, //
+                  (0.0, 1.2).v.to((0.0, 0.86).v, dt),
+                  (0.5, 0.88).v.to((0.5, 0.95).v, dt),
+                  (1.0, 0.82).v.to((1.0, 1.0).v, dt), //
+                ],
+                colors: [
+                  null, null, null, //
 
-                C.orange[500]
-                    ?.withAlpha((255 * 0.8).floor())
-                    .to(const Color.fromARGB(255, 10, 33, 122), dt),
-                C.orange[200]
-                    ?.withAlpha((255 * 0.8).floor())
-                    .to(const Color.fromARGB(252, 103, 48, 205), dt),
-                C.orange[400]
-                    ?.withAlpha((255 * 0.9).floor())
-                    .to(const Color.fromARGB(252, 103, 53, 128), dt), //
+                  C.orange[500]
+                      ?.withAlpha((255 * 0.8).floor())
+                      .to(const Color.fromARGB(255, 10, 33, 122), dt),
+                  C.orange[200]
+                      ?.withAlpha((255 * 0.8).floor())
+                      .to(const Color.fromARGB(252, 103, 48, 205), dt),
+                  C.orange[400]
+                      ?.withAlpha((255 * 0.9).floor())
+                      .to(const Color.fromARGB(252, 103, 53, 128), dt), //
 
-                C.orange[900].to(const Color.fromARGB(224, 53, 53, 54), dt),
-                C.orange[800]
-                    ?.withAlpha((255 * 0.98).floor())
-                    .to(const Color.fromARGB(255, 103, 48, 205), dt),
-                C.orange[900].to(const Color.fromARGB(255, 83, 0, 124), dt), //
+                  C.orange[900].to(const Color.fromARGB(224, 53, 53, 54), dt),
+                  C.orange[800]
+                      ?.withAlpha((255 * 0.98).floor())
+                      .to(const Color.fromARGB(255, 103, 48, 205), dt),
+                  C.orange[900].to(const Color.fromARGB(255, 83, 0, 124), dt), //
 
-                null, null, null, //
-              ],
-            ),
+                  null, null, null, //
+                ],
+              ),
+            ],
           );
         },
       ),
@@ -411,7 +419,7 @@ To turn it off:
 
 ```dart
 OMeshGradient(
-  mesh: myMesh,
+  meshes: [myMesh],
   dither: false,
 )
 ```
@@ -430,7 +438,7 @@ Code:
 
 ```dart
 OMeshGradient(
-  mesh: myMesh,
+  meshes: [myMesh],
   grain: const OMeshGrain(
     amount: 0.05, // visible grain; 0 turns it off
     scatter: 12, // random lookup offset in logical pixels; 0 turns it off
@@ -449,6 +457,32 @@ OMeshGradient(
 
 A see-through color takes its grain from its own color: over a background color or another patch, a channel at 0 gets no grain. See the `OMeshGrain` docs for the cases.
 
+### 7. Several meshes
+
+`OMeshGradient` and `AnimatedOMeshGradient` paint their `meshes` on top of each other, the first one at the bottom. Each mesh has a `blendMode` and an `opacity`.
+
+```dart
+OMeshGradient(
+  meshes: [
+    night,
+    ember.copyWith(blendMode: OMeshBlendMode.screen),
+    haze.copyWith(blendMode: OMeshBlendMode.hardLight, opacity: 0.6),
+  ],
+)
+```
+
+`OMeshBlendMode` has the blend modes of the web. A mesh also blends with what is painted behind the widget where the meshes under it are see-through.
+
+`tessellation`, `dither` and `grain` apply to every mesh. With `AnimatedOMeshGradient`, an added mesh fades in and a removed one fades out.
+
+To share the whole gradient as text, use `getHashFromMeshes` and `getMeshesFromHash` from `package:mesh/hash.dart`:
+
+```dart
+final hash = getHashFromMeshes(meshes);
+
+OMeshGradient(meshes: getMeshesFromHash(hash))
+```
+
 ## Troubleshooting
 
 Known situations where O'Mesh doesn't seem to behave the way it is supposed to.
@@ -461,6 +495,8 @@ The number of triangles in a mesh can be described by `(width-1) * (height-1) * 
 
 The default tessellation factor is 12, consider lowering that value for small-sized containers or
 meshes with too many vertices. It must be at least 1, and values above 30 are painted with 30. See below the visual impacts of a change in the tessellation factor.
+
+Every mesh in `meshes` is drawn on every paint, so each one adds its own cost.
 
 A grain `amount` above 0 draws each patch of the mesh twice on every paint. For animated meshes on slow devices, try `amount: 0` and keep only `scatter`.
 

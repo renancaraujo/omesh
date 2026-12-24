@@ -47,7 +47,7 @@ Widget _gradient(OMeshGrain? grain) => Center(
         child: SizedBox.square(
           dimension: 32,
           // Dither off, so the noise measured is grain alone.
-          child: OMeshGradient(mesh: _grey, grain: grain, dither: false),
+          child: OMeshGradient(meshes: [_grey], grain: grain, dither: false),
         ),
       ),
     );

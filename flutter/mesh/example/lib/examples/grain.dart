@@ -13,30 +13,32 @@ OMeshGradient(
     // pixels. 0 turns it off.
     scatter: 12,
   ),
-  mesh: OMeshRect(
-    width: 3,
-    height: 3,
-    colorSpace: OMeshColorSpace.oklab,
-    vertices: [
-      (0.0, 0.0).v, (0.5, 0.0).v, (1.0, 0.0).v, // Row 1
+  meshes: [
+    OMeshRect(
+      width: 3,
+      height: 3,
+      colorSpace: OMeshColorSpace.oklab,
+      vertices: [
+        (0.0, 0.0).v, (0.5, 0.0).v, (1.0, 0.0).v, // Row 1
 
-      (0.0, 0.55).v,
-      (0.45, 0.5).v.bezier(
-        east: (0.75, 0.38).v,
-        west: (0.2, 0.62).v,
-      ),
-      (1.0, 0.45).v, // Row 2
+        (0.0, 0.55).v,
+        (0.45, 0.5).v.bezier(
+          east: (0.75, 0.38).v,
+          west: (0.2, 0.62).v,
+        ),
+        (1.0, 0.45).v, // Row 2
 
-      (0.0, 1.0).v, (0.5, 1.0).v, (1.0, 1.0).v, // Row 3
-    ],
-    colors: const [
-      Color(0xff0a0a14), Color(0xff1a1030), Color(0xff0a0a14), // Row 1
+        (0.0, 1.0).v, (0.5, 1.0).v, (1.0, 1.0).v, // Row 3
+      ],
+      colors: const [
+        Color(0xff0a0a14), Color(0xff1a1030), Color(0xff0a0a14), // Row 1
 
-      Color(0xff3a1846), Color(0xffff7a4d), Color(0xff5a1f5e), // Row 2
+        Color(0xff3a1846), Color(0xffff7a4d), Color(0xff5a1f5e), // Row 2
 
-      Color(0xff0a0a14), Color(0xff2a1238), Color(0xff0a0a14), // Row 3
-    ],
-  ),
+        Color(0xff0a0a14), Color(0xff2a1238), Color(0xff0a0a14), // Row 3
+      ],
+    ),
+  ],
 );
 ''';
 
@@ -58,7 +60,7 @@ class _GrainUsageState extends State<GrainUsage> {
             child: OMeshGradient(
               tessellation: 30,
               grain: OMeshGrain(amount: amount, scatter: scatter),
-              mesh: grainExampleMesh,
+              meshes: [grainExampleMesh],
             ),
           ),
           _SliderRow(

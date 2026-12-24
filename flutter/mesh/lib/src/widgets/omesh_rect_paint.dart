@@ -412,15 +412,23 @@ class OMeshRectPaint {
     // dithered patches are blended onto it before the only rounding to
     // 8 bits. Drawn under the layer, the layer's restore rounds a second
     // time without dither and the bands come back. With grain, it is drawn
-    // inside the layer too, where it gets grain.
-    final backgroundInLayer = dither || visibleGrain != null;
+    // inside the layer too, where it gets grain. A blend mode or an opacity
+    // applies to the layer, so it holds the background as well.
+    final blendMode = meshRect.blendMode;
+    final opacity = meshRect.opacity;
+    final backgroundInLayer = dither ||
+        visibleGrain != null ||
+        blendMode != OMeshBlendMode.normal ||
+        opacity < 1;
     final backgroundColor = meshRect.backgroundColor;
     if (backgroundColor != null && !backgroundInLayer) {
       canvas.drawRect(rect, Paint()..color = backgroundColor);
     }
     canvas.saveLayer(
       rect,
-      Paint(),
+      Paint()
+        ..blendMode = blendMode.mode
+        ..color = Color.from(alpha: opacity, red: 0, green: 0, blue: 0),
     );
 
     final count = patches.length;

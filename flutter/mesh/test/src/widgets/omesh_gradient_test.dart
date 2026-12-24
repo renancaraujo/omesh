@@ -15,7 +15,8 @@ final _mesh = OMeshRect(
   ],
 );
 
-Widget _gradient() => OMeshGradient(mesh: _mesh, size: const Size(100, 100));
+Widget _gradient() =>
+    OMeshGradient(meshes: [_mesh], size: const Size(100, 100));
 
 Finder get _meshPaint => find.descendant(
       of: find.byType(OMeshGradient),

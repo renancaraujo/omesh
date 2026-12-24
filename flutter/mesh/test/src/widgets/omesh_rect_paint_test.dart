@@ -181,12 +181,12 @@ void main() {
       expect(paint.tessellation, 4);
 
       expect(
-        () => OMeshGradient(mesh: _mesh2x2, tessellation: 0),
+        () => OMeshGradient(meshes: [_mesh2x2], tessellation: 0),
         throwsAssertionError,
       );
       expect(
         () => AnimatedOMeshGradient(
-          mesh: _mesh2x2,
+          meshes: [_mesh2x2],
           duration: Duration.zero,
           tessellation: 0,
         ),

@@ -512,6 +512,92 @@ void main() {
       });
     });
 
+    group('blend mode and opacity', () {
+      final mesh = OMeshRect(
+        width: 2,
+        height: 2,
+        vertices: [
+          (0.0, 0.0).v, (1.0, 0.0).v, //
+          (0.0, 1.0).v, (1.0, 1.0).v, //
+        ],
+        colors: List.filled(4, const Color(0xff0000ff)),
+      );
+
+      test('are normal and opaque by default', () {
+        expect(mesh.blendMode, OMeshBlendMode.normal);
+        expect(mesh.opacity, 1);
+      });
+
+      test('are kept by every other setter', () {
+        final set = mesh.copyWith(
+          blendMode: OMeshBlendMode.screen,
+          opacity: 0.4,
+        );
+        const color = Color(0xffff0000);
+        for (final changed in [
+          set.clone(),
+          set.copyWith(width: 2),
+          set.setVertices(mesh.vertices),
+          set.setVertex((0.1, 0.0).v, onIndex: 0),
+          set.setColors(mesh.colors),
+          set.setColor(color, onIndex: 0),
+          set.setFallbackColor(color),
+          set.setBackgroundColor(color),
+          set.setColorSpace(OMeshColorSpace.lab),
+          set.setSmoothColors(false),
+        ]) {
+          expect(changed.blendMode, OMeshBlendMode.screen);
+          expect(changed.opacity, 0.4);
+        }
+      });
+
+      test('are part of equality', () {
+        final blended = mesh.setBlendMode(OMeshBlendMode.screen);
+        final faded = mesh.setOpacity(0.5);
+
+        expect(blended, isNot(mesh));
+        expect(faded, isNot(mesh));
+        expect(blended, mesh.setBlendMode(OMeshBlendMode.screen));
+        expect(blended.hashCode, isNot(mesh.hashCode));
+        expect(faded.hashCode, isNot(mesh.hashCode));
+      });
+
+      test('opacity must be between 0 and 1', () {
+        for (final opacity in [-0.1, 1.1, double.nan]) {
+          expect(() => mesh.setOpacity(opacity), throwsAssertionError);
+        }
+      });
+
+      test('lerp fades the opacity and takes the blend mode of the end', () {
+        final from = mesh.setOpacity(0.2);
+        final to = mesh.copyWith(
+          opacity: 0.6,
+          blendMode: OMeshBlendMode.multiply,
+        );
+        final half = OMeshRect.lerp(from, to, 0.5);
+
+        expect(half.opacity, closeTo(0.4, 1e-9));
+        expect(half.blendMode, OMeshBlendMode.multiply);
+      });
+
+      test('lerpList pairs by position and fades what has no pair', () {
+        final a = mesh.setColor(const Color(0xff000000), onIndex: 0);
+        final b = mesh.setColor(const Color(0xffffffff), onIndex: 0);
+        final extra = mesh.setOpacity(0.8);
+
+        expect(OMeshRect.lerpList([a], [b, extra], 0), [a]);
+        expect(OMeshRect.lerpList([a], [b, extra], 1), [b, extra]);
+
+        final fadingIn = OMeshRect.lerpList([a], [b, extra], 0.25);
+        expect(fadingIn.first, OMeshRect.lerp(a, b, 0.25));
+        expect(fadingIn.last, extra.setOpacity(0.2));
+
+        final fadingOut = OMeshRect.lerpList([a, extra], [b], 0.25);
+        expect(fadingOut.first, OMeshRect.lerp(a, b, 0.25));
+        expect(fadingOut.last.opacity, closeTo(0.6, 1e-9));
+      });
+    });
+
     group('getHash', () {
       test('takes a codec with only mesh.dart imported', () {
         final mesh = OMeshRect(
