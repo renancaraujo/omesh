@@ -19,12 +19,12 @@ const _fill = Color(0x2bffffff);
 const _glass = Color(0xd9101013);
 const _settle = Duration(milliseconds: 320);
 
-/// Grows the mesh of [entry] out of [origin], the rectangle of its tile, and
-/// lays its knobs next to it.
+/// Grows the mesh of [entry] out of the rectangle of its tile, which [origin]
+/// gives each time it is asked, and lays its knobs next to it.
 void openExpanded(
   BuildContext context, {
   required GalleryEntry entry,
-  required Rect origin,
+  required Rect Function() origin,
 }) {
   final style = DefaultTextStyle.of(context).style;
   Navigator.of(context).push(
@@ -91,7 +91,9 @@ class ExpandedMesh extends StatefulWidget {
   });
 
   final GalleryEntry entry;
-  final Rect origin;
+
+  /// Where the tile is now, on the screen.
+  final Rect Function() origin;
   final Animation<double> animation;
 
   @override
@@ -164,6 +166,7 @@ class _ExpandedMeshState extends State<ExpandedMesh>
       curve.transform(c.value);
 
   void _setKnobs({required bool up}) {
+    if (up) _setFull(on: false);
     setState(() => knobsUp = up);
     _up.animateTo(up ? 1 : 0);
   }
@@ -181,6 +184,12 @@ class _ExpandedMeshState extends State<ExpandedMesh>
     });
     _whole.animateTo(on ? 1 : 0);
     setFullscreen(on: on);
+  }
+
+  /// Gives the display back and closes.
+  void _close() {
+    _setFull(on: false);
+    Navigator.of(context).pop();
   }
 
   void _setLayers({required bool on}) {
@@ -311,7 +320,7 @@ class _ExpandedMeshState extends State<ExpandedMesh>
                 narrow ? () => _setKnobs(up: false) : () => _setFull(on: true),
           ),
           const SizedBox(width: 8),
-          _CloseButton(onTap: () => Navigator.of(context).pop()),
+          _CloseButton(onTap: _close),
         ],
       ),
       const SizedBox(height: 12),
@@ -588,13 +597,18 @@ class _ExpandedMeshState extends State<ExpandedMesh>
       size.height - pad.bottom - 78,
     );
 
-    void toggleChrome() => setState(() => chrome = !chrome);
+    // The buttons stay as they are while the picture is on its way.
+    void toggleChrome() {
+      if (_whole.isAnimating) return;
+      setState(() => chrome = !chrome);
+    }
 
     return AnimatedBuilder(
       animation: _moving,
       builder: (context, _) {
         final v = _curve.value;
         final out = _eased(_whole, Curves.easeInOutCubic);
+        final over = (v * out).clamp(0.0, 1.0);
         final apart = _eased(_apart, Curves.easeInOutCubic);
         // A pile is made of the whole picture, never of a cropped one.
         final fill = _eased(_filled) * (1 - apart);
@@ -603,21 +617,20 @@ class _ExpandedMeshState extends State<ExpandedMesh>
         final room = Rect.lerp(pileRoom, between, out)!;
         return Stack(
           children: [
-            // Black around a picture that has the window.
+            // Black around a picture that has the window. It takes the taps
+            // until the picture is back beside the knobs.
             Positioned.fill(
               child: IgnorePointer(
-                ignoring: !full,
+                ignoring: !full && _whole.value == 0,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: toggleChrome,
-                  child: ColoredBox(
-                    color: Color.fromRGBO(0, 0, 0, out.clamp(0.0, 1.0)),
-                  ),
+                  onTap: full ? toggleChrome : null,
+                  child: ColoredBox(color: Color.fromRGBO(0, 0, 0, over)),
                 ),
               ),
             ),
             _picture(
-              Rect.lerp(widget.origin, rect, v)!,
+              Rect.lerp(widget.origin(), rect, v)!,
               (16 + 8 * v) * (1 - out),
               border: 1 - out,
               onTap: full ? toggleChrome : null,
@@ -640,7 +653,7 @@ class _ExpandedMeshState extends State<ExpandedMesh>
                   opacity: chrome ? 1 : 0,
                   duration: const Duration(milliseconds: 180),
                   child: Opacity(
-                    opacity: out.clamp(0.0, 1.0),
+                    opacity: over,
                     child: _chrome(pad, wide: true),
                   ),
                 ),
@@ -699,8 +712,7 @@ class _ExpandedMeshState extends State<ExpandedMesh>
             Positioned.fill(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap:
-                    knobsUp ? () => Navigator.of(context).pop() : toggleChrome,
+                onTap: knobsUp ? _close : toggleChrome,
                 child: ColoredBox(
                   color: Color.fromRGBO(
                     0,
@@ -712,7 +724,7 @@ class _ExpandedMeshState extends State<ExpandedMesh>
               ),
             ),
             _picture(
-              Rect.lerp(widget.origin, meshRect, v)!,
+              Rect.lerp(widget.origin(), meshRect, v)!,
               16 + (24 * up - 16) * v,
               border: 1 - v * (1 - up),
               onTap: knobsUp ? null : toggleChrome,
@@ -791,7 +803,7 @@ class _ExpandedMeshState extends State<ExpandedMesh>
             alignment: Alignment.topRight,
             child: _CloseButton(
               glass: true,
-              onTap: () => Navigator.of(context).pop(),
+              onTap: _close,
             ),
           ),
           Align(
@@ -887,12 +899,18 @@ class _ExpandedMeshState extends State<ExpandedMesh>
           if (_wideNow && full) {
             _setFull(on: false);
           } else {
-            Navigator.of(context).pop();
+            _close();
           }
         },
       },
       child: Focus(
         autofocus: true,
+        // A held key acts once.
+        onKeyEvent: (node, event) => event is KeyRepeatEvent &&
+                (event.logicalKey == LogicalKeyboardKey.escape ||
+                    event.logicalKey == LogicalKeyboardKey.keyF)
+            ? KeyEventResult.handled
+            : KeyEventResult.ignored,
         child: LayoutBuilder(
           builder: (context, constraints) {
             final size = constraints.biggest;

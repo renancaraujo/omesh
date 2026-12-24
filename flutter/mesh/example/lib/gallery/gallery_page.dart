@@ -260,13 +260,20 @@ class _GalleryTileState extends State<GalleryTile> {
     });
   }
 
+  Rect _place = Rect.zero;
+
+  /// Where the mesh of the tile is on the screen, or where it last was once
+  /// the tile is gone.
+  Rect _measure() {
+    final box = _meshKey.currentContext?.findRenderObject();
+    if (box is RenderBox && box.attached && box.hasSize) {
+      _place = box.localToGlobal(Offset.zero) & box.size;
+    }
+    return _place;
+  }
+
   void _expand() {
-    final box = _meshKey.currentContext!.findRenderObject()! as RenderBox;
-    openExpanded(
-      context,
-      entry: widget.entry,
-      origin: box.localToGlobal(Offset.zero) & box.size,
-    );
+    openExpanded(context, entry: widget.entry, origin: _measure);
   }
 
   @override
