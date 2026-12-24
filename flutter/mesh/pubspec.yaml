@@ -30,3 +30,4 @@ flutter:
   shaders:
     - shaders/omesh.frag
     - shaders/omesh_grain_noise.frag
+    - shaders/omesh_stack_grain.frag

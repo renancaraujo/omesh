@@ -252,7 +252,8 @@ class OMeshRect {
   final bool smoothColors;
 
   /// How the finished mesh is blended onto what is under it: the meshes before
-  /// it in the same [OMeshGradient], and what is painted behind them.
+  /// it in the same [OMeshGradient], and what is painted behind them. Under
+  /// [OMeshGradient.grain], several meshes blend only with each other.
   ///
   /// Defaults to [OMeshBlendMode.normal].
   final OMeshBlendMode blendMode;

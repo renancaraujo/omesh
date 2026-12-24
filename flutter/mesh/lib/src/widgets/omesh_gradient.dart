@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:ui';
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show kIsWasm, kIsWeb, listEquals;
 import 'package:flutter/widgets.dart';
+import 'package:mesh/internal_stuff.dart';
 import 'package:mesh/mesh.dart';
+import 'package:mesh/src/internal_stuff/grain_blender/grain_blender.dart';
 
 /// A [Widget] that renders a multi-color gradient over a
 /// tessellated Two-Dimensional mesh of vertices.
@@ -79,8 +81,13 @@ import 'package:mesh/mesh.dart';
 /// ```
 ///
 /// {@template omesh-grain}
-/// Use [grain] to add film grain or scatter to every mesh. See [OMeshGrain].
-/// Null draws them without either.
+/// Use [grain] to add film grain or scatter. See [OMeshGrain]. The film grain
+/// lies once over the finished picture of all the meshes, like a sheet of
+/// glass on top of them. Scatter moves the colors of each mesh. Null draws
+/// the meshes without either.
+///
+/// Under film grain, several meshes blend only with each other, not with what
+/// is painted behind the widget.
 /// {@endtemplate}
 ///
 /// ```dart
@@ -133,7 +140,7 @@ class OMeshGradient extends StatelessWidget {
   /// {@endtemplate}
   final bool dither;
 
-  /// Grain and scatter applied to every mesh.
+  /// The grain over the meshes, and their scatter.
   ///
   /// {@macro omesh-grain}
   final OMeshGrain? grain;
@@ -163,7 +170,8 @@ class OMeshGradient extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _ShaderPreloader(
-      withGrain: (grain?.amount ?? 0) > 0,
+      grainProgram:
+          (grain?.amount ?? 0) > 0 ? _GrainProgram.of(meshes.length) : null,
       (context, program) {
         Widget child = _OMeshGradient(
           program: program,
@@ -270,8 +278,8 @@ class AnimatedOMeshGradient extends StatelessWidget {
           'tessellation must be at least 1',
         );
 
-  /// Grain and scatter applied to every mesh. A change is animated like a
-  /// change of [meshes], with [OMeshGrain.lerp].
+  /// The grain over the meshes, and their scatter. A change is animated like
+  /// a change of [meshes], with [OMeshGrain.lerp].
   ///
   /// {@macro omesh-grain}
   final OMeshGrain? grain;
@@ -404,44 +412,39 @@ class OMeshShaderProvider {
 
   static FragmentProgram? _programCache;
 
-  static FragmentProgram? _grainProgramCache;
-  static Future<FragmentProgram?>? _grainProgramLoad;
-  static bool _grainProgramSettled = false;
+  /// The shader that draws the noise of the grain of one mesh.
+  static final _noise = _GrainProgram([
+    'packages/mesh/shaders/omesh_grain_noise.frag',
+    'shaders/omesh_grain_noise.frag',
+  ]);
+
+  /// The shader that lays grain over a finished stack of meshes.
+  static final _stackGrain = _GrainProgram([
+    'packages/mesh/shaders/omesh_stack_grain.frag',
+    'shaders/omesh_stack_grain.frag',
+  ]);
 
   /// Whether loading the grain shader has started.
   @visibleForTesting
-  static bool get debugGrainShaderLoadStarted => _grainProgramLoad != null;
+  static bool get debugGrainShaderLoadStarted => _noise.loadStarted;
 
   /// The asset keys the grain shader is looked for under, in order.
   @visibleForTesting
-  static List<String> debugGrainShaderAssetKeys = const [
-    'packages/mesh/shaders/omesh_grain_noise.frag',
-    'shaders/omesh_grain_noise.frag',
-  ];
+  static List<String> get debugGrainShaderAssetKeys => _noise.assetKeys;
+  static set debugGrainShaderAssetKeys(List<String> value) =>
+      _noise.assetKeys = value;
 
-  static Future<FragmentProgram?> _loadGrainProgram() =>
-      _grainProgramLoad ??= _fetchGrainProgram();
+  /// The asset keys the shader that lays grain over several meshes is
+  /// looked for under, in order.
+  @visibleForTesting
+  static List<String> get debugStackGrainShaderAssetKeys =>
+      _stackGrain.assetKeys;
+  static set debugStackGrainShaderAssetKeys(List<String> value) =>
+      _stackGrain.assetKeys = value;
 
-  /// Fetches the grain shader. A failure is reported once and disables
-  /// visible grain; the mesh itself still draws.
-  static Future<FragmentProgram?> _fetchGrainProgram() async {
-    try {
-      _grainProgramCache = await _fetchProgram(debugGrainShaderAssetKeys);
-    } catch (error, stackTrace) {
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stackTrace,
-          library: 'mesh',
-          context: ErrorDescription(
-            'while loading the grain shader; OMeshGrain.amount is ignored',
-          ),
-        ),
-      );
-    }
-    _grainProgramSettled = true;
-    return _grainProgramCache;
-  }
+  /// Loads the shader that lays grain over several meshes.
+  @visibleForTesting
+  static Future<void> debugLoadStackGrainShader() => _stackGrain.load();
 
   /// Loads the shader that draws [OMeshGrain.amount] grain.
   ///
@@ -449,7 +452,7 @@ class OMeshShaderProvider {
   /// drawn without it. [OMeshGradient] and [AnimatedOMeshGradient] load it
   /// on their own when given visible grain. Code that paints with
   /// [OMeshRectPaint] can await this before its first paint.
-  Future<void> loadGrainShader() => _loadGrainProgram();
+  Future<void> loadGrainShader() => _noise.load();
 
   static const _assetKeys = [
     'packages/mesh/shaders/omesh.frag',
@@ -506,9 +509,9 @@ class OMeshShaderProvider {
     if (shader != null) {
       return shader;
     }
-    final program = _grainProgramCache;
+    final program = _noise.program;
     if (program == null) {
-      unawaited(_loadGrainProgram());
+      unawaited(_noise.load());
       return null;
     }
     return _grainShader = program.fragmentShader();
@@ -529,13 +532,68 @@ class OMeshShaderProvider {
   }
 }
 
+/// A shader that draws grain, loaded the first time it is needed.
+class _GrainProgram {
+  _GrainProgram(this.assetKeys);
+
+  /// The shader that draws the grain of a gradient with [meshCount] meshes.
+  ///
+  /// The grain of several meshes is drawn from an image of them all. The
+  /// CanvasKit renderer copies such an image through main memory on every
+  /// paint, so there the grain is noise blended over the meshes, see
+  /// [canBlendGrain]. Where neither works, or the shader for several meshes
+  /// could not be loaded, each mesh draws its own grain.
+  static _GrainProgram of(int meshCount) {
+    final drawsImagesOnGpu = !canBlendGrain && (!kIsWeb || kIsWasm);
+    final stackGrain = OMeshShaderProvider._stackGrain;
+    final failed = stackGrain.settled && stackGrain.program == null;
+    return meshCount > 1 && drawsImagesOnGpu && !failed
+        ? stackGrain
+        : OMeshShaderProvider._noise;
+  }
+
+  /// The asset keys the shader is looked for under, in order.
+  List<String> assetKeys;
+
+  /// The shader, or null until it has loaded or if it could not be loaded.
+  FragmentProgram? program;
+
+  Future<void>? _load;
+
+  /// Whether loading has started.
+  bool get loadStarted => _load != null;
+
+  /// Whether loading has ended, with the shader or without it.
+  bool settled = false;
+
+  /// Loads the shader once. A failure is reported once; the mesh itself
+  /// still draws.
+  Future<void> load() => _load ??= _fetch();
+
+  Future<void> _fetch() async {
+    try {
+      program = await OMeshShaderProvider._fetchProgram(assetKeys);
+    } catch (error, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'mesh',
+          context: ErrorDescription('while loading a grain shader'),
+        ),
+      );
+    }
+    settled = true;
+  }
+}
+
 class _ShaderPreloader extends StatefulWidget {
-  const _ShaderPreloader(this.builder, {required this.withGrain});
+  const _ShaderPreloader(this.builder, {required this.grainProgram});
 
   final Widget Function(BuildContext, FragmentProgram) builder;
 
-  /// Whether to load the grain shader along with the mesh shader.
-  final bool withGrain;
+  /// The grain shader to load along with the mesh shader, if any.
+  final _GrainProgram? grainProgram;
 
   @override
   State<_ShaderPreloader> createState() => _ShaderPreloaderState();
@@ -548,8 +606,8 @@ class _ShaderPreloaderState extends State<_ShaderPreloader> {
   void initState() {
     super.initState();
 
-    if (widget.withGrain) {
-      unawaited(OMeshShaderProvider._loadGrainProgram());
+    if (widget.grainProgram case final grainProgram?) {
+      unawaited(grainProgram.load());
     }
 
     if (program != null) {
@@ -605,7 +663,11 @@ class _OMeshGradientState extends State<_OMeshGradient> {
   /// a shader holds the values of one patch.
   final List<OMeshRectPaint> paints = [];
 
-  bool _loadingGrainShader = false;
+  /// The grain shaders this state repaints for once they have loaded.
+  final Set<_GrainProgram> _awaitedGrainPrograms = {};
+
+  /// Lays grain over all the meshes together. Created on first use.
+  FragmentShader? _stackGrainShader;
 
   @override
   void initState() {
@@ -626,6 +688,7 @@ class _OMeshGradientState extends State<_OMeshGradient> {
     for (final paint in paints) {
       paint.shaderProvider.dispose();
     }
+    _stackGrainShader?.dispose();
     super.dispose();
   }
 
@@ -651,20 +714,47 @@ class _OMeshGradientState extends State<_OMeshGradient> {
   /// Loads the grain shader the first time visible grain is asked for,
   /// then repaints with it.
   void _loadGrainShaderIfNeeded() {
-    final grain = widget.grain;
-    if (grain == null ||
-        grain.amount <= 0 ||
-        _loadingGrainShader ||
-        OMeshShaderProvider._grainProgramSettled) {
-      return;
-    }
-    _loadingGrainShader = true;
+    if ((widget.grain?.amount ?? 0) <= 0) return;
+    final program = _GrainProgram.of(widget.meshes.length);
+    if (program.settled || !_awaitedGrainPrograms.add(program)) return;
     unawaited(
-      OMeshShaderProvider._loadGrainProgram().then((_) {
-        _loadingGrainShader = false;
-        if (mounted) setState(_markNeedsRepaint);
+      program.load().then((_) {
+        _awaitedGrainPrograms.remove(program);
+        if (!mounted) return;
+        setState(_markNeedsRepaint);
+        _loadGrainShaderIfNeeded();
       }),
     );
+  }
+
+  /// Whether the grain is noise blended over all the meshes together.
+  bool get _blendsGrain => widget.meshes.length > 1 && canBlendGrain;
+
+  /// Whether each mesh draws its own grain.
+  ///
+  /// While the shader for several meshes loads, meshes that can already draw
+  /// their own grain do, so grain does not go away when a mesh is added.
+  bool get _meshesDrawGrain {
+    if (_blendsGrain) return false;
+    final program = _GrainProgram.of(widget.meshes.length);
+    final noise = OMeshShaderProvider._noise;
+    return program == noise ||
+        (program.program == null && noise.program != null);
+  }
+
+  /// The shader that lays grain over all the meshes together, or null when
+  /// each mesh draws its own grain or there is none.
+  FragmentShader? _getStackGrainShader() {
+    final program = (widget.grain?.amount ?? 0) > 0
+        ? _GrainProgram.of(widget.meshes.length)
+        : null;
+    if (program == null ||
+        (program == OMeshShaderProvider._noise && !_blendsGrain)) {
+      // The shader holds the image of its last paint.
+      _stackGrainShader?.dispose();
+      return _stackGrainShader = null;
+    }
+    return _stackGrainShader ??= program.program?.fragmentShader();
   }
 
   void _markNeedsRepaint() {
@@ -684,18 +774,31 @@ class _OMeshGradientState extends State<_OMeshGradient> {
     final devicePixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ??
         View.maybeOf(context)?.devicePixelRatio ??
         1.0;
+    final grain = widget.grain;
+    final stackGrainShader = _getStackGrainShader();
+    // Scatter moves the colors of each mesh, so it stays with the meshes.
+    final meshGrain = _meshesDrawGrain ? grain : grain?.copyWith(amount: 0);
     for (final (index, paint) in paints.indexed) {
       paint
         ..meshRect = widget.meshes[index]
         ..tessellation = widget.tessellation
         ..debugMode = widget.debugMode
         ..dither = widget.dither
-        ..grain = widget.grain
+        ..grain = meshGrain
         ..devicePixelRatio = devicePixelRatio;
     }
     return Center(
       child: CustomPaint(
-        painter: _OMeshRectsPainter(paints: List.of(paints)),
+        painter: _OMeshRectsPainter(
+          paints: List.of(paints),
+          stackGrain: stackGrainShader == null || grain == null
+              ? null
+              : (
+                  shader: stackGrainShader,
+                  grain: grain,
+                  devicePixelRatio: devicePixelRatio,
+                ),
+        ),
         isComplex: widget.tessellation > 2,
         willChange: paints.any((paint) => paint.needsRepaint),
         size: widget.size ?? Size.infinite,
@@ -704,23 +807,63 @@ class _OMeshGradientState extends State<_OMeshGradient> {
   }
 }
 
+/// The grain laid once over all the meshes, and what it is drawn with.
+typedef _StackGrain = ({
+  FragmentShader shader,
+  OMeshGrain grain,
+  double devicePixelRatio,
+});
+
 class _OMeshRectsPainter extends CustomPainter {
   _OMeshRectsPainter({
     required this.paints,
+    required this.stackGrain,
   });
 
   final List<OMeshRectPaint> paints;
 
+  /// Null when each mesh draws its own grain, or there is none.
+  final _StackGrain? stackGrain;
+
   @override
   void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final stackGrain = this.stackGrain;
+    if (stackGrain == null) {
+      _paintMeshes(canvas, rect);
+      return;
+    }
+    if (canBlendGrain) {
+      paintStackGrainBlended(
+        canvas,
+        rect,
+        noise: stackGrain.shader,
+        grain: stackGrain.grain,
+        devicePixelRatio: stackGrain.devicePixelRatio,
+        paintStack: _paintMeshes,
+      );
+      return;
+    }
+    paintStackGrain(
+      canvas,
+      rect,
+      shader: stackGrain.shader,
+      grain: stackGrain.grain,
+      devicePixelRatio: stackGrain.devicePixelRatio,
+      paintStack: _paintMeshes,
+    );
+  }
+
+  void _paintMeshes(Canvas canvas, Rect rect) {
     for (final paint in paints) {
-      paint.paint(canvas, Offset.zero & size);
+      paint.paint(canvas, rect);
     }
   }
 
   @override
   bool shouldRepaint(_OMeshRectsPainter oldDelegate) {
     return paints.length != oldDelegate.paints.length ||
+        stackGrain != oldDelegate.stackGrain ||
         paints.any((paint) => paint.needsRepaint);
   }
 }
