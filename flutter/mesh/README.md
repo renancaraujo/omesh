@@ -473,7 +473,7 @@ OMeshGradient(
 
 `OMeshBlendMode` has the blend modes of the web. A mesh also blends with what is painted behind the widget where the meshes under it are see-through.
 
-`grain` lies once over the finished picture, like a sheet of glass on top of all the meshes. With grain, the meshes blend only with each other, not with what is behind the widget.
+`grain` lies once over the finished picture, like a sheet of glass on top of all the meshes. With grain, the meshes are blended with each other first, and what they make goes onto the page with the blend mode of the first mesh.
 
 `tessellation` and `dither` apply to every mesh. With `AnimatedOMeshGradient`, an added mesh fades in and a removed one fades out.
 
