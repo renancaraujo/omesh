@@ -206,20 +206,23 @@ void main() {
             opacity: opacity,
           );
           final one = await onPage([first]);
-          final two = await onPage(
-            [first, _flat(_blue).setOpacity(0)],
-            grain: noStrength,
-          );
-          // Dodge and burn divide by a channel, which makes a rounding step
-          // larger.
-          final divides =
-              mode == OMeshBlendMode.colorDodge ||
-              mode == OMeshBlendMode.colorBurn;
-          expect(
-            _maxDifference(one, two),
-            lessThanOrEqualTo(divides ? 6 : 2),
-            reason: '$mode at $opacity',
-          );
+          // Scatter does not change a flat color either.
+          for (final grain in [noStrength, const OMeshGrain(amount: 0)]) {
+            final two = await onPage(
+              [first, _flat(_blue).setOpacity(0)],
+              grain: grain,
+            );
+            // Dodge and burn divide by a channel, which makes a rounding step
+            // larger.
+            final divides =
+                mode == OMeshBlendMode.colorDodge ||
+                mode == OMeshBlendMode.colorBurn;
+            expect(
+              _maxDifference(one, two),
+              lessThanOrEqualTo(divides ? 6 : 2),
+              reason: '$mode at $opacity with $grain',
+            );
+          }
         }
       }
     });
@@ -300,7 +303,7 @@ void main() {
     testWidgets('blended, is not drawn where it has no size', (t) async {
       final noise = await noiseShader(t);
       var painted = 0;
-      void paint(Rect rect, double devicePixelRatio) => paintStackGrainBlended(
+      void paint(Rect rect, double devicePixelRatio) => paintStackGrainInLayers(
         canvas(),
         rect,
         noise: noise,
@@ -320,7 +323,7 @@ void main() {
       final noise = await noiseShader(t);
       final target = canvas();
       expect(
-        () => paintStackGrainBlended(
+        () => paintStackGrainInLayers(
           target,
           Offset.zero & _size,
           noise: noise,
@@ -382,21 +385,50 @@ void main() {
       expect(_maxDifference(plain, back), 0);
     });
 
-    testWidgets('leaves scatter with each mesh', (t) async {
+    testWidgets('is laid with one scatter over all of them', (t) async {
       await load(t);
       const scatter = OMeshGrain(amount: 0);
-      final stack = [
-        _mesh(const [_blue, _orange, _blue, _orange]),
-        _flat(_clear),
-      ];
-      final alone = await _render(t, stack, grain: scatter);
-      final noEffect = await _render(
-        t,
-        stack,
-        grain: const OMeshGrain(shadows: 0, midtones: 0, highlights: 0),
-      );
-      expect(_maxDifference(alone, await _render(t, stack)), greaterThan(5));
-      expect(_maxDifference(alone, noEffect), lessThanOrEqualTo(1));
+      final bottom = _mesh(const [_blue, _orange, _blue, _orange]);
+      final one = await _render(t, [bottom], grain: scatter);
+      final stack = [bottom, _flat(_clear), _flat(_clear)];
+      final many = await _render(t, stack, grain: scatter);
+      expect(_maxDifference(many, await _render(t, stack)), greaterThan(5));
+      expect(_maxDifference(many, one), lessThanOrEqualTo(1));
+    });
+
+    testWidgets('has the debug dots over the scatter', (t) async {
+      await load(t);
+      const scatter = OMeshGrain(amount: 0);
+      final stack = [_flat(_blue), _flat(_blue)];
+      Future<Uint8List> dots(OMeshGrain? grain) async {
+        await t.pumpWidget(
+          Align(
+            alignment: Alignment.topLeft,
+            child: RepaintBoundary(
+              key: _boundaryKey,
+              child: SizedBox.fromSize(
+                size: _size,
+                child: OMeshGradient(
+                  meshes: stack,
+                  grain: grain,
+                  dither: false,
+                  tessellation: 4,
+                  debugMode: DebugMode.dots,
+                ),
+              ),
+            ),
+          ),
+        );
+        return await _pixels(t);
+      }
+
+      final plain = await dots(null);
+      expect(_maxDifference(plain, await _render(t, stack)), greaterThan(50));
+      // Two dots in one place cancel out over the meshes, so compare with
+      // the dots of one mesh.
+      stack.removeLast();
+      final one = await dots(scatter);
+      expect(_maxDifference(one, await dots(null)), lessThanOrEqualTo(1));
     });
 
     testWidgets('frees the image of each paint', (t) async {

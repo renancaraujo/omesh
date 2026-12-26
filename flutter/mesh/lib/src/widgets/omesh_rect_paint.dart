@@ -5,11 +5,12 @@ import 'dart:ui';
 import 'package:cached_value/cached_value.dart';
 
 import 'package:flutter/foundation.dart'
-    show debugPrint, kDebugMode, visibleForTesting;
+    show debugPrint, internal, kDebugMode, visibleForTesting;
 
 import 'package:flutter_shaders/flutter_shaders.dart';
 import 'package:mesh/internal_stuff.dart';
 import 'package:mesh/mesh.dart';
+import 'package:mesh/src/internal_stuff/scatter_layer/scatter_layer.dart';
 
 /// A class that draws a [OMeshRect] into a [Canvas].
 ///
@@ -24,9 +25,9 @@ import 'package:mesh/mesh.dart';
 /// As on [OMeshGradient], the mesh is dithered by default. Pass
 /// `dither: false` to turn it off.
 ///
-/// Grain works as on an [OMeshGradient] with one mesh. Grain cells follow
-/// physical pixels, so pass the device pixel ratio of the target canvas.
-/// The mesh is drawn without grain until the grain shader has loaded:
+/// Grain and scatter work as on an [OMeshGradient] with one mesh. Their cells
+/// follow physical pixels, so pass the device pixel ratio of the target
+/// canvas. The mesh is drawn without them until their shaders have loaded:
 ///
 /// ```dart
 /// final provider = await OMeshShaderProvider.load();
@@ -148,10 +149,10 @@ class OMeshRectPaint({
 
   /// The number of physical pixels per logical pixel of the target canvas.
   ///
-  /// Used to draw [OMeshGrain.amount] grain at one cell per physical pixel.
-  /// A canvas does not carry this value, so widgets pass
+  /// Used to draw grain and scatter at one cell per physical pixel. A canvas
+  /// does not carry this value, so widgets pass
   /// `MediaQuery.devicePixelRatioOf(context)`. Defaults to 1. A value that
-  /// is not finite or not above 0 draws the mesh without that grain.
+  /// is not finite or not above 0 draws the mesh without either.
   double get devicePixelRatio => _devicePixelRatio;
   set devicePixelRatio(double value) {
     if (value == _devicePixelRatio) return;
@@ -316,6 +317,57 @@ class OMeshRectPaint({
 
   /// Paints the mesh into the given [canvas] and [rect].
   void paint(Canvas canvas, Rect rect) {
+    if (!_paintScattered(canvas, rect)) {
+      _paintGrained(canvas, rect);
+    }
+  }
+
+  /// Paints the mesh with its grain, scattered, and returns whether it did.
+  ///
+  /// Without scatter, or where it cannot be drawn, paints nothing.
+  bool _paintScattered(Canvas canvas, Rect rect) {
+    final grain = this.grain;
+    if (grain == null || grain.scatter <= 0) {
+      shaderProvider.releaseScatterShader();
+      return false;
+    }
+    final dpr = devicePixelRatio;
+    if (!rect.isFinite || !dpr.isFinite || dpr <= 0) return false;
+    final blendMode = meshRect.blendMode.mode;
+    if (canScatterLayer) {
+      paintStackGrainInLayers(
+        canvas,
+        rect,
+        noise: null,
+        grain: grain,
+        devicePixelRatio: dpr,
+        blendMode: blendMode,
+        paintStack: (canvas, rect) => _paintGrained(canvas, rect, alone: true),
+      );
+    } else {
+      final shader = shaderProvider.getScatterShader();
+      if (shader == null) return false;
+      paintStackGrain(
+        canvas,
+        rect,
+        shader: shader,
+        grain: grain,
+        devicePixelRatio: dpr,
+        blendMode: blendMode,
+        paintStack: (canvas, rect) => _paintMesh(canvas, rect, alone: true),
+      );
+    }
+    if (debugMode?.enableDots ?? false) {
+      paintDebugDots(canvas, rect);
+    }
+    return true;
+  }
+
+  /// Paints the mesh with its [OMeshGrain.amount] grain.
+  ///
+  /// With [alone], the mesh does not blend with what is under it, and has no
+  /// debug dots.
+  void _paintGrained(Canvas canvas, Rect rect, {bool alone = false}) {
     final grain = this.grain;
     final dpr = devicePixelRatio;
     if (grain == null ||
@@ -323,12 +375,12 @@ class OMeshRectPaint({
         !rect.isFinite ||
         !dpr.isFinite ||
         dpr <= 0) {
-      _paintMesh(canvas, rect);
+      _paintMesh(canvas, rect, alone: alone);
       return;
     }
     final noise = shaderProvider.getGrainShader();
     if (noise == null) {
-      _paintMesh(canvas, rect);
+      _paintMesh(canvas, rect, alone: alone);
       return;
     }
     noise
@@ -337,15 +389,21 @@ class OMeshRectPaint({
       ..setFloat(2, dpr)
       ..setFloat(3, (grain.seed % 997).toDouble());
     _noisePaint.shader = noise;
-    _paintMesh(canvas, rect, visibleGrain: grain);
+    _paintMesh(canvas, rect, visibleGrain: grain, alone: alone);
   }
 
   /// Paints the mesh into [canvas] at [rect], with the debug dots when they
   /// are enabled.
   ///
   /// With [visibleGrain], the mesh gets that grain, with the noise shader
-  /// already set on [_noisePaint].
-  void _paintMesh(Canvas canvas, Rect rect, {OMeshGrain? visibleGrain}) {
+  /// already set on [_noisePaint]. With [alone], it does not blend with what
+  /// is under it, and has no debug dots.
+  void _paintMesh(
+    Canvas canvas,
+    Rect rect, {
+    OMeshGrain? visibleGrain,
+    bool alone = false,
+  }) {
     _needsRepaint = false;
     // In every blend mode, a mesh with an opacity of 0 changes nothing.
     if (meshRect.opacity <= 0) return;
@@ -401,7 +459,7 @@ class OMeshRectPaint({
     // time without dither and the bands come back. With grain, it is drawn
     // inside the layer too, where it gets grain. A blend mode or an opacity
     // applies to the layer, so it holds the background as well.
-    final blendMode = meshRect.blendMode;
+    final blendMode = alone ? OMeshBlendMode.normal : meshRect.blendMode;
     final opacity = meshRect.opacity;
     final backgroundInLayer =
         dither ||
@@ -509,7 +567,7 @@ class OMeshRectPaint({
         kept.clear();
       }
     }
-    if (debugMode?.enableDots ?? false) {
+    if (!alone && (debugMode?.enableDots ?? false)) {
       _paintDebugDots(canvas, verticesMesh);
     }
     canvas.restore();
@@ -671,6 +729,12 @@ class OMeshRectPaint({
   /// The radius of a debug dot, in logical pixels.
   static const _debugDotRadius = 0.8;
 
+  /// Paints the debug dots of the mesh, whatever [debugMode] is.
+  @internal
+  void paintDebugDots(Canvas canvas, Rect rect) {
+    _paintDebugDots(canvas, RenderedOMeshRect(mesh: meshRect, rect: rect));
+  }
+
   /// Paints a dot on each vertex of the tessellated mesh, with the inverse
   /// of the color under it.
   void _paintDebugDots(Canvas canvas, RenderedOMeshRect verticesMesh) {
@@ -751,11 +815,9 @@ class OMeshRectPaint({
               ..setShaderVec4s(shaderColors, cornerIndices)
               ..setColorSpace(meshRect.colorSpace)
               ..setFloat(dither ? 1.0 : 0.0)
-              // Grain uniforms, in omesh.frag order: scatter, seed, pass,
-              // amount, the weights in shadows, midtones and highlights,
-              // then the background color and its strength.
-              ..setFloat(grain?.scatter ?? 0)
-              ..setFloat(((grain?.seed ?? 0) % 997).toDouble())
+              // Grain uniforms, in omesh.frag order: pass, amount, the
+              // weights in shadows, midtones and highlights, then the
+              // background color and its strength.
               ..setFloat(pass.index.toDouble());
             if (grainPass && grain != null) {
               s

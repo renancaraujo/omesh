@@ -1,6 +1,6 @@
-// Grain over a finished stack of meshes. The stack is an image, bound with
-// setImageSampler, and this shader is drawn over the painted rect with
-// drawRect.
+// Scatter and grain over a finished stack of meshes. The stack is an image,
+// bound with setImageSampler, and this shader is drawn over the painted rect
+// with drawRect.
 #version 460 core
 precision highp float;
 #include <flutter/runtime_effect.glsl>
@@ -12,6 +12,7 @@ uniform vec3 uWeights;    // grain weight in shadows, midtones and highlights
 uniform float uSeed;      // [0, 997)
 uniform vec2 uImageSize;  // image size, image px
 uniform vec2 uImageScale; // image px per logical px, at most uDpr
+uniform float uScatter;   // most a lookup moves on each axis, logical px (0 = off)
 uniform sampler2D uImage;
 
 out vec4 fragColor;
@@ -21,6 +22,13 @@ float hash13(vec3 p3) {
     p3 = fract(p3 * vec3(0.1031, 0.1030, 0.0973));
     p3 += dot(p3, p3.yxz + 33.33);
     return fract((p3.x + p3.y) * p3.z + (p3.y + p3.z) * p3.x);
+}
+
+// Dave Hoskins, "Hash without Sine" (MIT). Float-only: SkSL / GLES safe.
+vec3 hash33(vec3 p3) {
+    p3 = fract(p3 * vec3(0.1031, 0.1030, 0.0973));
+    p3 += dot(p3, p3.yxz + 33.33);
+    return fract((p3.xxy + p3.yxx) * p3.zyx);
 }
 
 // Uniform [0,1) -> triangular PDF [-1,1].
@@ -55,7 +63,22 @@ vec4 sampleImage(vec2 px) {
 
 void main() {
     vec2 local = FlutterFragCoord().xy - uOrigin;
-    vec4 color = sampleImage(local * uImageScale);
+    vec2 cell = mod(floor(local * uDpr), 4096.0);
+    vec2 px = local * uImageScale;
+    if (uScatter > 0.0) {
+        vec3 h = hash33(vec3(cell, uSeed + 0.5));
+        px += vec2(toTriangular(h.x), toTriangular(h.y)) * uScatter * uImageScale;
+        // A lookup past an edge folds back inside, so the edge pixels are not
+        // repeated in a line along it.
+        px = uImageSize - abs(uImageSize - abs(px));
+        px = clamp(px, vec2(0.5), uImageSize - 0.5);
+        // The offset is random, so at full size the nearest pixel will do,
+        // which is one lookup instead of four.
+        if (uImageScale.x >= uDpr && uImageScale.y >= uDpr) {
+            px = floor(px) + 0.5;
+        }
+    }
+    vec4 color = sampleImage(px);
     if (color.a > 0.0) {
         // Each channel moves at most its distance to 0 or 1, so nothing is
         // clipped and the average color stays where it was. A channel
@@ -65,7 +88,6 @@ void main() {
         vec3 hi = max(c, vec3(1.0));
         float y = dot(clamp(c, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
         float s = max(0.0, uAmount * grainResponse(y, uWeights));
-        vec2 cell = mod(floor(local * uDpr), 4096.0);
         float n = toTriangular(hash13(vec3(cell, uSeed + 0.5)));
         c += min(vec3(s), min(c - lo, hi - c)) * n;
         color.rgb = c * color.a;

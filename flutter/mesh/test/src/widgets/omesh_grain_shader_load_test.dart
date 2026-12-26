@@ -65,7 +65,9 @@ void main() {
 
     await tester.pumpWidget(_gradient(null));
     await tester.pumpWidget(_gradient(OMeshGrain.none));
-    await tester.pumpWidget(_gradient(const OMeshGrain(amount: 0)));
+    await tester.pumpWidget(
+      _gradient(const OMeshGrain(amount: 0, scatter: 0, shadows: 1)),
+    );
 
     expect(OMeshShaderProvider.debugGrainShaderLoadStarted, isFalse);
   });
@@ -82,6 +84,14 @@ void main() {
 
     await tester.runAsync(OMeshShaderProvider.debugLoadStackGrainShader);
     await tester.pump();
+    expect(await _redNoise(tester), greaterThan(5));
+    expect(OMeshShaderProvider.debugGrainShaderLoadStarted, isFalse);
+  });
+
+  testWidgets('scatter does not load the grain shader', (tester) async {
+    await tester.pumpWidget(
+      _gradient(const OMeshGrain(amount: 0.1, shadows: 1)),
+    );
     expect(await _redNoise(tester), greaterThan(5));
     expect(OMeshShaderProvider.debugGrainShaderLoadStarted, isFalse);
   });

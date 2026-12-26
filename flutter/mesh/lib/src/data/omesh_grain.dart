@@ -6,26 +6,33 @@ import 'package:flutter/foundation.dart';
 ///
 /// Two independent effects, each turned off by its zero value:
 ///
-/// * [scatter] moves the point where each pixel looks up its color by a
-///   small random offset, giving a sandy edge between colors without adding
-///   new colors.
+/// * [scatter] takes the color of each pixel from a random point close to
+///   it, one offset per physical pixel, giving a sandy edge between colors
+///   without adding new colors.
 /// * [amount] adds visible, brightness-weighted grain over the finished
 ///   mesh, one grain cell per physical pixel. [shadows], [midtones] and
 ///   [highlights] weight the grain by the brightness of each pixel. Near
 ///   black and white each color channel gets less grain, and none at 0 or
 ///   1, so the grain keeps the average color.
 ///
-/// In an `OMeshGradient` with several meshes, the grain ([amount] above
-/// zero) lies over all of them together: it follows the color they make on
-/// screen, whatever their blend modes and opacities. The meshes are drawn
-/// once into an image as large as the gradient, and the image is drawn with
-/// the grain. On the web with the CanvasKit renderer, the meshes are drawn
-/// once into a layer, and the grain is blended over it.
+/// Scatter lies over the finished gradient and stays in place while the mesh
+/// under it moves. A pixel near an edge of the gradient takes its color from
+/// inside it. A see-through edge of a mesh is scattered as its colors are.
 ///
-/// For one mesh, the grain draws each patch twice, once for the grain
-/// strength and once for the color, with noise over the layer between them,
-/// all in the layer the mesh is drawn in. [scatter] runs inside the mesh
-/// shader and costs almost nothing.
+/// In an `OMeshGradient` with several meshes, the grain ([amount] above
+/// zero) lies over all of them together too: it follows the color they make
+/// on screen, whatever their blend modes and opacities.
+///
+/// With scatter, or with the grain of several meshes, the meshes are drawn
+/// once into an image as large as the gradient, and the image is drawn with
+/// both effects. On the web with the CanvasKit renderer, the meshes are drawn
+/// once into a layer, the scatter is a filter on it, and the grain is blended
+/// over it.
+///
+/// For one mesh without scatter, the grain draws each patch twice, once for
+/// the grain strength and once for the color, with noise over the layer
+/// between them, all in the layer the mesh is drawn in. On the web with the
+/// CanvasKit renderer, one mesh with scatter takes its grain this way too.
 ///
 /// In a mesh drawn with its own grain, a see-through patch takes its grain
 /// from its own color over the background color of the mesh, and never more
@@ -54,7 +61,7 @@ import 'package:flutter/foundation.dart';
 ///   grain: const OMeshGrain(amount: 0.15, scatter: 0),
 /// );
 ///
-/// // Scatter only, with no extra pass.
+/// // Scatter only.
 /// OMeshGradient(
 ///   meshes: [mesh],
 ///   grain: const OMeshGrain(amount: 0, scatter: 24),
@@ -76,7 +83,8 @@ class const OMeshGrain({
   /// 0 turns the grain off. Around 0.05 is subtle; 0.2 is heavy.
   final double amount = 0.05,
 
-  /// Maximum random offset of each pixel's color lookup, in logical pixels.
+  /// The farthest a pixel takes its color from on each axis, in logical
+  /// pixels.
   ///
   /// 0 turns scatter off.
   final double scatter = 12,

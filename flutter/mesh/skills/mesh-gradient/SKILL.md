@@ -60,8 +60,8 @@ import 'package:mesh/mesh.dart';
     values above `30` paint as `30` (`OMeshRectPaint.maxTessellation`).
   - `Size? size` — preferred size; defaults to expanding (`Size.infinite`).
   - `bool dither = true` — ±1 step shader dither to remove 8-bit banding.
-  - `OMeshGrain? grain` — film grain over the finished picture of all the
-    meshes, and scatter of each mesh; `null` draws none.
+  - `OMeshGrain? grain` — film grain and scatter over the finished picture of
+    all the meshes; `null` draws none.
   - `bool? addRepaintBoundary` — defaults to `true`.
   - `DebugMode? debugMode` — `DebugMode.none` or `DebugMode.dots` (debug only).
 - **`AnimatedOMeshGradient`**: Implicitly animates `meshes` changes. Meshes are
@@ -361,10 +361,10 @@ For grain, also pass `grain` and the canvas's `devicePixelRatio`, and await
   vertex colors. On Impeller, translucent patches are rounded to 8 bits before
   blending over the background, so dithering only eliminates banding on opaque
   meshes.
-- **Grain cost:** A grain `amount` above `0` draws a single mesh twice on every
-  paint, and several meshes once, into an image. For animated meshes on slow
-  devices, use `amount: 0` and keep only `scatter`, which runs in the mesh
-  shader.
+- **Grain cost:** A grain `amount` above `0` without `scatter` draws a single
+  mesh twice on every paint. `scatter`, and the grain of several meshes, draw
+  the meshes once and go over the whole gradient once more. For animated
+  meshes on slow devices, try without grain.
 - **Avoid mesh folding:** Keep animated vertex offsets smaller than half the
   spacing to neighboring vertices so adjacent patches do not cross or invert.
 - **Visual design tool:** For bespoke art-directed meshes, suggest the
