@@ -34,13 +34,18 @@ float grainResponse(float y, vec3 w) {
     return mix(lo, w.z, smoothstep(0.5, 1.0, y));
 }
 
-// Blends the four image pixels around px, for an image drawn larger than
-// its own resolution.
-vec4 sampleBetweenPixels(vec2 px) {
-    vec2 p = px - 0.5;
+// The image at px, in image pixels. Between the centers of image pixels, as
+// when the image is drawn larger than it is, the four around px are blended.
+vec4 sampleImage(vec2 px) {
+    vec2 p = clamp(px, vec2(0.5), uImageSize - 0.5) - 0.5;
+    vec2 texel = 1.0 / uImageSize;
+    vec2 nearest = floor(p + 0.5);
+    vec2 off = abs(p - nearest);
+    if (max(off.x, off.y) < 1.0 / 256.0) {
+        return texture(uImage, (nearest + 0.5) * texel);
+    }
     vec2 i = floor(p);
     vec2 f = p - i;
-    vec2 texel = 1.0 / uImageSize;
     vec4 a = texture(uImage, (i + vec2(0.5, 0.5)) * texel);
     vec4 b = texture(uImage, (i + vec2(1.5, 0.5)) * texel);
     vec4 c = texture(uImage, (i + vec2(0.5, 1.5)) * texel);
@@ -50,13 +55,7 @@ vec4 sampleBetweenPixels(vec2 px) {
 
 void main() {
     vec2 local = FlutterFragCoord().xy - uOrigin;
-    vec2 px = local * uImageScale;
-    vec4 color;
-    if (uImageScale.x < uDpr || uImageScale.y < uDpr) {
-        color = sampleBetweenPixels(clamp(px, vec2(0.5), uImageSize - 0.5));
-    } else {
-        color = texture(uImage, px / uImageSize);
-    }
+    vec4 color = sampleImage(local * uImageScale);
     if (color.a > 0.0) {
         // Each channel moves at most its distance to 0 or 1, so nothing is
         // clipped and the average color stays where it was. A channel

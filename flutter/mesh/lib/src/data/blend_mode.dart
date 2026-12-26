@@ -12,6 +12,9 @@ enum OMeshBlendMode(
   /// The Flutter blend mode that draws it.
   final BlendMode mode,
 ) {
+  // The binary format stores the index of a mode, so the order must not
+  // change and a new mode goes last.
+
   /// Draws the mesh over what is under it.
   normal(BlendMode.srcOver),
 

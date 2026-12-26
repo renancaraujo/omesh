@@ -20,19 +20,22 @@ uniform float3 uWeights;
 half4 main(half4 noise, half4 below) {
   if (below.a <= 0.0) return below;
   float3 c = below.rgb / below.a;
-  float y = dot(c, float3(0.2126, 0.7152, 0.0722));
-  float lo = mix(uWeights.x, uWeights.y, smoothstep(0.0, 0.5, y));
-  float response = mix(lo, uWeights.z, smoothstep(0.5, 1.0, y));
+  float3 lo = min(c, float3(0.0));
+  float3 hi = max(c, float3(1.0));
+  float y = dot(clamp(c, 0.0, 1.0), float3(0.2126, 0.7152, 0.0722));
+  float low = mix(uWeights.x, uWeights.y, smoothstep(0.0, 0.5, y));
+  float response = mix(low, uWeights.z, smoothstep(0.5, 1.0, y));
   float s = max(0.0, uAmount * response);
   float n = noise.r * 2.0 - 1.0;
-  c += min(float3(s), min(c, 1.0 - c)) * n;
+  c += min(float3(s), min(c - lo, hi - c)) * n;
   return half4(half3(c * below.a), below.a);
 }
 ''';
 
 final JSObject? _effect = loadGrainBlender();
 
-/// Compiles the blender and draws with it once, off screen.
+/// Compiles the blender and draws with it once, off screen, with the blend
+/// mode [blendGrain] draws with.
 ///
 /// Returns null without the CanvasKit renderer, when CanvasKit lacks what the
 /// blender needs, and when the blender does not reach the paint Flutter draws
@@ -50,18 +53,21 @@ JSObject? loadGrainBlender() {
   }
   final recorder = PictureRecorder();
   final canvas = Canvas(recorder);
+  JSObject? effect;
+  var works = false;
   try {
-    final effect = effects.callMethod<JSObject?>(
+    effect = effects.callMethod<JSObject?>(
       'MakeForBlender'.toJS,
       _source.toJS,
     );
     if (effect == null) return null;
-    return _drawPaint(canvas, Paint(), effect, const OMeshGrain())
-        ? effect
-        : null;
+    final paint = Paint()..blendMode = BlendMode.dst;
+    works = _drawPaint(canvas, paint, effect, const OMeshGrain());
+    return works ? effect : null;
   } on Object {
     return null;
   } finally {
+    if (!works) effect?.callMethod<JSAny?>('delete'.toJS);
     recorder.endRecording().dispose();
   }
 }
@@ -116,9 +122,13 @@ bool _drawPaint(
   final drawPaint = skCanvas.getProperty<JSFunction>('drawPaint'.toJS);
   var used = false;
   skCanvas['drawPaint'] = ((JSObject canvas, JSObject paint) {
-    paint.callMethod<JSAny?>('setBlender'.toJS, blender);
+    try {
+      paint.callMethod<JSAny?>('setBlender'.toJS, blender);
+      used = true;
+    } on Object {
+      // Flutter frees its paint after this call, so nothing is thrown here.
+    }
     drawPaint.callAsFunction(canvas, paint);
-    used = true;
   }).toJSCaptureThis;
   try {
     canvas.drawPaint(paint);

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 
-import 'package:flutter/foundation.dart' show kIsWasm, kIsWeb, listEquals;
+import 'package:flutter/foundation.dart' show isSkwasm, kIsWeb, listEquals;
 import 'package:flutter/widgets.dart';
 import 'package:mesh/internal_stuff.dart';
 import 'package:mesh/mesh.dart';
@@ -86,8 +86,9 @@ import 'package:mesh/src/internal_stuff/grain_blender/grain_blender.dart';
 /// glass on top of them. Scatter moves the colors of each mesh. Null draws
 /// the meshes without either.
 ///
-/// Under film grain, several meshes blend only with each other, not with what
-/// is painted behind the widget.
+/// Under film grain, several meshes are blended with each other first. What
+/// they make goes onto the page with the [OMeshRect.blendMode] of the first
+/// one.
 /// {@endtemplate}
 ///
 /// ```dart
@@ -303,7 +304,8 @@ class const AnimatedOMeshGradient({
   Widget build(BuildContext context) {
     final curve = this.curve ?? Curves.linear;
     final grain = this.grain ?? OMeshGrain.none;
-    final meshes = _MeshList(this.meshes);
+    // A copy, so that a list the caller changes in place still animates.
+    final meshes = _MeshList(List.of(this.meshes));
     return RepaintBoundary(
       child: TweenAnimationBuilder<OMeshGrain>(
         tween: _OMeshGrainTween(begin: grain, end: grain),
@@ -407,6 +409,7 @@ class OMeshShaderProvider._(final FragmentProgram _program) {
   /// The asset keys the grain shader is looked for under, in order.
   @visibleForTesting
   static List<String> get debugGrainShaderAssetKeys => _noise.assetKeys;
+  @visibleForTesting
   static set debugGrainShaderAssetKeys(List<String> value) =>
       _noise.assetKeys = value;
 
@@ -415,6 +418,7 @@ class OMeshShaderProvider._(final FragmentProgram _program) {
   @visibleForTesting
   static List<String> get debugStackGrainShaderAssetKeys =>
       _stackGrain.assetKeys;
+  @visibleForTesting
   static set debugStackGrainShaderAssetKeys(List<String> value) =>
       _stackGrain.assetKeys = value;
 
@@ -519,7 +523,7 @@ class _GrainProgram(
   /// [canBlendGrain]. Where neither works, or the shader for several meshes
   /// could not be loaded, each mesh draws its own grain.
   static _GrainProgram of(int meshCount) {
-    final drawsImagesOnGpu = !canBlendGrain && (!kIsWeb || kIsWasm);
+    final drawsImagesOnGpu = !kIsWeb || isSkwasm;
     final stackGrain = OMeshShaderProvider._stackGrain;
     final failed = stackGrain.settled && stackGrain.program == null;
     return meshCount > 1 && drawsImagesOnGpu && !failed
@@ -640,6 +644,10 @@ class _OMeshGradientState() extends State<_OMeshGradient> {
   void didUpdateWidget(_OMeshGradient oldWidget) {
     super.didUpdateWidget(oldWidget);
     _matchPaintsToMeshes();
+    if (widget.grain != oldWidget.grain ||
+        widget.meshes.length != oldWidget.meshes.length) {
+      _markNeedsRepaint();
+    }
     _loadGrainShaderIfNeeded();
   }
 
@@ -739,9 +747,21 @@ class _OMeshGradientState() extends State<_OMeshGradient> {
     final stackGrainShader = _getStackGrainShader();
     // Scatter moves the colors of each mesh, so it stays with the meshes.
     final meshGrain = _meshesDrawGrain ? grain : grain?.copyWith(amount: 0);
+    // Under grain, several meshes are blended with each other first, and what
+    // they make goes onto the page with the blend mode of the first one. That
+    // mesh has nothing under it then, so it is drawn without the mode.
+    final groupBlendMode = widget.meshes.length > 1 && (grain?.amount ?? 0) > 0
+        ? widget.meshes.first.blendMode
+        : null;
     for (final (index, paint) in paints.indexed) {
+      var mesh = widget.meshes[index];
+      if (index == 0 &&
+          groupBlendMode != null &&
+          groupBlendMode != OMeshBlendMode.normal) {
+        mesh = mesh.setBlendMode(OMeshBlendMode.normal);
+      }
       paint
-        ..meshRect = widget.meshes[index]
+        ..meshRect = mesh
         ..tessellation = widget.tessellation
         ..debugMode = widget.debugMode
         ..dither = widget.dither
@@ -752,6 +772,7 @@ class _OMeshGradientState() extends State<_OMeshGradient> {
       child: CustomPaint(
         painter: _OMeshRectsPainter(
           paints: List.of(paints),
+          groupBlendMode: groupBlendMode,
           stackGrain: stackGrainShader == null || grain == null
               ? null
               : (
@@ -778,6 +799,10 @@ typedef _StackGrain = ({
 class _OMeshRectsPainter({
   required final List<OMeshRectPaint> paints,
 
+  /// How what the meshes make together goes onto the page. Null when each
+  /// mesh is blended onto the page on its own.
+  required final OMeshBlendMode? groupBlendMode,
+
   /// Null when each mesh draws its own grain, or there is none.
   required final _StackGrain? stackGrain,
 }) extends CustomPainter {
@@ -785,10 +810,22 @@ class _OMeshRectsPainter({
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final stackGrain = this.stackGrain;
+    final groupBlendMode = this.groupBlendMode;
     if (stackGrain == null) {
+      final blends =
+          groupBlendMode != null &&
+          (groupBlendMode != OMeshBlendMode.normal ||
+              paints.any(
+                (paint) => paint.meshRect.blendMode != OMeshBlendMode.normal,
+              ));
+      if (blends) {
+        canvas.saveLayer(rect, Paint()..blendMode = groupBlendMode.mode);
+      }
       _paintMeshes(canvas, rect);
+      if (blends) canvas.restore();
       return;
     }
+    final blendMode = (groupBlendMode ?? OMeshBlendMode.normal).mode;
     if (canBlendGrain) {
       paintStackGrainBlended(
         canvas,
@@ -796,6 +833,7 @@ class _OMeshRectsPainter({
         noise: stackGrain.shader,
         grain: stackGrain.grain,
         devicePixelRatio: stackGrain.devicePixelRatio,
+        blendMode: blendMode,
         paintStack: _paintMeshes,
       );
       return;
@@ -806,6 +844,7 @@ class _OMeshRectsPainter({
       shader: stackGrain.shader,
       grain: stackGrain.grain,
       devicePixelRatio: stackGrain.devicePixelRatio,
+      blendMode: blendMode,
       paintStack: _paintMeshes,
     );
   }
@@ -819,6 +858,7 @@ class _OMeshRectsPainter({
   @override
   bool shouldRepaint(_OMeshRectsPainter oldDelegate) {
     return paints.length != oldDelegate.paints.length ||
+        groupBlendMode != oldDelegate.groupBlendMode ||
         stackGrain != oldDelegate.stackGrain ||
         paints.any((paint) => paint.needsRepaint);
   }
