@@ -41,11 +41,14 @@ class const OMeshBinaryFormatCodec._({
     specVersion: 1,
   );
 
-  /// A compact and lossless binary format.
+  /// A compact binary format.
   ///
   /// Holds up to 255 meshes of up to 255 vertices in each dimension, and
-  /// preserves every coordinate, color and opacity exactly, including the color
-  /// space of each color.
+  /// preserves every coordinate and color exactly, including the color space of
+  /// each color.
+  ///
+  /// [OMeshRect.opacity] is rounded to steps of 0.5%. A mesh with an opacity
+  /// between two steps is not equal to itself after encoding and decoding.
   static const v2 = OMeshBinaryFormatCodec._(
     specVersion: 2,
   );
@@ -58,7 +61,7 @@ class const OMeshBinaryFormatCodec._({
   /// underflowing a non-zero value to zero), they are all stored as float32.
   /// Otherwise it falls back to lossless encoding: float32 when every
   /// coordinate is exact in float32 (including `±Infinity`), or float64.
-  /// Colors and opacity are kept exactly.
+  /// Colors are kept exactly, and opacity is rounded as in [v2].
   ///
   /// This is lossy: a mesh with coordinates that need more precision than
   /// that is not equal to itself after encoding and decoding.

@@ -10,18 +10,19 @@ doc: |
 
   Vertices are listed row by row, from the top-left corner.
 
-  Encoders are lossless by default: they pick the first lossless coordinate
-  encoding out of fixed16, float32, and float64, and for each color the first
-  lossless encoding out of uint8 (opaque or with alpha), fixed16, float32, and
-  float64. The opacity of a mesh uses the first lossless encoding out of opaque,
+  Encoders keep coordinates and colors lossless by default: they pick the first
+  lossless coordinate encoding out of fixed16, float32, and float64, and for
+  each color the first lossless encoding out of uint8 (opaque or with alpha),
   fixed16, float32, and float64.
+
+  Every encoder must round the opacity of a mesh to steps of 0.5%, as described
+  in opacity_raw.
 
   A compact encoder quantizes coordinates to fixed16 when every coordinate is in
   [-3.2768, 3.2767], else float32 when every coordinate is finite and fits in
   float32 without overflowing or underflowing a non-zero value to zero, else
   falls back to lossless encoding (float32 if every coordinate is exact in
-  float32, including ±Infinity, else float64), while keeping colors and
-  opacity lossless.
+  float32, including ±Infinity, else float64), while keeping colors lossless.
 
   For the legacy v1 format, see legacy/omesh_v1.ksy.
 
@@ -68,12 +69,6 @@ enums:
     13: saturation
     14: color
     15: luminosity
-
-  opacity_encoding:
-    0: opaque
-    1: fixed16
-    2: float32
-    3: float64
 
   color_space:
     0: srgb
@@ -128,31 +123,39 @@ types:
             - mesh_color_space::xy_y
             - mesh_color_space::oklab
         doc: Bits 0-2 of flags.
-      - id: opacity_encoding
-        type: b4
-        enum: opacity_encoding
+      - id: blend_mode
+        type: u1
+        enum: blend_mode
         valid:
           any-of:
-            - opacity_encoding::opaque
-            - opacity_encoding::fixed16
-            - opacity_encoding::float32
-            - opacity_encoding::float64
-        doc: Bits 4-7 of the blend byte.
-      - id: blend_mode
-        type: b4
-        enum: blend_mode
+            - blend_mode::normal
+            - blend_mode::multiply
+            - blend_mode::screen
+            - blend_mode::overlay
+            - blend_mode::darken
+            - blend_mode::lighten
+            - blend_mode::color_dodge
+            - blend_mode::color_burn
+            - blend_mode::hard_light
+            - blend_mode::soft_light
+            - blend_mode::difference
+            - blend_mode::exclusion
+            - blend_mode::hue
+            - blend_mode::saturation
+            - blend_mode::color
+            - blend_mode::luminosity
         doc: |
-          Bits 0-3 of the blend byte. How the mesh goes onto what is under it,
-          as defined in https://www.w3.org/TR/compositing-1/#blending.
-      - id: opacity
-        type:
-          switch-on: opacity_encoding
-          cases:
-            'opacity_encoding::fixed16': fixed16
-            'opacity_encoding::float32': f4
-            'opacity_encoding::float64': f8
-        if: opacity_encoding != opacity_encoding::opaque
-        doc: From 0 to 1. A mesh without it has an opacity of 1.
+          How the mesh goes onto what is under it, as defined in
+          https://www.w3.org/TR/compositing-1/#blending.
+      - id: opacity_raw
+        type: u1
+        valid:
+          max: 200
+        doc: |
+          The opacity of the whole mesh in steps of 0.5%, from 0 (invisible) to
+          200 (opaque). An encoder must store the integer nearest to
+          opacity * 200, with the product computed in float64. A product halfway
+          between two integers must be rounded up.
       - id: control_point_presence
         type: u1
         repeat: expr
@@ -203,6 +206,8 @@ types:
     instances:
       num_vertices:
         value: width * height
+      opacity:
+        value: opacity_raw / 200.0
 
   vertex:
     params:

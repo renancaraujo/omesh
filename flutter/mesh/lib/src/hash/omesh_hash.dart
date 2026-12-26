@@ -26,7 +26,8 @@ const _kSpecVersionMask = 0x3F;
 /// indicate that it is an O'Mesh hash.
 ///
 /// By default the meshes are encoded with [OMeshBinaryFormatCodec.v2], which is
-/// lossless. Pass [codec] to choose another format:
+/// lossless except for [OMeshRect.opacity], rounded to steps of 0.5%. Pass
+/// [codec] to choose another format:
 /// * [OMeshBinaryFormatCodec.v2Compact] for shorter hashes of meshes with
 ///   very precise coordinates, at the cost of rounding them.
 /// * [OMeshBinaryFormatCodec.v1] for hashes that can be read by versions of
@@ -40,7 +41,8 @@ const _kSpecVersionMask = 0x3F;
 ///   the mesh has more than 15 vertices in a dimension, a blend mode or an
 ///   opacity.
 /// * [codec] writes the v2 format and a mesh has a width or height outside
-///   2 to 255, or fewer vertices or colors than its width times its height.
+///   2 to 255, fewer vertices or colors than its width times its height, or an
+///   opacity outside 0 to 1.
 /// * [meshes] is empty or has more than 255 meshes.
 ///
 /// Throws a [FormatException] when [codec] is [OMeshBinaryFormatCodec.v1] and

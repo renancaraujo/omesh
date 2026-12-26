@@ -240,7 +240,7 @@ final List<_Fixture> _fixtures = [
     name: 'a very simple mesh',
     mesh: _verySimpleOMesh,
     v1Hash: 'OM:eAFjVGJAB_YfMITQJGAMuAAjg9vklf-BFKMBAMdnB5Q',
-    v2Hash: 'OM:wmNkYuJkgAB1AQgJgowcbpNXMjAyMAIAuDc',
+    v2Hash: 'OM:wmNkYuJkOMEABuoCEBIEGTncJq9kYGRgBAAXnw',
   ),
   (
     name: 'a simple mesh',
@@ -248,7 +248,7 @@ final List<_Fixture> _fixtures = [
     v1Hash: '''
 OM:eAFjNGaAgv1bqh66rxOpZrB_1B-j8fVQ__6VM0FgFoM9kAMUOWy_BKoCBuwvX-eyLVh8ncH-DkhDjKb9EwjNYP8RquUm1Ay4lg8wFR9gAgyoDPvnYNtjGFgZlmpn_Gdwm7zyP5C14D_Di1tX_jNMF135n5GJiZmFiZWJyQAAOTlFhA''',
     v2Hash: '''
-OM:wmNkZuZkgII_D8RW_OMxVWCcwMDAIyNoIDFHO4Z_AQODeom6AAjKtLByLNXO4HCbvBJIL-B4cesKx3TRlYxMTMwsTKxMTADDnw''',
+OM:wmNkZuZkOMEAAX8eiK34x2OqwDiBgYFHRtBAYo52DP8CBgb1EnUBEJRpYeVYqp3B4TZ5JZBewPHi1hWO6aIrGZmYmFmYWJmYAHrk''',
   ),
   (
     name: 'a custom mesh',
@@ -256,7 +256,7 @@ OM:wmNkZuZkgII_D8RW_OMxVWCcwMDAIyNoIDFHO4Z_AQODeom6AAjKtLByLNXO4HCbvBJIL-B4cesKx
     v1Hash: '''
 OM:eAFdUS1Mw0AUfqPlp5A0ExMoSFB49PJJsAMEAoFCFzskmcYgoALBZkCQQBBzDWAQLGEsZGMkS8vYwjLESgL2uOu7a8Je0nsv776fd6-ZzeBqWFqoFr6CSjFavcztE-oyFaM1c0EIy83ZvFcJbgxiMI6IdcMggiMu0M57imwFp9WCAqOxkgTudX5TCsOS8UCHcQ4ilsSTvmgl_XW0fu4Ot5d_8c7K6LLQHHqJ0CLazEQ_l8yAj0cVtdQh4qHxSUnghXk2BicqfITaYfQfQCbQS5z3CK-aoWew8SyJko2usio3Eeqh-_wqSk1TidFYIzCLiQ2ixoXZsfwdmhKzuxTVL_vmlUhR8wLO5NDtxZkgQfPq2JDH9a6ghtiRlfcg6PjgXNBSNiuo4_siM2HZk5Y1ZfE3PeM4zha5riv-ADA18mc''',
     v2Hash: '''
-OM:ggEFBBoAAAAwuQRAAAAAAP1E_nAKjP1EFFD84B7c_UQqMPzg_zgQBP7UC7gF3BDMFFASwBUYCigO2A88FkQXcBnIEGga9BlkFFAV4B1MDOQfQBS0JxAM5AAAGiwPoBdwC1QYOBPsG7wdTBosJxAaLPokKpQI_CowE4gq-B4ULIgpaCloCQjBqqII_wAYCP8AUwj_smYI0_9gCP9wyAiYg6kIIhAQCN6amgECAwQFAwMGAwMDBgMDAwcICQkJCA4ODtDJ''',
+OM:ggEFBBoAyAAAMLkEQAAAAAD9RP5wCoz9RBRQ_OAe3P1EKjD84P84EAT-1Au4BdwQzBRQEsAVGAooDtgPPBZEF3AZyBBoGvQZZBRQFeAdTAzkH0AUtCcQDOQAABosD6AXcAtUGDgT7Bu8HUwaLCcQGiz6JCqUCPwqMBOIKvgeFCyIKWgpaAkIwaqiCP8AGAj_AFMI_7JmCNP_YAj_cMgImIOpCCIQEAjempoBAgMEBQMDBgMDAwYDAwMHCAkJCQgODg6hwg''',
   ),
   (
     name: 'a complex mesh',
@@ -264,7 +264,7 @@ OM:ggEFBBoAAAAwuQRAAAAAAP1E_nAKjP1EFFD84B7c_UQqMPzg_zgQBP7UC7gF3BDMFFASwBUYCigO2
     v1Hash: '''
 OM:eAFlkD9MwlAQxq9QFStssOKKI3EVbwQXE1AnnZ0xbrrKzOKig4ssDpK4MZg0gbgYNaJBYzTEWosYQHFAjEt9f-49Bm_4aMvdd7_7jBW7XMl2CvGKvbPlpMvRbcAr-nDCNdsFfBbvOfs0MagW12YA38pR3mwf7fHaB-zLWXuXPOySfMAGG0gMaoDXIApv-Hu1qE3xTHW0qYM6tSnW03xdBtQ6fFIctVlR6HLQTsHSW15S-cN7K4Vq4vWC1yU25WnKwUJPDE7jo3TAW3JsigOj-C4zULQWdglK4XsSXzsr6AeKRsWLniDaGEET0wiarkDK_Z-1I3OwsEVwDl1XpwGHfntylVpp6A8urVaQrXVRYB8oet6XLwHeyX-wL88EnWCfB5f4BuwRne74oijJHCLw8eP70Ogw6Q2YfLb9TS7LAPMZH2BhlckiEyMcHoIRizGJx5kkk0MILOV8EYsRCAaDpjlmmuMToVBo0poKR-bg2P314dzt-n8jFURH''',
     v2Hash: '''
-OM:wmNkZbVkAIMFqxhWMQLpvyv-z-FM-Osi_Ob3FpkX_3g0bP5b_Cvg9eA8wh0i_IZtiawP5xENG66efzyCBqx3xK9wHhFzYfwimSJ0QNBA8oTAGe4dQjHyS4TfKB0RfiM1QeiAhg3_gr8rpHRY70imcB4Rv8K0ByQqKiH1RbSG64PoA-UPUjrKH8QLNGykI_5d0VjAu0b9hmSKZoZKiPoNzTMaNrwc737857j6-j_H26__Gd6_-F8MIkI4GOw8OBg8ozkY_KIZGHl4vjMwiooCCTk5IGFo-J2DKTgI7C9GJmZmZhYWVhYWNnYODg5OLm4eXo61j39xnHr8BgAroA''',
+OM:wmNkZbVkOMEAAgtWMaxiBNJ_V_yfw5nw10X4ze8tMi_-8WjY_Lf4V8DrwXmEO0T4DdsSWR_OIxo2XD3_eAQNWO-IX-E8IubC-EUyReiAoIHkCYEz3DuEYuSXCL9ROiL8RmqC0AENG_4Ff1dI6bDekUzhPCJ-hWkPSFRUQuqLaA3XB9EHyh-kdJQ_iBdo2EhH_LuisYB3jfoNyRTNDJUQ9RuaZzRseDne_fjPcfX1f463X_8zvH_xvxhEhHAw2HlwMHhGczD4RTMw8vB8Z2AUFQUScnJAwtDwOwdTcBDYX4xMzMzMLCysLCxs7BwcHJxc3Dy8HGsf_-I49fgNABYK''',
   ),
   (
     name: 'a mesh with colors with different color spaces',
@@ -272,7 +272,7 @@ OM:wmNkZbVkAIMFqxhWMQLpvyv-z-FM-Osi_Ob3FpkX_3g0bP5b_Cvg9eA8wh0i_IZtiawP5xENG66ef
     v1Hash: '''
 OM:eAFjNGaAgv1bqh66rxOpZrB_1B-j8fVQ__6VM0FgFoM9kAMUOWy_BKoCBuwvX-eyLVh8ncH-DkhDjKb9EwjNYP8RquUm1Ay4lg8wFR9gAgyoDPvnYNtjGFgZlmpn_GeCGWH_CGR51UP7J2dA4Cxco9vklf-BShf8Z5guuvI_IxMzCwMTKwNTBAMfH99_AKdAU24''',
     v2Hash: '''
-OM:wmNkZpZigII_D8RW_OMxVWCcwMDAIyNoIDFHO4Z_AQODeom6AAjKtLByLNXOEOJfIM4jmaIuwOE2eSVQYAHHdNGVjEzMLAxMrAxMHHx8fADc1w''',
+OM:wmNkZpZiOMEAAX8eiK34x2OqwDiBgYFHRtBAYo52DP8CBgb1EnUBEJRpYeVYqp0hxL9AnEcyRV2Aw23ySqDAAo7poisZmZhZGJhYGZg4-Pj4AB_Q''',
   ),
 ];
 
@@ -304,6 +304,41 @@ OMeshRect _grid(
             Color(0xff000000 | (i * 0x9e3779) & 0xffffff),
         ],
   );
+}
+
+/// A mesh with any [opacity], as the asserts of [OMeshRect] let through in a
+/// release build.
+class _OpacityOMesh(@override final double opacity)
+    extends Fake
+    implements OMeshRect {
+  final OMeshRect _mesh = _grid(2, 2);
+
+  @override
+  int get width => _mesh.width;
+
+  @override
+  int get height => _mesh.height;
+
+  @override
+  List<OVertex> get vertices => _mesh.vertices;
+
+  @override
+  List<Color?> get colors => _mesh.colors;
+
+  @override
+  OMeshColorSpace get colorSpace => _mesh.colorSpace;
+
+  @override
+  bool get smoothColors => _mesh.smoothColors;
+
+  @override
+  Color? get fallbackColor => _mesh.fallbackColor;
+
+  @override
+  Color? get backgroundColor => _mesh.backgroundColor;
+
+  @override
+  OMeshBlendMode get blendMode => _mesh.blendMode;
 }
 
 /// The hash of a single [mesh].
@@ -513,7 +548,7 @@ void main() {
       final mesh = _largeMesh(40);
       final hash = _hashOf(mesh);
 
-      expect((hash.length, _digest(hash)), (33254, 630986219));
+      expect((hash.length, _digest(hash)), (33257, 235682907));
       expect(_meshOf(hash), mesh);
     });
 
@@ -532,7 +567,7 @@ void main() {
 
       // Coordinate encoding bits 6-7 == 0 (fixed16).
       expect(OMeshBinaryFormatCodec.v2.encodeMesh(mesh)[4] >> 6, 0);
-      expect((hash.length, _digest(hash)), (19466, 680445544));
+      expect((hash.length, _digest(hash)), (19469, 851658861));
       expect(_meshOf(hash), mesh);
     });
 
@@ -544,7 +579,7 @@ void main() {
       );
       final hash = _hashOf(mesh);
 
-      expect((hash.length, _digest(hash)), (722, 193555854));
+      expect((hash.length, _digest(hash)), (726, 318426372));
       expect(_meshOf(hash), mesh);
     });
 
@@ -1070,7 +1105,8 @@ void main() {
           final count = width * height;
           final data = OMeshBinaryFormatCodec.v2.encodeMesh(mesh);
           final expectedLength =
-              6 + // version, count, w, h, flags, blend
+              7 + // version, count, w, h, flags, blend,
+              // opacity
               (count + 1) ~/ 2 + // control point presence nibbles
               count * 4 + // fixed16 (x, y)
               lenBytes + // palette length
@@ -1103,7 +1139,7 @@ void main() {
         );
 
         final data = OMeshBinaryFormatCodec.v2.encodeMesh(mesh);
-        expect(data[6] & 0x0F, 0x0F);
+        expect(data[7] & 0x0F, 0x0F);
         expect(OMeshBinaryFormatCodec.v2.decodeMesh(data), mesh);
         expect(_meshOf(_hashOf(mesh)), mesh);
       });
@@ -1220,8 +1256,8 @@ void main() {
         final infData = OMeshBinaryFormatCodec.v2.encodeMesh(
           _grid(2, 2, colors: [infColor, null, null, null]),
         );
-        expect(nanData[25], 4 << 3 | 1);
-        expect(infData[25], 3 << 3 | 1);
+        expect(nanData[26], 4 << 3 | 1);
+        expect(infData[26], 3 << 3 | 1);
       });
 
       test('supports odd vertex counts and negative coordinates', () {
@@ -1420,7 +1456,8 @@ void main() {
           1, // one mesh
           2, 2, // width and height
           9, // flags: lab (1) | smooth (8) | fixed16 (0 << 6)
-          0, // normal blend mode, opaque
+          0, // normal blend mode
+          200, // opacity: 1
           0, 0, // no control points
           0x00, 0x00, 0x00, 0x00, // (0, 0)
           0x27, 0x10, 0x00, 0x00, // (1, 0)
@@ -1438,9 +1475,9 @@ void main() {
             _grid(2, 2, colors: [color, null, null, null]),
           );
           // 1 (version) + 1 (count) + 2 (w,h) + 1 (flags) + 1 (blend) +
-          // 2 (presence) + 16 (4*4B) = 24.
-          expect(data[24], 1);
-          return data.sublist(25, data.length - 4);
+          // 1 (opacity) + 2 (presence) + 16 (4*4B) = 25.
+          expect(data[25], 1);
+          return data.sublist(26, data.length - 4);
         }
 
         List<int> int16(int value) =>
@@ -1569,8 +1606,8 @@ void main() {
         final topData = OMeshBinaryFormatCodec.v2.encodeMesh(top);
 
         expect(data, [2, 2, ...bottomData.skip(2), ...topData.skip(2)]);
-        // Screen (2), opacity in fixed16 (1 << 4): 0.6 = 6000 = 0x1770.
-        expect(topData.sublist(5, 8), [0x12, 0x17, 0x70]);
+        // Screen, then an opacity of 0.6 in steps of 0.5%.
+        expect(topData.sublist(5, 7), [2, 120]);
         expect(OMeshBinaryFormatCodec.v2.decode(data), [bottom, top]);
         expect(
           getMeshesFromHash(getHashFromMeshes([bottom, top])),
@@ -1578,15 +1615,19 @@ void main() {
         );
       });
 
-      test('writes each opacity with its shortest exact encoding', () {
-        for (final (opacity, encoding, bytes) in [
-          (1.0, 0, 0),
-          (0.0, 1, 2),
-          (0.7, 1, 2),
-          (0.12345, 3, 8),
-          (3 / 1048576, 2, 4), // exact in float32
-          (_nextUp(0.5), 3, 8),
-          (1 / 3, 3, 8),
+      test('rounds opacity to a byte in steps of 0.5%', () {
+        for (final (opacity, byte) in [
+          (0.0, 0),
+          (0.0024, 0),
+          (0.0025, 1), // halfway goes up
+          (0.005, 1),
+          (1 / 3, 67),
+          (0.5, 100),
+          (0.6373829104, 127),
+          (0.7, 140),
+          (0.9974, 199),
+          (0.9976, 200),
+          (1.0, 200),
         ]) {
           final mesh = _grid(2, 2).setOpacity(opacity);
           for (final codec in [
@@ -1594,12 +1635,37 @@ void main() {
             OMeshBinaryFormatCodec.v2Compact,
           ]) {
             final data = codec.encodeMesh(mesh);
-            final opaque = codec.encodeMesh(mesh.setOpacity(1));
+            final decoded = codec.decodeMesh(data);
 
-            expect(data[5] >> 4, encoding, reason: '$opacity');
-            expect(data.length - opaque.length, bytes, reason: '$opacity');
-            expect(codec.decodeMesh(data).opacity, opacity);
+            expect(data[6], byte, reason: '$opacity');
+            expect(decoded, mesh.setOpacity(byte / 200), reason: '$opacity');
+            expect(codec.encodeMesh(decoded), data, reason: '$opacity');
           }
+        }
+      });
+
+      test('throws an ArgumentError on an opacity outside 0 to 1', () {
+        for (final opacity in [1.001, 1.28, 2.0, -0.001, double.nan]) {
+          for (final codec in [
+            OMeshBinaryFormatCodec.v2,
+            OMeshBinaryFormatCodec.v2Compact,
+          ]) {
+            expect(
+              () => codec.encodeMesh(_OpacityOMesh(opacity)),
+              throwsArgumentError,
+              reason: '$opacity',
+            );
+          }
+        }
+        expect(OMeshBinaryFormatCodec.v2.encodeMesh(_OpacityOMesh(1))[6], 200);
+      });
+
+      test('keeps every whole and half percent of opacity exactly', () {
+        for (var i = 0; i <= 200; i++) {
+          final opacity = double.parse((i * 0.005).toStringAsFixed(3));
+          final mesh = _grid(2, 2).setOpacity(opacity);
+
+          expect(_roundTrip(mesh, OMeshBinaryFormatCodec.v2), mesh);
         }
       });
 
@@ -1645,18 +1711,10 @@ void main() {
           return _plainV2Data()..[index] = value;
         }
 
-        // The data up to the palette (24 bytes), then [palette] and indices.
+        // The data up to the palette (25 bytes), then [palette] and indices.
         Uint8List withPalette(List<int> palette, {int firstIndex = 0}) {
           return Uint8List.fromList(
-            [..._plainV2Data().take(24), ...palette, firstIndex, 0, 0, 0],
-          );
-        }
-
-        // The data with an opacity of [value] in fixed16.
-        Uint8List withOpacity(int value) {
-          final plain = _plainV2Data();
-          return Uint8List.fromList(
-            [...plain.take(5), 1 << 4, value >> 8, value, ...plain.skip(6)],
+            [..._plainV2Data().take(25), ...palette, firstIndex, 0, 0, 0],
           );
         }
 
@@ -1667,12 +1725,12 @@ void main() {
           'Unknown mesh color space 4': withByte(4, 0x08 | 4),
           'Unknown mesh color space 7': withByte(4, 0x08 | 7),
           'Unknown coordinate encoding 3': withByte(4, (3 << 6) | 9),
-          'Unknown opacity encoding 4': withByte(5, 4 << 4),
-          'Unknown opacity encoding 15': withByte(5, 15 << 4),
-          'Opacity 1.0001 out of range': withOpacity(10001),
-          'Opacity -0.0001 out of range': withOpacity(-1),
-          'Palette length 5 out of range': withByte(24, 5),
-          'Color index 1 out of range': withByte(25, 1),
+          'Unknown blend mode 16': withByte(5, 16),
+          'Unknown blend mode 255': withByte(5, 255),
+          'Opacity 1.005 out of range': withByte(6, 201),
+          'Opacity 1.275 out of range': withByte(6, 255),
+          'Palette length 5 out of range': withByte(25, 5),
+          'Color index 1 out of range': withByte(26, 1),
           'Color index 2 out of range': withPalette([
             1,
             1 << 3,
@@ -1714,7 +1772,7 @@ void main() {
           final count = width * height;
           return Uint8List.fromList([
             2, 1, width, height, // version, count, w, h
-            9, 0, // flags (fixed16), blend
+            9, 0, 200, // flags (fixed16), blend, opacity
             ...List.filled((count + 1) ~/ 2, 0), // no control points
             ...List.filled(count * 4, 0), // all (0, 0) in fixed16
             if (count <= 0xFF) 0 else ...[0, 0], // empty palette

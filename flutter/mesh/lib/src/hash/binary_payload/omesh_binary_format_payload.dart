@@ -24,7 +24,7 @@ class const OMeshBinaryFormatPayloadType({
   /// [OMeshRectV2PayloadType.compact].
   this;
 
-  /// The singleton lossless instance.
+  /// The singleton instance that keeps coordinates exactly.
   static const OMeshBinaryFormatPayloadType instance =
       OMeshBinaryFormatPayloadType();
 
