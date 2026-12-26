@@ -8,7 +8,7 @@ import 'package:mesh/src/hash/binary_payload/omesh_binary_format_payload.dart'
 export 'package:mesh/src/hash/binary_payload/omesh_binary_format_payload.dart'
     show OMeshBinaryFormat, OMeshBinaryFormatPayloadType;
 
-/// a [Codec] for [OMeshRect] to/from binary format.
+/// a [Codec] for the meshes of a gradient to/from binary format.
 ///
 /// This codec is used to encode and decode the mesh data in a binary format
 /// that can be used to store the mesh data in a file or send it over the
@@ -22,7 +22,7 @@ export 'package:mesh/src/hash/binary_payload/omesh_binary_format_payload.dart'
 /// The codecs differ only on how they encode. Every codec decodes every
 /// known spec version, so data encoded by [v1], [v2] or [v2Compact] can be
 /// decoded by any of them.
-class OMeshBinaryFormatCodec extends Codec<OMeshRect, Uint8List> {
+class OMeshBinaryFormatCodec extends Codec<List<OMeshRect>, Uint8List> {
   const OMeshBinaryFormatCodec._({
     required this.specVersion,
     this.compact = false,
@@ -30,8 +30,9 @@ class OMeshBinaryFormatCodec extends Codec<OMeshRect, Uint8List> {
 
   /// The original binary format.
   ///
-  /// Only supports meshes up to 15 vertices in each dimension, and stores
-  /// sRGB and extended sRGB colors with 8 bits per component.
+  /// Holds a single mesh of up to 15 vertices in each dimension, without
+  /// [OMeshRect.blendMode] or [OMeshRect.opacity], and stores sRGB and extended
+  /// sRGB colors with 8 bits per component.
   ///
   /// Prefer [v2] unless the data must be read by versions of this package
   /// prior to the introduction of [v2].
@@ -41,22 +42,22 @@ class OMeshBinaryFormatCodec extends Codec<OMeshRect, Uint8List> {
 
   /// A compact and lossless binary format.
   ///
-  /// Supports meshes up to 255 vertices in each dimension and preserves
-  /// every coordinate and color exactly, including the color space of each
-  /// color.
+  /// Holds up to 255 meshes of up to 255 vertices in each dimension, and
+  /// preserves every coordinate, color and opacity exactly, including the color
+  /// space of each color.
   static const v2 = OMeshBinaryFormatCodec._(
     specVersion: 2,
   );
 
   /// A [v2] codec that rounds coordinates for shorter output.
   ///
-  /// When every coordinate of the mesh is within `[-3.2768, 3.2767]`, they
+  /// When every coordinate of a mesh is within `[-3.2768, 3.2767]`, they
   /// are all rounded to steps of `1 / 10000`. Otherwise, when every
   /// coordinate is finite and fits in float32 (without overflowing or
   /// underflowing a non-zero value to zero), they are all stored as float32.
   /// Otherwise it falls back to lossless encoding: float32 when every
   /// coordinate is exact in float32 (including `±Infinity`), or float64.
-  /// Colors are kept exactly.
+  /// Colors and opacity are kept exactly.
   ///
   /// This is lossy: a mesh with coordinates that need more precision than
   /// that is not equal to itself after encoding and decoding.
@@ -72,22 +73,24 @@ class OMeshBinaryFormatCodec extends Codec<OMeshRect, Uint8List> {
   final bool compact;
 
   @override
-  Converter<Uint8List, OMeshRect> get decoder => _OMeshBinaryFormatDecoder();
+  Converter<Uint8List, List<OMeshRect>> get decoder =>
+      _OMeshBinaryFormatDecoder();
 
   @override
-  Converter<OMeshRect, Uint8List> get encoder => _OMeshBinaryFormatEncoder(
+  Converter<List<OMeshRect>, Uint8List> get encoder =>
+      _OMeshBinaryFormatEncoder(
         specVersion: specVersion,
         compact: compact,
       );
 }
 
-class _OMeshBinaryFormatDecoder extends Converter<Uint8List, OMeshRect> {
+class _OMeshBinaryFormatDecoder extends Converter<Uint8List, List<OMeshRect>> {
   @override
-  OMeshRect convert(Uint8List input) {
+  List<OMeshRect> convert(Uint8List input) {
     final reader = Payload.read(input);
     try {
       final format = reader.get(OMeshBinaryFormatPayloadType.instance);
-      return format.mesh;
+      return format.meshes;
       // Reading past the end of the data throws a different error on each
       // platform, each of them an ArgumentError.
       // ignore: avoid_catching_errors
@@ -97,7 +100,7 @@ class _OMeshBinaryFormatDecoder extends Converter<Uint8List, OMeshRect> {
   }
 }
 
-class _OMeshBinaryFormatEncoder extends Converter<OMeshRect, Uint8List> {
+class _OMeshBinaryFormatEncoder extends Converter<List<OMeshRect>, Uint8List> {
   _OMeshBinaryFormatEncoder({
     required this.specVersion,
     required this.compact,
@@ -108,10 +111,10 @@ class _OMeshBinaryFormatEncoder extends Converter<OMeshRect, Uint8List> {
   final bool compact;
 
   @override
-  Uint8List convert(OMeshRect input) {
+  Uint8List convert(List<OMeshRect> input) {
     final format = (
       specVersion: specVersion,
-      mesh: input,
+      meshes: input,
     );
 
     final writer = Payload.write()

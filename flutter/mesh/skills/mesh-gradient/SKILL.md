@@ -42,7 +42,7 @@ import 'package:mesh/mesh.dart';
   and `colors`, ordered row-major from top-left `(0.0, 0.0)` to bottom-right
   `(1.0, 1.0)`.
 - **`AnimatedOMeshGradient` is implicit.** Like `AnimatedContainer`, it
-  animates only when `mesh` changes between builds. For continuous looping
+  animates only when `meshes` change between builds. For continuous looping
   motion, drive `OMeshGradient` with an `AnimationController`.
 - **No `child` parameter.** Layer UI over a mesh gradient with `Stack`.
 - **Give finite bounds inside unbounded parents.** When `size` is `null`,
@@ -54,16 +54,19 @@ import 'package:mesh/mesh.dart';
 ## API Reference
 
 - **`OMeshGradient`**: Static/controller-driven widget.
-  - `required OMeshRect mesh`
+  - `required List<OMeshRect> meshes` — painted on top of each other, the first
+    one at the bottom. Pass `[mesh]` for a single mesh.
   - `int? tessellation` — subdivisions per patch side; default `12`, min `1`,
     values above `30` paint as `30` (`OMeshRectPaint.maxTessellation`).
   - `Size? size` — preferred size; defaults to expanding (`Size.infinite`).
   - `bool dither = true` — ±1 step shader dither to remove 8-bit banding.
-  - `OMeshGrain? grain` — film grain and scatter; `null` draws none.
+  - `OMeshGrain? grain` — film grain over the finished picture of all the
+    meshes, and scatter of each mesh; `null` draws none.
   - `bool? addRepaintBoundary` — defaults to `true`.
   - `DebugMode? debugMode` — `DebugMode.none` or `DebugMode.dots` (debug only).
-- **`AnimatedOMeshGradient`**: Implicitly animates `mesh` changes.
-  - `required OMeshRect mesh`, `required Duration duration`
+- **`AnimatedOMeshGradient`**: Implicitly animates `meshes` changes. Meshes are
+  paired by position; added ones fade in and removed ones fade out.
+  - `required List<OMeshRect> meshes`, `required Duration duration`
   - `Curve? curve` (defaults to `Curves.linear`), `int? tessellation`,
     `Size? size`, `bool dither = true`, `OMeshGrain? grain` (animated too),
     `DebugMode? debugMode`.
@@ -89,11 +92,17 @@ import 'package:mesh/mesh.dart';
     corners of the mesh.
   - `Color? backgroundColor` — drawn behind translucent colors or uncovered
     areas (default transparent).
+  - `OMeshBlendMode blendMode = OMeshBlendMode.normal` — how the mesh goes onto
+    what is under it. One of the web blend modes: `normal`, `multiply`,
+    `screen`, `overlay`, `darken`, `lighten`, `colorDodge`, `colorBurn`,
+    `hardLight`, `softLight`, `difference`, `exclusion`, `hue`, `saturation`,
+    `color`, `luminosity`.
+  - `double opacity = 1` — opacity of the whole mesh, background included.
   - Helpers: `OMeshRect.lerp(a, b, t)` (returns `b` if dimensions differ),
-    `OMeshRectTween(begin: a, end: b)`, `copyWith`, `clone`, `setVertices`,
+    `OMeshRect.lerpList(a, b, t)`, `OMeshRectTween(begin: a, end: b)`, `copyWith`, `clone`, `setVertices`,
     `setVertex(v, onIndex: i)`, `setColors`, `setColor(c, onIndex: i)`,
     `setFallbackColor`, `setBackgroundColor`, `setColorSpace`,
-    `setSmoothColors`.
+    `setSmoothColors`, `setBlendMode`, `setOpacity`.
 - **`OVertex` / `BezierOVertex`**:
   - Coordinates are normalized (`(0.0, 0.0)` top-left, `(1.0, 1.0)`
     bottom-right); values outside `[0.0, 1.0]` overscan and are clipped to the
@@ -104,11 +113,13 @@ import 'package:mesh/mesh.dart';
   - Supports unary `-`, `+`, `-`, `* double`, `lerpTo(to, t)`, `toOffset()`,
     `clone()`. Note that `x` and `y` are mutable—avoid mutating shared lists.
 - **Serialization (`OM:` hashes)**:
-  - `mesh.getHash()` and `OMeshRect.fromHash(hash: 'OM:...')` (`OM:` prefix is
-    optional when decoding).
-  - For low-level codecs or functions (`getHashFromMesh`, `getMeshFromHash`,
-    `OMeshBinaryFormatCodec.v2`, `.v2Compact`, `.v1`), import
-    `package:mesh/hash.dart`.
+  - `getHashFromMeshes(meshes)` and `getMeshesFromHash('OM:...')`, from
+    `package:mesh/hash.dart` (`OM:` prefix is optional when decoding).
+  - For a single mesh: `mesh.getHash()` and `OMeshRect.fromHash(hash: 'OM:...')`,
+    which throws if the hash holds more than one mesh.
+  - Codecs, also from `package:mesh/hash.dart`: `OMeshBinaryFormatCodec.v2`,
+    `.v2Compact`, `.v1`. `v1` holds a single mesh without a blend mode or
+    opacity.
 
 ## Recipes
 
@@ -131,20 +142,22 @@ class MeshBackground extends StatelessWidget {
       children: [
         Positioned.fill(
           child: OMeshGradient(
-            mesh: OMeshRect(
-              width: 3,
-              height: 3,
-              vertices: [
-                (0.0, 0.0).v, (0.5, 0.0).v, (1.0, 0.0).v, //
-                (0.0, 0.5).v, (0.42, 0.58).v, (1.0, 0.5).v, //
-                (0.0, 1.0).v, (0.5, 1.0).v, (1.0, 1.0).v, //
-              ],
-              colors: const [
-                Color(0xff1e1b4b), Color(0xff312e81), Color(0xff0f172a), //
-                Color(0xff7e22ce), Color(0xffec4899), Color(0xff0284c7), //
-                Color(0xff0f172a), Color(0xff0d9488), Color(0xff020617), //
-              ],
-            ),
+            meshes: [
+              OMeshRect(
+                width: 3,
+                height: 3,
+                vertices: [
+                  (0.0, 0.0).v, (0.5, 0.0).v, (1.0, 0.0).v, //
+                  (0.0, 0.5).v, (0.42, 0.58).v, (1.0, 0.5).v, //
+                  (0.0, 1.0).v, (0.5, 1.0).v, (1.0, 1.0).v, //
+                ],
+                colors: const [
+                  Color(0xff1e1b4b), Color(0xff312e81), Color(0xff0f172a), //
+                  Color(0xff7e22ce), Color(0xffec4899), Color(0xff0284c7), //
+                  Color(0xff0f172a), Color(0xff0d9488), Color(0xff020617), //
+                ],
+              ),
+            ],
           ),
         ),
         child,
@@ -219,20 +232,22 @@ class _AmbientMeshBackgroundState extends State<AmbientMeshBackground>
 
         return OMeshGradient(
           tessellation: widget.tessellation,
-          mesh: OMeshRect(
-            width: 3,
-            height: 3,
-            vertices: [
-              (0.0, 0.0).v, (top, 0.0).v, (1.0, 0.0).v, //
-              (0.0, left).v, (cx, cy).v, (1.0, right).v, //
-              (0.0, 1.0).v, (bottom, 1.0).v, (1.0, 1.0).v, //
-            ],
-            colors: const [
-              Color(0xff3b0764), Color(0xff1d4ed8), Color(0xff0f172a), //
-              Color(0xffdb2777), Color(0xff38bdf8), Color(0xff6366f1), //
-              Color(0xff0f172a), Color(0xff14b8a6), Color(0xff1e1b4b), //
-            ],
-          ),
+          meshes: [
+            OMeshRect(
+              width: 3,
+              height: 3,
+              vertices: [
+                (0.0, 0.0).v, (top, 0.0).v, (1.0, 0.0).v, //
+                (0.0, left).v, (cx, cy).v, (1.0, right).v, //
+                (0.0, 1.0).v, (bottom, 1.0).v, (1.0, 1.0).v, //
+              ],
+              colors: const [
+                Color(0xff3b0764), Color(0xff1d4ed8), Color(0xff0f172a), //
+                Color(0xffdb2777), Color(0xff38bdf8), Color(0xff6366f1), //
+                Color(0xff0f172a), Color(0xff14b8a6), Color(0xff1e1b4b), //
+              ],
+            ),
+          ],
         );
       },
     );
@@ -246,20 +261,22 @@ class _AmbientMeshBackgroundState extends State<AmbientMeshBackground>
 AnimatedOMeshGradient(
   duration: const Duration(milliseconds: 600),
   curve: Curves.easeInOut,
-  mesh: OMeshRect(
-    width: 3,
-    height: 3,
-    vertices: [
-      (0.0, 0.0).v, (0.5, 0.0).v, (1.0, 0.0).v, //
-      (0.0, 0.5).v, (active ? 0.65 : 0.35, 0.5).v, (1.0, 0.5).v, //
-      (0.0, 1.0).v, (0.5, 1.0).v, (1.0, 1.0).v, //
-    ],
-    colors: const [
-      Color(0xff6366f1), Color(0xff8b5cf6), Color(0xffec4899), //
-      Color(0xff0ea5e9), Color(0xfff43f5e), Color(0xfff59e0b), //
-      Color(0xff14b8a6), Color(0xff3b82f6), Color(0xff4f46e5), //
-    ],
-  ),
+  meshes: [
+    OMeshRect(
+      width: 3,
+      height: 3,
+      vertices: [
+        (0.0, 0.0).v, (0.5, 0.0).v, (1.0, 0.0).v, //
+        (0.0, 0.5).v, (active ? 0.65 : 0.35, 0.5).v, (1.0, 0.5).v, //
+        (0.0, 1.0).v, (0.5, 1.0).v, (1.0, 1.0).v, //
+      ],
+      colors: const [
+        Color(0xff6366f1), Color(0xff8b5cf6), Color(0xffec4899), //
+        Color(0xff0ea5e9), Color(0xfff43f5e), Color(0xfff59e0b), //
+        Color(0xff14b8a6), Color(0xff3b82f6), Color(0xff4f46e5), //
+      ],
+    ),
+  ],
 )
 ```
 
@@ -292,7 +309,24 @@ OMeshRect(
 )
 ```
 
-### 5. Direct `Canvas` Painting (`CustomPainter` / Flame)
+### 5. Several Meshes With Blend Modes
+
+The first mesh is at the bottom. Give the meshes above it see-through colors, a
+blend mode or an opacity, so the ones below show. `grain` lies once over all of
+them.
+
+```dart
+OMeshGradient(
+  meshes: [
+    night,
+    ember.copyWith(blendMode: OMeshBlendMode.screen),
+    haze.copyWith(blendMode: OMeshBlendMode.hardLight, opacity: 0.6),
+  ],
+  grain: const OMeshGrain(amount: 0.05, scatter: 0),
+)
+```
+
+### 6. Direct `Canvas` Painting (`CustomPainter` / Flame)
 
 Load an `OMeshShaderProvider` per mesh area and dispose it when done—do not
 share one provider instance across separate mesh gradient areas.
@@ -327,9 +361,10 @@ For grain, also pass `grain` and the canvas's `devicePixelRatio`, and await
   vertex colors. On Impeller, translucent patches are rounded to 8 bits before
   blending over the background, so dithering only eliminates banding on opaque
   meshes.
-- **Grain cost:** A grain `amount` above `0` draws each patch twice on every
-  paint. For animated meshes on slow devices, use `amount: 0` and keep only
-  `scatter`, which runs in the mesh shader.
+- **Grain cost:** A grain `amount` above `0` draws a single mesh twice on every
+  paint, and several meshes once, into an image. For animated meshes on slow
+  devices, use `amount: 0` and keep only `scatter`, which runs in the mesh
+  shader.
 - **Avoid mesh folding:** Keep animated vertex offsets smaller than half the
   spacing to neighboring vertices so adjacent patches do not cross or invert.
 - **Visual design tool:** For bespoke art-directed meshes, suggest the

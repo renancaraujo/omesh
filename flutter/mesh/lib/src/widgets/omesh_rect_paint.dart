@@ -24,7 +24,7 @@ import 'package:mesh/mesh.dart';
 /// As on [OMeshGradient], the mesh is dithered by default. Pass
 /// `dither: false` to turn it off.
 ///
-/// Grain works as on [OMeshGradient]. Grain cells follow
+/// Grain works as on an [OMeshGradient] with one mesh. Grain cells follow
 /// physical pixels, so pass the device pixel ratio of the target canvas.
 /// The mesh is drawn without grain until the grain shader has loaded:
 ///
@@ -362,6 +362,8 @@ class OMeshRectPaint {
   /// already set on [_noisePaint].
   void _paintMesh(Canvas canvas, Rect rect, {OMeshGrain? visibleGrain}) {
     _needsRepaint = false;
+    // In every blend mode, a mesh with an opacity of 0 changes nothing.
+    if (meshRect.opacity <= 0) return;
     _paintSize = rect.size;
 
     // Extract the current texture vertices, patches, shader colors and
@@ -412,15 +414,23 @@ class OMeshRectPaint {
     // dithered patches are blended onto it before the only rounding to
     // 8 bits. Drawn under the layer, the layer's restore rounds a second
     // time without dither and the bands come back. With grain, it is drawn
-    // inside the layer too, where it gets grain.
-    final backgroundInLayer = dither || visibleGrain != null;
+    // inside the layer too, where it gets grain. A blend mode or an opacity
+    // applies to the layer, so it holds the background as well.
+    final blendMode = meshRect.blendMode;
+    final opacity = meshRect.opacity;
+    final backgroundInLayer = dither ||
+        visibleGrain != null ||
+        blendMode != OMeshBlendMode.normal ||
+        opacity < 1;
     final backgroundColor = meshRect.backgroundColor;
     if (backgroundColor != null && !backgroundInLayer) {
       canvas.drawRect(rect, Paint()..color = backgroundColor);
     }
     canvas.saveLayer(
       rect,
-      Paint(),
+      Paint()
+        ..blendMode = blendMode.mode
+        ..color = Color.from(alpha: opacity, red: 0, green: 0, blue: 0),
     );
 
     final count = patches.length;

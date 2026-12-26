@@ -81,7 +81,7 @@ Future<Uint8List> _renderMesh(
 }) {
   return _render(
     tester,
-    OMeshGradient(mesh: mesh, dither: dither, tessellation: 4),
+    OMeshGradient(meshes: [mesh], dither: dither, tessellation: 4),
     size: size,
   );
 }
@@ -187,9 +187,9 @@ void main() {
 
   test('dither is on by default', () {
     final mesh = _flat(const Color(0xff808080));
-    expect(OMeshGradient(mesh: mesh).dither, isTrue);
+    expect(OMeshGradient(meshes: [mesh]).dither, isTrue);
     expect(
-      AnimatedOMeshGradient(mesh: mesh, duration: Duration.zero).dither,
+      AnimatedOMeshGradient(meshes: [mesh], duration: Duration.zero).dither,
       isTrue,
     );
     expect(meshPaint(mesh).dither, isTrue);
@@ -265,7 +265,7 @@ void main() {
       Future<Uint8List> render({required bool dither}) => _render(
             tester,
             AnimatedOMeshGradient(
-              mesh: mesh,
+              meshes: [mesh],
               duration: const Duration(milliseconds: 100),
               dither: dither,
             ),

@@ -57,6 +57,15 @@ class OMeshRectPayloadType extends PayloadType<OMeshRect> {
       );
     }
 
+    if (value.blendMode != OMeshBlendMode.normal || value.opacity != 1) {
+      throw ArgumentError.value(
+        value,
+        'mesh',
+        'the v1 binary format has no blend mode or opacity, '
+            'use OMeshBinaryFormatCodec.v2 instead',
+      );
+    }
+
     final widthHeight = value.width << 4 | value.height;
 
     writer.uint8(widthHeight);

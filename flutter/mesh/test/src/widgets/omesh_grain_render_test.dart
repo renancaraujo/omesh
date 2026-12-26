@@ -1681,7 +1681,7 @@ void main() {
       addTearDown(t.view.resetDevicePixelRatio);
       final pixels = await _render(
         t,
-        OMeshGradient(mesh: _flat(_mid), grain: _even),
+        OMeshGradient(meshes: [_flat(_mid)], grain: _even),
         pixelRatio: 2,
       );
       expect(pixels.flatBlockShare(2), lessThan(0.05));
@@ -1691,7 +1691,7 @@ void main() {
       await load(t);
       Widget gradient(OMeshGrain? grain) => OMeshGradient(
             key: const ValueKey('g'),
-            mesh: _flat(_mid),
+            meshes: [_flat(_mid)],
             grain: grain,
           );
       final plain = await _render(t, gradient(null));
@@ -1708,7 +1708,7 @@ void main() {
           Center(
             child: SizedBox.square(
               dimension: 32,
-              child: OMeshGradient(mesh: _flat(_mid), grain: _even),
+              child: OMeshGradient(meshes: [_flat(_mid)], grain: _even),
             ),
           ),
         );
@@ -1724,7 +1724,7 @@ void main() {
       final pixels = await _render(
         t,
         AnimatedOMeshGradient(
-          mesh: _flat(_mid),
+          meshes: [_flat(_mid)],
           duration: const Duration(milliseconds: 100),
           grain: _even,
         ),
@@ -1740,7 +1740,7 @@ void main() {
             child: SizedBox.square(
               dimension: 32,
               child: AnimatedOMeshGradient(
-                mesh: _flat(_mid),
+                meshes: [_flat(_mid)],
                 duration: const Duration(milliseconds: 100),
                 grain: grain,
               ),

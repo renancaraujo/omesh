@@ -15,15 +15,22 @@ import 'package:flutter/foundation.dart';
 ///   black and white each color channel gets less grain, and none at 0 or
 ///   1, so the grain keeps the average color.
 ///
-/// The grain ([amount] above zero) draws each patch of the mesh twice, once
-/// for the grain strength and once for the color, with noise over the layer
-/// between them, all in the layer the mesh is drawn in. [scatter] runs
-/// inside the mesh shader and costs almost nothing.
+/// In an `OMeshGradient` with several meshes, the grain ([amount] above
+/// zero) lies over all of them together: it follows the color they make on
+/// screen, whatever their blend modes and opacities. The meshes are drawn
+/// once into an image as large as the gradient, and the image is drawn with
+/// the grain. On the web with the CanvasKit renderer, the meshes are drawn
+/// once into a layer, and the grain is blended over it.
 ///
-/// A see-through patch takes its grain from its own color over the
-/// background color of the mesh, and never more than its own color allows.
-/// So the grain differs from the grain of the color on screen in these
-/// cases:
+/// For one mesh, the grain draws each patch twice, once for the grain
+/// strength and once for the color, with noise over the layer between them,
+/// all in the layer the mesh is drawn in. [scatter] runs inside the mesh
+/// shader and costs almost nothing.
+///
+/// In a mesh drawn with its own grain, a see-through patch takes its grain
+/// from its own color over the background color of the mesh, and never more
+/// than its own color allows. So the grain differs from the grain of the
+/// color on screen in these cases:
 ///
 /// * A channel of a see-through color at 0 gets no grain, and a low one gets
 ///   less, whatever lies under it. A see-through black over white has no
@@ -39,23 +46,23 @@ import 'package:flutter/foundation.dart';
 ///
 /// ```dart
 /// // Both effects, with the default strength.
-/// OMeshGradient(mesh: mesh, grain: const OMeshGrain());
+/// OMeshGradient(meshes: [mesh], grain: const OMeshGrain());
 ///
 /// // Heavy grain only.
 /// OMeshGradient(
-///   mesh: mesh,
+///   meshes: [mesh],
 ///   grain: const OMeshGrain(amount: 0.15, scatter: 0),
 /// );
 ///
 /// // Scatter only, with no extra pass.
 /// OMeshGradient(
-///   mesh: mesh,
+///   meshes: [mesh],
 ///   grain: const OMeshGrain(amount: 0, scatter: 24),
 /// );
 ///
 /// // Grain mostly in the shadows.
 /// OMeshGradient(
-///   mesh: mesh,
+///   meshes: [mesh],
 ///   grain: const OMeshGrain(shadows: 1, midtones: 0.5, highlights: 0),
 /// );
 /// ```

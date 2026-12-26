@@ -1,18 +1,21 @@
 import 'dart:async';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart' show isSkwasm, kIsWeb, listEquals;
 import 'package:flutter/widgets.dart';
+import 'package:mesh/internal_stuff.dart';
 import 'package:mesh/mesh.dart';
+import 'package:mesh/src/internal_stuff/grain_blender/grain_blender.dart';
 
 /// A [Widget] that renders a multi-color gradient over a
 /// tessellated Two-Dimensional mesh of vertices.
 ///
-/// Each vertex of the [mesh] has a color that is interpolated
+/// Each vertex of a mesh has a color that is interpolated
 /// trough a [OMeshRect.colorSpace] color space.
 ///
 /// This widget is useful for creating complex gradients with multiple colors.
 ///
-/// The [mesh] is tessellated into a grid of [OMeshRect.width]
+/// Each mesh is tessellated into a grid of [OMeshRect.width]
 /// * [OMeshRect.height] vertices, where each vertex is interpolated \
 /// from the surrounding vertices.
 ///
@@ -20,26 +23,43 @@ import 'package:mesh/mesh.dart';
 ///
 /// ```dart
 /// OMeshGradient(
-///  mesh: OMeshRect(
-///   width: 2,
-///   height: 2,
-///   vertices: [
-///     (0.0, 0.0).v,
-///     (1.0, 0.0).v,
-///     (0.0, 1.0).v,
-///     (1.0, 1.0).v,
+///   meshes: [
+///     OMeshRect(
+///       width: 2,
+///       height: 2,
+///       vertices: [
+///         (0.0, 0.0).v,
+///         (1.0, 0.0).v,
+///         (0.0, 1.0).v,
+///         (1.0, 1.0).v,
+///       ],
+///       colors: [
+///         Colors.red,
+///         Colors.green,
+///         Colors.blue,
+///         Colors.yellow,
+///       ],
+///       colorSpace: OMeshColorSpace.lab,
+///       smoothColors: true,
+///     ),
 ///   ],
-///   colors: [
-///     Colors.red,
-///     Colors.green,
-///     Colors.blue,
-///     Colors.yellow,
-///   ],
-///   colorSpace: OMeshColorSpace.lab,
-///   smoothColors: true,
-///  ),
 /// )
 /// ```
+///
+/// Several [meshes] are painted on top of each other, the first one at the
+/// bottom. Use [OMeshRect.blendMode] and [OMeshRect.opacity] to set how each
+/// one goes onto what is under it:
+///
+/// ```dart
+/// OMeshGradient(
+///   meshes: [
+///     night,
+///     ember.copyWith(blendMode: OMeshBlendMode.screen),
+///     haze.copyWith(blendMode: OMeshBlendMode.hardLight, opacity: 0.6),
+///   ],
+/// )
+/// ```
+///
 /// {@template tessellation-explanation}
 /// Use [tessellation] to control the number of vertices that will be
 /// interpolated between each vertex of the mesh. The higher the value,
@@ -53,21 +73,27 @@ import 'package:mesh/mesh.dart';
 /// Use [debugMode] to enable visual cues to assist the visualization of a
 /// mesh gradient.
 ///
-/// The mesh is dithered by default, which removes the bands of slow, dark
+/// The meshes are dithered by default, which removes the bands of slow, dark
 /// gradients. Set [dither] to false to turn it off:
 ///
 /// ```dart
-/// OMeshGradient(mesh: mesh, dither: false)
+/// OMeshGradient(meshes: [mesh], dither: false)
 /// ```
 ///
 /// {@template omesh-grain}
-/// Use [grain] to add film grain or scatter. See [OMeshGrain]. Null draws
-/// the mesh without either.
+/// Use [grain] to add film grain or scatter. See [OMeshGrain]. The film grain
+/// lies once over the finished picture of all the meshes, like a sheet of
+/// glass on top of them. Scatter moves the colors of each mesh. Null draws
+/// the meshes without either.
+///
+/// Under film grain, several meshes are blended with each other first. What
+/// they make goes onto the page with the [OMeshRect.blendMode] of the first
+/// one.
 /// {@endtemplate}
 ///
 /// ```dart
 /// OMeshGradient(
-///   mesh: mesh,
+///   meshes: [mesh],
 ///   // Grain of 5% and a scatter of up to 12 logical pixels.
 ///   grain: const OMeshGrain(amount: 0.05, scatter: 12),
 /// )
@@ -83,11 +109,11 @@ import 'package:mesh/mesh.dart';
 /// * [OMeshRect], a class that describes a mesh of vertices with colors.
 /// * [OMeshRectTween], a class that interpolates between two [OMeshRect].
 /// * [AnimatedOMeshGradient], an implicitly animated widget that animates
-/// whenever the [mesh] changes.
+/// whenever the [meshes] change.
 class OMeshGradient extends StatelessWidget {
-  /// Creates a new [OMeshGradient] with the given [mesh].
+  /// Creates a new [OMeshGradient] with the given [meshes].
   const OMeshGradient({
-    required this.mesh,
+    required this.meshes,
     super.key,
     this.debugMode,
     this.tessellation,
@@ -100,8 +126,8 @@ class OMeshGradient extends StatelessWidget {
           'tessellation must be at least 1',
         );
 
-  /// The mesh that will be rendered.
-  final OMeshRect mesh;
+  /// The meshes that will be rendered, the first one at the bottom.
+  final List<OMeshRect> meshes;
 
   /// Whether to enable dithering for the mesh gradient.
   ///
@@ -115,7 +141,7 @@ class OMeshGradient extends StatelessWidget {
   /// {@endtemplate}
   final bool dither;
 
-  /// Grain and scatter applied to the mesh.
+  /// The grain over the meshes, and their scatter.
   ///
   /// {@macro omesh-grain}
   final OMeshGrain? grain;
@@ -145,11 +171,12 @@ class OMeshGradient extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _ShaderPreloader(
-      withGrain: (grain?.amount ?? 0) > 0,
-      (context, shaderProvider) {
+      grainProgram:
+          (grain?.amount ?? 0) > 0 ? _GrainProgram.of(meshes.length) : null,
+      (context, program) {
         Widget child = _OMeshGradient(
-          shaderProvider: shaderProvider,
-          mesh: mesh,
+          program: program,
+          meshes: meshes,
           debugMode: debugMode,
           tessellation: tessellation ?? 12,
           size: size,
@@ -167,11 +194,12 @@ class OMeshGradient extends StatelessWidget {
   }
 }
 
-/// An implicitly animated widget that animates the [mesh] of an
+/// An implicitly animated widget that animates the [meshes] of an
 /// [OMeshGradient].
 ///
-/// A change in the [mesh] will be animated over the [duration] with the given
-/// [curve].
+/// A change in the [meshes] will be animated over the [duration] with the given
+/// [curve]. Meshes are paired by position. An added mesh fades in and a removed
+/// mesh fades out.
 ///
 /// Usage example:
 ///
@@ -189,35 +217,37 @@ class OMeshGradient extends StatelessWidget {
 ///     });
 ///   },
 ///   child: AnimatedOMeshGradient(
-///     mesh: OMeshRect(
-///       width: 3,
-///       height: 3,
-///       vertices: [
-///        (0.0, 0.0).v,
-///        (0.5, 0.0).v,
-///        (1.0, 0.0).v, // top row
+///     meshes: [
+///       OMeshRect(
+///         width: 3,
+///         height: 3,
+///         vertices: [
+///           (0.0, 0.0).v,
+///           (0.5, 0.0).v,
+///           (1.0, 0.0).v, // top row
 ///
-///        (0.0, 0.5).v,
-///        (center, center).v,
-///        (1.0, 0.5).v, // middle row
+///           (0.0, 0.5).v,
+///           (center, center).v,
+///           (1.0, 0.5).v, // middle row
 ///
-///        (0.0, 1.0).v,
-///        (0.5, 1.0).v,
-///        (1.0, 1.0).v, // bottom row
-///       ],
-///       colors: [
-///         Colors.red,
-///         Colors.green,
-///         Colors.blue,
-///         Colors.yellow,
-///         Colors.purple,
-///         Colors.orange,
-///         Colors.pink,
-///         Colors.teal,
-///         Colors.cyan,
-///       ],
-///       colorSpace: OMeshColorSpace.lab,
-///     ),
+///           (0.0, 1.0).v,
+///           (0.5, 1.0).v,
+///           (1.0, 1.0).v, // bottom row
+///         ],
+///         colors: [
+///           Colors.red,
+///           Colors.green,
+///           Colors.blue,
+///           Colors.yellow,
+///           Colors.purple,
+///           Colors.orange,
+///           Colors.pink,
+///           Colors.teal,
+///           Colors.cyan,
+///         ],
+///         colorSpace: OMeshColorSpace.lab,
+///       ),
+///     ],
 ///     duration: const Duration(seconds: 1),
 ///     curve: Curves.easeInOut,
 ///   ),
@@ -233,9 +263,9 @@ class OMeshGradient extends StatelessWidget {
 /// * [OMeshRectTween], a class that interpolates between two [OMeshRect].
 /// * [AnimatedContainer], a widget that animates changes in its properties.
 class AnimatedOMeshGradient extends StatelessWidget {
-  /// Creates a new [AnimatedOMeshGradient] with the given [mesh].
+  /// Creates a new [AnimatedOMeshGradient] with the given [meshes].
   const AnimatedOMeshGradient({
-    required this.mesh,
+    required this.meshes,
     required this.duration,
     this.curve,
     this.tessellation,
@@ -249,14 +279,14 @@ class AnimatedOMeshGradient extends StatelessWidget {
           'tessellation must be at least 1',
         );
 
-  /// Grain and scatter applied to the mesh. A change is animated like a
-  /// change of [mesh], with [OMeshGrain.lerp].
+  /// The grain over the meshes, and their scatter. A change is animated like
+  /// a change of [meshes], with [OMeshGrain.lerp].
   ///
   /// {@macro omesh-grain}
   final OMeshGrain? grain;
 
-  /// The mesh that will be rendered.
-  final OMeshRect mesh;
+  /// The meshes that will be rendered, the first one at the bottom.
+  final List<OMeshRect> meshes;
 
   /// Whether to add a plus or minus one color step dither that removes
   /// banding.
@@ -267,7 +297,7 @@ class AnimatedOMeshGradient extends StatelessWidget {
   /// The duration of the animation.
   final Duration duration;
 
-  /// The curve to apply when animating the [mesh].
+  /// The curve to apply when animating the [meshes].
   final Curve? curve;
 
   /// The number of vertices that will be interpolated between each
@@ -288,20 +318,22 @@ class AnimatedOMeshGradient extends StatelessWidget {
   Widget build(BuildContext context) {
     final curve = this.curve ?? Curves.linear;
     final grain = this.grain ?? OMeshGrain.none;
+    // A copy, so that a list the caller changes in place still animates.
+    final meshes = _MeshList(List.of(this.meshes));
     return RepaintBoundary(
       child: TweenAnimationBuilder<OMeshGrain>(
         tween: _OMeshGrainTween(begin: grain, end: grain),
         duration: duration,
         curve: curve,
         builder: (context, grain, _) {
-          return TweenAnimationBuilder<OMeshRect>(
-            tween: OMeshRectTween(begin: mesh, end: mesh),
+          return TweenAnimationBuilder<_MeshList>(
+            tween: _MeshListTween(begin: meshes, end: meshes),
             duration: duration,
             curve: curve,
-            builder: (context, mesh, _) {
+            builder: (context, meshes, _) {
               return OMeshGradient(
                 size: size,
-                mesh: mesh,
+                meshes: meshes.list,
                 debugMode: debugMode,
                 tessellation: tessellation,
                 addRepaintBoundary: false,
@@ -314,6 +346,34 @@ class AnimatedOMeshGradient extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A list of meshes that is equal to another with equal meshes, so that a
+/// rebuild with the same meshes does not restart the animation.
+@immutable
+class _MeshList {
+  const _MeshList(this.list);
+
+  final List<OMeshRect> list;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _MeshList && listEquals(other.list, list);
+
+  @override
+  int get hashCode => Object.hashAll(list);
+}
+
+/// Interpolates between two lists of meshes with [OMeshRect.lerpList].
+class _MeshListTween extends Tween<_MeshList> {
+  _MeshListTween({
+    required _MeshList super.begin,
+    required _MeshList super.end,
+  });
+
+  @override
+  _MeshList lerp(double t) =>
+      _MeshList(OMeshRect.lerpList(begin!.list, end!.list, t));
 }
 
 /// Interpolates between two [OMeshGrain] with [OMeshGrain.lerp].
@@ -354,52 +414,41 @@ class OMeshShaderProvider {
 
   static FragmentProgram? _programCache;
 
-  static OMeshShaderProvider? _loadFromCache() {
-    final program = _programCache;
-    if (program == null) {
-      return null;
-    }
-    return OMeshShaderProvider._(program);
-  }
+  /// The shader that draws the noise of the grain of one mesh.
+  static final _noise = _GrainProgram([
+    'packages/mesh/shaders/omesh_grain_noise.frag',
+    'shaders/omesh_grain_noise.frag',
+  ]);
 
-  static FragmentProgram? _grainProgramCache;
-  static Future<FragmentProgram?>? _grainProgramLoad;
-  static bool _grainProgramSettled = false;
+  /// The shader that lays grain over a finished stack of meshes.
+  static final _stackGrain = _GrainProgram([
+    'packages/mesh/shaders/omesh_stack_grain.frag',
+    'shaders/omesh_stack_grain.frag',
+  ]);
 
   /// Whether loading the grain shader has started.
   @visibleForTesting
-  static bool get debugGrainShaderLoadStarted => _grainProgramLoad != null;
+  static bool get debugGrainShaderLoadStarted => _noise.loadStarted;
 
   /// The asset keys the grain shader is looked for under, in order.
   @visibleForTesting
-  static List<String> debugGrainShaderAssetKeys = const [
-    'packages/mesh/shaders/omesh_grain_noise.frag',
-    'shaders/omesh_grain_noise.frag',
-  ];
+  static List<String> get debugGrainShaderAssetKeys => _noise.assetKeys;
+  @visibleForTesting
+  static set debugGrainShaderAssetKeys(List<String> value) =>
+      _noise.assetKeys = value;
 
-  static Future<FragmentProgram?> _loadGrainProgram() =>
-      _grainProgramLoad ??= _fetchGrainProgram();
+  /// The asset keys the shader that lays grain over several meshes is
+  /// looked for under, in order.
+  @visibleForTesting
+  static List<String> get debugStackGrainShaderAssetKeys =>
+      _stackGrain.assetKeys;
+  @visibleForTesting
+  static set debugStackGrainShaderAssetKeys(List<String> value) =>
+      _stackGrain.assetKeys = value;
 
-  /// Fetches the grain shader. A failure is reported once and disables
-  /// visible grain; the mesh itself still draws.
-  static Future<FragmentProgram?> _fetchGrainProgram() async {
-    try {
-      _grainProgramCache = await _fetchProgram(debugGrainShaderAssetKeys);
-    } catch (error, stackTrace) {
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stackTrace,
-          library: 'mesh',
-          context: ErrorDescription(
-            'while loading the grain shader; OMeshGrain.amount is ignored',
-          ),
-        ),
-      );
-    }
-    _grainProgramSettled = true;
-    return _grainProgramCache;
-  }
+  /// Loads the shader that lays grain over several meshes.
+  @visibleForTesting
+  static Future<void> debugLoadStackGrainShader() => _stackGrain.load();
 
   /// Loads the shader that draws [OMeshGrain.amount] grain.
   ///
@@ -407,7 +456,7 @@ class OMeshShaderProvider {
   /// drawn without it. [OMeshGradient] and [AnimatedOMeshGradient] load it
   /// on their own when given visible grain. Code that paints with
   /// [OMeshRectPaint] can await this before its first paint.
-  Future<void> loadGrainShader() => _loadGrainProgram();
+  Future<void> loadGrainShader() => _noise.load();
 
   static const _assetKeys = [
     'packages/mesh/shaders/omesh.frag',
@@ -464,9 +513,9 @@ class OMeshShaderProvider {
     if (shader != null) {
       return shader;
     }
-    final program = _grainProgramCache;
+    final program = _noise.program;
     if (program == null) {
-      unawaited(_loadGrainProgram());
+      unawaited(_noise.load());
       return null;
     }
     return _grainShader = program.fragmentShader();
@@ -487,40 +536,93 @@ class OMeshShaderProvider {
   }
 }
 
+/// A shader that draws grain, loaded the first time it is needed.
+class _GrainProgram {
+  _GrainProgram(this.assetKeys);
+
+  /// The shader that draws the grain of a gradient with [meshCount] meshes.
+  ///
+  /// The grain of several meshes is drawn from an image of them all. The
+  /// CanvasKit renderer copies such an image through main memory on every
+  /// paint, so there the grain is noise blended over the meshes, see
+  /// [canBlendGrain]. Where neither works, or the shader for several meshes
+  /// could not be loaded, each mesh draws its own grain.
+  static _GrainProgram of(int meshCount) {
+    final drawsImagesOnGpu = !kIsWeb || isSkwasm;
+    final stackGrain = OMeshShaderProvider._stackGrain;
+    final failed = stackGrain.settled && stackGrain.program == null;
+    return meshCount > 1 && drawsImagesOnGpu && !failed
+        ? stackGrain
+        : OMeshShaderProvider._noise;
+  }
+
+  /// The asset keys the shader is looked for under, in order.
+  List<String> assetKeys;
+
+  /// The shader, or null until it has loaded or if it could not be loaded.
+  FragmentProgram? program;
+
+  Future<void>? _load;
+
+  /// Whether loading has started.
+  bool get loadStarted => _load != null;
+
+  /// Whether loading has ended, with the shader or without it.
+  bool settled = false;
+
+  /// Loads the shader once. A failure is reported once; the mesh itself
+  /// still draws.
+  Future<void> load() => _load ??= _fetch();
+
+  Future<void> _fetch() async {
+    try {
+      program = await OMeshShaderProvider._fetchProgram(assetKeys);
+    } catch (error, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'mesh',
+          context: ErrorDescription('while loading a grain shader'),
+        ),
+      );
+    }
+    settled = true;
+  }
+}
+
 class _ShaderPreloader extends StatefulWidget {
-  const _ShaderPreloader(this.builder, {required this.withGrain});
+  const _ShaderPreloader(this.builder, {required this.grainProgram});
 
-  final Widget Function(BuildContext, OMeshShaderProvider) builder;
+  final Widget Function(BuildContext, FragmentProgram) builder;
 
-  /// Whether to load the grain shader along with the mesh shader.
-  final bool withGrain;
+  /// The grain shader to load along with the mesh shader, if any.
+  final _GrainProgram? grainProgram;
 
   @override
   State<_ShaderPreloader> createState() => _ShaderPreloaderState();
 }
 
 class _ShaderPreloaderState extends State<_ShaderPreloader> {
-  OMeshShaderProvider? shaderProvider;
+  FragmentProgram? program = OMeshShaderProvider._programCache;
 
   @override
   void initState() {
     super.initState();
 
-    if (widget.withGrain) {
-      unawaited(OMeshShaderProvider._loadGrainProgram());
+    if (widget.grainProgram case final grainProgram?) {
+      unawaited(grainProgram.load());
     }
 
-    final cached = OMeshShaderProvider._loadFromCache();
-    if (cached != null) {
-      shaderProvider = cached;
+    if (program != null) {
       return;
     }
 
     unawaited(
-      OMeshShaderProvider.load().then((provider) {
+      OMeshShaderProvider._loadProgram().then((loaded) {
         if (mounted) {
           setState(() {
-            shaderProvider = provider;
+            program = loaded;
           });
         }
       }),
@@ -528,35 +630,30 @@ class _ShaderPreloaderState extends State<_ShaderPreloader> {
   }
 
   @override
-  void dispose() {
-    shaderProvider?.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    if (shaderProvider == null) {
+    final program = this.program;
+    if (program == null) {
       return const SizedBox.shrink();
     }
-    return widget.builder(context, shaderProvider!);
+    return widget.builder(context, program);
   }
 }
 
 class _OMeshGradient extends StatefulWidget {
   const _OMeshGradient({
-    required this.mesh,
+    required this.meshes,
     required this.tessellation,
     required this.debugMode,
-    required this.shaderProvider,
+    required this.program,
     required this.dither,
     this.size,
     this.grain,
   });
 
-  final OMeshShaderProvider shaderProvider;
+  final FragmentProgram program;
   final bool dither;
   final OMeshGrain? grain;
-  final OMeshRect mesh;
+  final List<OMeshRect> meshes;
   final int tessellation;
   final DebugMode? debugMode;
   final Size? size;
@@ -566,91 +663,247 @@ class _OMeshGradient extends StatefulWidget {
 }
 
 class _OMeshGradientState extends State<_OMeshGradient> {
-  late final draw = OMeshRectPaint(
-    shaderProvider: widget.shaderProvider,
-    meshRect: widget.mesh,
-    debugMode: widget.debugMode,
-    tessellation: widget.tessellation,
-    dither: widget.dither,
-    grain: widget.grain,
-  );
+  /// The paint of each mesh, bottom first. Each has its own shaders, since
+  /// a shader holds the values of one patch.
+  final List<OMeshRectPaint> paints = [];
 
-  bool _loadingGrainShader = false;
+  /// The grain shaders this state repaints for once they have loaded.
+  final Set<_GrainProgram> _awaitedGrainPrograms = {};
+
+  /// Lays grain over all the meshes together. Created on first use.
+  FragmentShader? _stackGrainShader;
 
   @override
   void initState() {
     super.initState();
+    _matchPaintsToMeshes();
     _loadGrainShaderIfNeeded();
   }
 
   @override
   void didUpdateWidget(_OMeshGradient oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _matchPaintsToMeshes();
+    if (widget.grain != oldWidget.grain ||
+        widget.meshes.length != oldWidget.meshes.length) {
+      _markNeedsRepaint();
+    }
     _loadGrainShaderIfNeeded();
+  }
+
+  @override
+  void dispose() {
+    for (final paint in paints) {
+      paint.shaderProvider.dispose();
+    }
+    _stackGrainShader?.dispose();
+    super.dispose();
+  }
+
+  /// Adds or removes paints at the top until there is one for each mesh.
+  void _matchPaintsToMeshes() {
+    while (paints.length > widget.meshes.length) {
+      paints.removeLast().shaderProvider.dispose();
+    }
+    for (final mesh in widget.meshes.skip(paints.length)) {
+      paints.add(
+        OMeshRectPaint(
+          shaderProvider: OMeshShaderProvider._(widget.program),
+          meshRect: mesh,
+          debugMode: widget.debugMode,
+          tessellation: widget.tessellation,
+          dither: widget.dither,
+          grain: widget.grain,
+        ),
+      );
+    }
   }
 
   /// Loads the grain shader the first time visible grain is asked for,
   /// then repaints with it.
   void _loadGrainShaderIfNeeded() {
-    final grain = widget.grain;
-    if (grain == null ||
-        grain.amount <= 0 ||
-        _loadingGrainShader ||
-        OMeshShaderProvider._grainProgramSettled) {
-      return;
-    }
-    _loadingGrainShader = true;
+    if ((widget.grain?.amount ?? 0) <= 0) return;
+    final program = _GrainProgram.of(widget.meshes.length);
+    if (program.settled || !_awaitedGrainPrograms.add(program)) return;
     unawaited(
-      widget.shaderProvider.loadGrainShader().then((_) {
-        _loadingGrainShader = false;
-        if (mounted) setState(draw.markNeedsRepaint);
+      program.load().then((_) {
+        _awaitedGrainPrograms.remove(program);
+        if (!mounted) return;
+        setState(_markNeedsRepaint);
+        _loadGrainShaderIfNeeded();
       }),
     );
+  }
+
+  /// Whether the grain is noise blended over all the meshes together.
+  bool get _blendsGrain => widget.meshes.length > 1 && canBlendGrain;
+
+  /// Whether each mesh draws its own grain.
+  ///
+  /// While the shader for several meshes loads, meshes that can already draw
+  /// their own grain do, so grain does not go away when a mesh is added.
+  bool get _meshesDrawGrain {
+    if (_blendsGrain) return false;
+    final program = _GrainProgram.of(widget.meshes.length);
+    final noise = OMeshShaderProvider._noise;
+    return program == noise ||
+        (program.program == null && noise.program != null);
+  }
+
+  /// The shader that lays grain over all the meshes together, or null when
+  /// each mesh draws its own grain or there is none.
+  FragmentShader? _getStackGrainShader() {
+    final program = (widget.grain?.amount ?? 0) > 0
+        ? _GrainProgram.of(widget.meshes.length)
+        : null;
+    if (program == null ||
+        (program == OMeshShaderProvider._noise && !_blendsGrain)) {
+      // The shader holds the image of its last paint.
+      _stackGrainShader?.dispose();
+      return _stackGrainShader = null;
+    }
+    return _stackGrainShader ??= program.program?.fragmentShader();
+  }
+
+  void _markNeedsRepaint() {
+    for (final paint in paints) {
+      paint.markNeedsRepaint();
+    }
   }
 
   @override
   void reassemble() {
     super.reassemble();
-    draw.markNeedsRepaint();
+    _markNeedsRepaint();
   }
 
   @override
   Widget build(BuildContext context) {
+    final devicePixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ??
+        View.maybeOf(context)?.devicePixelRatio ??
+        1.0;
+    final grain = widget.grain;
+    final stackGrainShader = _getStackGrainShader();
+    // Scatter moves the colors of each mesh, so it stays with the meshes.
+    final meshGrain = _meshesDrawGrain ? grain : grain?.copyWith(amount: 0);
+    // Under grain, several meshes are blended with each other first, and what
+    // they make goes onto the page with the blend mode of the first one. That
+    // mesh has nothing under it then, so it is drawn without the mode.
+    final groupBlendMode = widget.meshes.length > 1 && (grain?.amount ?? 0) > 0
+        ? widget.meshes.first.blendMode
+        : null;
+    for (final (index, paint) in paints.indexed) {
+      var mesh = widget.meshes[index];
+      if (index == 0 &&
+          groupBlendMode != null &&
+          groupBlendMode != OMeshBlendMode.normal) {
+        mesh = mesh.setBlendMode(OMeshBlendMode.normal);
+      }
+      paint
+        ..meshRect = mesh
+        ..tessellation = widget.tessellation
+        ..debugMode = widget.debugMode
+        ..dither = widget.dither
+        ..grain = meshGrain
+        ..devicePixelRatio = devicePixelRatio;
+    }
     return Center(
       child: CustomPaint(
-        painter: _OMeshRectPainter(
-          draw: draw
-            ..meshRect = widget.mesh
-            ..tessellation = widget.tessellation
-            ..debugMode = widget.debugMode
-            ..dither = widget.dither
-            ..grain = widget.grain
-            ..devicePixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ??
-                View.maybeOf(context)?.devicePixelRatio ??
-                1.0,
+        painter: _OMeshRectsPainter(
+          paints: List.of(paints),
+          groupBlendMode: groupBlendMode,
+          stackGrain: stackGrainShader == null || grain == null
+              ? null
+              : (
+                  shader: stackGrainShader,
+                  grain: grain,
+                  devicePixelRatio: devicePixelRatio,
+                ),
         ),
-        isComplex: draw.tessellation > 2,
-        willChange: draw.needsRepaint,
+        isComplex: widget.tessellation > 2,
+        willChange: paints.any((paint) => paint.needsRepaint),
         size: widget.size ?? Size.infinite,
       ),
     );
   }
 }
 
-class _OMeshRectPainter extends CustomPainter {
-  _OMeshRectPainter({
-    required this.draw,
+/// The grain laid once over all the meshes, and what it is drawn with.
+typedef _StackGrain = ({
+  FragmentShader shader,
+  OMeshGrain grain,
+  double devicePixelRatio,
+});
+
+class _OMeshRectsPainter extends CustomPainter {
+  _OMeshRectsPainter({
+    required this.paints,
+    required this.groupBlendMode,
+    required this.stackGrain,
   });
 
-  final OMeshRectPaint draw;
+  final List<OMeshRectPaint> paints;
+
+  /// How what the meshes make together goes onto the page. Null when each
+  /// mesh is blended onto the page on its own.
+  final OMeshBlendMode? groupBlendMode;
+
+  /// Null when each mesh draws its own grain, or there is none.
+  final _StackGrain? stackGrain;
 
   @override
   void paint(Canvas canvas, Size size) {
-    draw.paint(canvas, Offset.zero & size);
+    final rect = Offset.zero & size;
+    final stackGrain = this.stackGrain;
+    final groupBlendMode = this.groupBlendMode;
+    if (stackGrain == null) {
+      final blends = groupBlendMode != null &&
+          (groupBlendMode != OMeshBlendMode.normal ||
+              paints.any(
+                (paint) => paint.meshRect.blendMode != OMeshBlendMode.normal,
+              ));
+      if (blends) {
+        canvas.saveLayer(rect, Paint()..blendMode = groupBlendMode.mode);
+      }
+      _paintMeshes(canvas, rect);
+      if (blends) canvas.restore();
+      return;
+    }
+    final blendMode = (groupBlendMode ?? OMeshBlendMode.normal).mode;
+    if (canBlendGrain) {
+      paintStackGrainBlended(
+        canvas,
+        rect,
+        noise: stackGrain.shader,
+        grain: stackGrain.grain,
+        devicePixelRatio: stackGrain.devicePixelRatio,
+        blendMode: blendMode,
+        paintStack: _paintMeshes,
+      );
+      return;
+    }
+    paintStackGrain(
+      canvas,
+      rect,
+      shader: stackGrain.shader,
+      grain: stackGrain.grain,
+      devicePixelRatio: stackGrain.devicePixelRatio,
+      blendMode: blendMode,
+      paintStack: _paintMeshes,
+    );
+  }
+
+  void _paintMeshes(Canvas canvas, Rect rect) {
+    for (final paint in paints) {
+      paint.paint(canvas, rect);
+    }
   }
 
   @override
-  bool shouldRepaint(_OMeshRectPainter oldDelegate) {
-    return draw.needsRepaint;
+  bool shouldRepaint(_OMeshRectsPainter oldDelegate) {
+    return paints.length != oldDelegate.paints.length ||
+        groupBlendMode != oldDelegate.groupBlendMode ||
+        stackGrain != oldDelegate.stackGrain ||
+        paints.any((paint) => paint.needsRepaint);
   }
 }

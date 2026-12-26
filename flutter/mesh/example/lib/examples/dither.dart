@@ -9,21 +9,23 @@ OMeshGradient(
   // Dither is on by default and removes the bands of slow, dark
   // gradients. Set it to false to turn it off.
   dither: false,
-  mesh: OMeshRect(
-    width: 3,
-    height: 2,
-    colorSpace: OMeshColorSpace.linear,
-    vertices: [
-      (0.0, 0.0).v, (0.5, 0.0).v, (1.0, 0.0).v, // Row 1
+  meshes: [
+    OMeshRect(
+      width: 3,
+      height: 2,
+      colorSpace: OMeshColorSpace.linear,
+      vertices: [
+        (0.0, 0.0).v, (0.5, 0.0).v, (1.0, 0.0).v, // Row 1
 
-      (0.0, 1.0).v, (0.5, 1.0).v, (1.0, 1.0).v, // Row 2
-    ],
-    colors: const [
-      Color(0xff0c0c14), Color(0xff0c0c14), Color(0xff0c0c14), // Row 1
+        (0.0, 1.0).v, (0.5, 1.0).v, (1.0, 1.0).v, // Row 2
+      ],
+      colors: const [
+        Color(0xff0c0c14), Color(0xff0c0c14), Color(0xff0c0c14), // Row 1
 
-      Color(0xff0c0c14), Color(0xff202028), Color(0xff0c0c14), // Row 2
-    ],
-  ),
+        Color(0xff0c0c14), Color(0xff202028), Color(0xff0c0c14), // Row 2
+      ],
+    ),
+  ],
 );
 ''';
 
@@ -57,13 +59,13 @@ class _DitherUsageState extends State<DitherUsage> {
                 OMeshGradient(
                   tessellation: 20,
                   dither: false,
-                  mesh: ditherExampleMesh,
+                  meshes: [ditherExampleMesh],
                 ),
                 ClipRect(
                   clipper: _RightClipper(comparatorPosition),
                   child: OMeshGradient(
                     tessellation: 20,
-                    mesh: ditherExampleMesh,
+                    meshes: [ditherExampleMesh],
                   ),
                 ),
                 Align(
