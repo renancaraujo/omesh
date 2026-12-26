@@ -362,6 +362,8 @@ class OMeshRectPaint {
   /// already set on [_noisePaint].
   void _paintMesh(Canvas canvas, Rect rect, {OMeshGrain? visibleGrain}) {
     _needsRepaint = false;
+    // In every blend mode, a mesh with an opacity of 0 changes nothing.
+    if (meshRect.opacity <= 0) return;
     _paintSize = rect.size;
 
     // Extract the current texture vertices, patches, shader colors and

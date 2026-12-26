@@ -135,7 +135,7 @@ class OMeshRect {
       ),
       colorSpace: b.colorSpace,
       smoothColors: b.smoothColors,
-      blendMode: b.blendMode,
+      blendMode: t < 0.5 ? a.blendMode : b.blendMode,
       opacity: a.opacity + (b.opacity - a.opacity) * t,
       vertices: [
         for (int i = 0; i < b.vertices.length; i++)
@@ -253,7 +253,8 @@ class OMeshRect {
 
   /// How the finished mesh is blended onto what is under it: the meshes before
   /// it in the same [OMeshGradient], and what is painted behind them. Under
-  /// [OMeshGradient.grain], several meshes blend only with each other.
+  /// [OMeshGradient.grain], several meshes are blended with each other first,
+  /// and what they make goes onto the page with the mode of the first one.
   ///
   /// Defaults to [OMeshBlendMode.normal].
   final OMeshBlendMode blendMode;

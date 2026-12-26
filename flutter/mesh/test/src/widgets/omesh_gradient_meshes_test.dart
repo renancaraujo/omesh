@@ -169,6 +169,54 @@ void main() {
       expect(_maxDifference(one, back), 0);
     });
 
+    testWidgets('hints at a change when a mesh or the grain changes',
+        (tester) async {
+      await load(tester);
+      bool willChange() => tester
+          .widget<CustomPaint>(
+            find.descendant(
+              of: find.byType(OMeshGradient),
+              matching: find.byType(CustomPaint),
+            ),
+          )
+          .willChange;
+      final meshes = [_flat(_blue), _flat(_orange).setOpacity(0.5)];
+      const grain = OMeshGrain(scatter: 0);
+
+      Future<void> pump(List<OMeshRect> meshes, OMeshGrain grain) => tester
+          .pumpWidget(OMeshGradient(meshes: List.of(meshes), grain: grain));
+      await tester.runAsync(OMeshShaderProvider.debugLoadStackGrainShader);
+      await pump(meshes, grain);
+      await tester.pump();
+      await pump(meshes, grain);
+      expect(willChange(), isFalse);
+
+      await pump(meshes, grain.copyWith(amount: 0.1));
+      expect(willChange(), isTrue);
+      await pump(meshes, grain.copyWith(amount: 0.1));
+      expect(willChange(), isFalse);
+
+      await pump(meshes.sublist(0, 1), grain.copyWith(amount: 0.1));
+      expect(willChange(), isTrue);
+    });
+
+    testWidgets('draws nothing for a mesh with an opacity of 0',
+        (tester) async {
+      final provider = (await tester
+          .runAsync(() async => await OMeshShaderProvider.load()))!;
+      addTearDown(provider.dispose);
+      final paint = OMeshRectPaint(
+        shaderProvider: provider,
+        meshRect: _flat(_blue).setBackgroundColor(_orange).setOpacity(0),
+        debugMode: DebugMode.dots,
+        tessellation: 4,
+      );
+      final canvas = TestRecordingCanvas();
+      paint.paint(canvas, _rect);
+      expect(canvas.invocations, isEmpty);
+      expect(paint.needsRepaint, isFalse);
+    });
+
     testWidgets('paints nothing without meshes', (tester) async {
       await load(tester);
       final pixels = await _render(tester, const OMeshGradient(meshes: []));
@@ -196,6 +244,20 @@ void main() {
 
       await tester.pump(const Duration(milliseconds: 50));
       expect(shown(tester), to);
+    });
+
+    testWidgets('animates a list that is changed in place', (tester) async {
+      final from = _flat(_blue);
+      final to = _flat(_orange);
+      final meshes = [from];
+
+      await tester.pumpWidget(animated(meshes));
+      meshes
+        ..[0] = to
+        ..add(from);
+      await tester.pumpWidget(animated(meshes));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(shown(tester), OMeshRect.lerpList([from], [to, from], 0.5));
     });
 
     testWidgets('keeps going when rebuilt with equal meshes', (tester) async {

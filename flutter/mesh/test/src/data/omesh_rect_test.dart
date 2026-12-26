@@ -568,7 +568,7 @@ void main() {
         }
       });
 
-      test('lerp fades the opacity and takes the blend mode of the end', () {
+      test('lerp fades the opacity and changes the blend mode halfway', () {
         final from = mesh.setOpacity(0.2);
         final to = mesh.copyWith(
           opacity: 0.6,
@@ -578,6 +578,7 @@ void main() {
 
         expect(half.opacity, closeTo(0.4, 1e-9));
         expect(half.blendMode, OMeshBlendMode.multiply);
+        expect(OMeshRect.lerp(from, to, 0.4).blendMode, from.blendMode);
       });
 
       test('lerpList pairs by position and fades what has no pair', () {

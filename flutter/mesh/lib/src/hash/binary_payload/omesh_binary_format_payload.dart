@@ -59,8 +59,10 @@ class OMeshBinaryFormatPayloadType extends PayloadType<OMeshBinaryFormat> {
           throw ArgumentError.value(
             value.meshes.length,
             'meshes',
-            'the v1 binary format holds a single mesh, '
-                'use OMeshBinaryFormatCodec.v2 instead',
+            value.meshes.isEmpty
+                ? 'there is no mesh to write'
+                : 'the v1 binary format holds a single mesh, '
+                    'use OMeshBinaryFormatCodec.v2 instead',
           );
         }
         OMeshRectPayloadType.instance.set(writer, value.meshes.single, endian);

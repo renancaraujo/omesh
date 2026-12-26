@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mesh/internal_stuff.dart';
 import 'package:mesh/mesh.dart';
 
 const _side = 48;
@@ -101,6 +102,22 @@ void main() {
     TestWidgetsFlutterBinding.instance.platformDispatcher.views.first.reset();
   });
 
+  Future<ui.FragmentShader> noiseShader(WidgetTester tester) async {
+    final program = await tester.runAsync(
+      () => ui.FragmentProgram.fromAsset('shaders/omesh_grain_noise.frag'),
+    );
+    final shader = program!.fragmentShader();
+    addTearDown(shader.dispose);
+    return shader;
+  }
+
+  /// A canvas whose picture is freed at the end of the test.
+  Canvas canvas() {
+    final recorder = ui.PictureRecorder();
+    addTearDown(() => recorder.endRecording().dispose());
+    return Canvas(recorder);
+  }
+
   group('the grain of several meshes', () {
     testWidgets('is the grain of the color they make together', (t) async {
       await load(t);
@@ -144,6 +161,177 @@ void main() {
         grain: _grain,
       );
       expect(_maxDifference(one, two), lessThanOrEqualTo(2));
+    });
+
+    testWidgets('blends with the page as the first mesh does', (t) async {
+      await load(t);
+      Future<Uint8List> onPage(
+        List<OMeshRect> meshes, {
+        OMeshGrain? grain,
+      }) async {
+        await t.pumpWidget(
+          Align(
+            alignment: Alignment.topLeft,
+            child: RepaintBoundary(
+              key: _boundaryKey,
+              child: ColoredBox(
+                color: _blue,
+                child: SizedBox.fromSize(
+                  size: _size,
+                  child: OMeshGradient(
+                    meshes: meshes,
+                    grain: grain,
+                    dither: false,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        return await _pixels(t);
+      }
+
+      const noStrength = OMeshGrain(
+        amount: 0.2,
+        scatter: 0,
+        shadows: 0,
+        midtones: 0,
+        highlights: 0,
+      );
+      for (final mode in OMeshBlendMode.values) {
+        for (final opacity in [1.0, 0.6]) {
+          final first = _flat(_orange).copyWith(
+            blendMode: mode,
+            opacity: opacity,
+          );
+          final one = await onPage([first]);
+          final two = await onPage(
+            [first, _flat(_blue).setOpacity(0)],
+            grain: noStrength,
+          );
+          // Dodge and burn divide by a channel, which makes a rounding step
+          // larger.
+          final divides = mode == OMeshBlendMode.colorDodge ||
+              mode == OMeshBlendMode.colorBurn;
+          expect(
+            _maxDifference(one, two),
+            lessThanOrEqualTo(divides ? 6 : 2),
+            reason: '$mode at $opacity',
+          );
+        }
+      }
+    });
+
+    testWidgets('stays smooth when a parent enlarges it', (t) async {
+      await load(t);
+      const black = Color(0xff000000);
+      const white = Color(0xffffffff);
+      await t.pumpWidget(
+        Align(
+          alignment: Alignment.topLeft,
+          child: RepaintBoundary(
+            key: _boundaryKey,
+            child: ClipRect(
+              child: Transform.scale(
+                scale: 4,
+                alignment: Alignment.topLeft,
+                child: SizedBox.fromSize(
+                  size: _size,
+                  child: OMeshGradient(
+                    meshes: [
+                      _mesh(const [black, white, black, white]),
+                      _flat(_clear),
+                    ],
+                    grain: const OMeshGrain(
+                      scatter: 0,
+                      shadows: 0,
+                      midtones: 0,
+                      highlights: 0,
+                    ),
+                    dither: false,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final pixels = await _pixels(t);
+      var steps = 0;
+      for (var x = 1; x < _side; x++) {
+        if (pixels[x * 4] != pixels[(x - 1) * 4]) steps++;
+      }
+      // The ramp climbs about 5 levels a pixel, so 4 times larger it still
+      // climbs at almost every pixel.
+      expect(steps, greaterThan(40));
+    });
+
+    testWidgets('frees the image when it cannot be drawn', (t) async {
+      // The noise shader has no image to set.
+      final shader = await noiseShader(t);
+      final alive = <ui.Image>{};
+      var created = 0;
+      ui.Image.onCreate = (image) {
+        created++;
+        alive.add(image);
+      };
+      ui.Image.onDispose = alive.remove;
+      addTearDown(() {
+        ui.Image.onCreate = null;
+        ui.Image.onDispose = null;
+      });
+      expect(
+        () => paintStackGrain(
+          canvas(),
+          Offset.zero & _size,
+          shader: shader,
+          grain: _grain,
+          devicePixelRatio: 1,
+          paintStack: (_, __) {},
+        ),
+        throwsA(anything),
+      );
+      expect(created, 1);
+      expect(alive, isEmpty);
+    });
+
+    testWidgets('blended, is not drawn where it has no size', (t) async {
+      final noise = await noiseShader(t);
+      var painted = 0;
+      void paint(Rect rect, double devicePixelRatio) => paintStackGrainBlended(
+            canvas(),
+            rect,
+            noise: noise,
+            grain: _grain,
+            devicePixelRatio: devicePixelRatio,
+            paintStack: (_, __) => painted++,
+          );
+      for (final ratio in [0.0, -1.0, double.nan, double.infinity]) {
+        paint(Offset.zero & _size, ratio);
+      }
+      paint(Rect.zero, 1);
+      paint(const Rect.fromLTWH(0, 0, double.infinity, 4), 1);
+      expect(painted, 6);
+    });
+
+    testWidgets('blended, closes its layer when it cannot be drawn', (t) async {
+      final noise = await noiseShader(t);
+      final target = canvas();
+      expect(
+        () => paintStackGrainBlended(
+          target,
+          Offset.zero & _size,
+          noise: noise,
+          grain: _grain,
+          devicePixelRatio: 1,
+          paintStack: (canvas, _) {
+            canvas.saveLayer(null, Paint());
+            throw StateError('no paint');
+          },
+        ),
+        throwsStateError,
+      );
+      expect(target.getSaveCount(), 1);
     });
 
     testWidgets('keeps the alpha, and see-through parts clear', (t) async {

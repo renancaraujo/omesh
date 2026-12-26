@@ -16,6 +16,8 @@ const maxStackImageSide = 4096;
 /// `omesh_stack_grain.frag` shader. The grain has one cell per physical
 /// pixel, at [devicePixelRatio] physical pixels per logical pixel.
 ///
+/// The finished picture is drawn onto [canvas] with [blendMode].
+///
 /// With a [rect] or a [devicePixelRatio] that is not finite or not above 0,
 /// the stack is drawn without grain.
 void paintStackGrain(
@@ -25,9 +27,10 @@ void paintStackGrain(
   required OMeshGrain grain,
   required double devicePixelRatio,
   required void Function(Canvas canvas, Rect rect) paintStack,
+  BlendMode blendMode = BlendMode.srcOver,
 }) {
-  final physicalSize = rect.size * devicePixelRatio;
-  if (!rect.isFinite || !physicalSize.isFinite || physicalSize.isEmpty) {
+  final physicalSize = _physicalSize(rect, devicePixelRatio);
+  if (physicalSize == null) {
     paintStack(canvas, rect);
     return;
   }
@@ -49,44 +52,71 @@ void paintStackGrain(
     scaleY = height / rect.height;
   }
 
-  final recorder = PictureRecorder();
-  paintStack(
-    Canvas(recorder)..scale(scaleX, scaleY),
-    Offset.zero & rect.size,
-  );
-  final picture = recorder.endRecording();
-  final image = picture.toImageSync(width, height);
-  picture.dispose();
+  final image = _drawImage(width, height, (canvas) {
+    canvas.scale(scaleX, scaleY);
+    paintStack(canvas, Offset.zero & rect.size);
+  });
+  try {
+    shader
+      ..setFloat(0, rect.left)
+      ..setFloat(1, rect.top)
+      ..setFloat(2, devicePixelRatio)
+      ..setFloat(3, grain.amount)
+      ..setFloat(4, grain.shadows)
+      ..setFloat(5, grain.midtones)
+      ..setFloat(6, grain.highlights)
+      ..setFloat(7, (grain.seed % 997).toDouble())
+      ..setFloat(8, width.toDouble())
+      ..setFloat(9, height.toDouble())
+      ..setFloat(10, scaleX)
+      ..setFloat(11, scaleY)
+      ..setImageSampler(0, image);
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = shader
+        ..blendMode = blendMode
+        ..isAntiAlias = false,
+    );
+  } finally {
+    image.dispose();
+  }
+}
 
-  shader
-    ..setFloat(0, rect.left)
-    ..setFloat(1, rect.top)
-    ..setFloat(2, devicePixelRatio)
-    ..setFloat(3, grain.amount)
-    ..setFloat(4, grain.shadows)
-    ..setFloat(5, grain.midtones)
-    ..setFloat(6, grain.highlights)
-    ..setFloat(7, (grain.seed % 997).toDouble())
-    ..setFloat(8, width.toDouble())
-    ..setFloat(9, height.toDouble())
-    ..setFloat(10, scaleX)
-    ..setFloat(11, scaleY)
-    ..setImageSampler(0, image);
-  canvas.drawRect(
-    rect,
-    Paint()
-      ..shader = shader
-      ..isAntiAlias = false,
-  );
-  image.dispose();
+/// The size of [rect] in physical pixels, or null if it is not one that
+/// grain can be drawn at.
+Size? _physicalSize(Rect rect, double devicePixelRatio) {
+  final size = rect.size * devicePixelRatio;
+  return rect.isFinite && size.isFinite && !size.isEmpty ? size : null;
+}
+
+/// An image of what [draw] draws.
+Image _drawImage(int width, int height, void Function(Canvas canvas) draw) {
+  final recorder = PictureRecorder();
+  final canvas = Canvas(recorder);
+  try {
+    draw(canvas);
+  } on Object {
+    recorder.endRecording().dispose();
+    rethrow;
+  }
+  final picture = recorder.endRecording();
+  try {
+    return picture.toImageSync(width, height);
+  } finally {
+    picture.dispose();
+  }
 }
 
 /// Draws what [paintStack] paints into [rect] in a layer, and blends the
 /// [OMeshGrain.amount] of [grain] over the finished layer.
 ///
-/// The picture is the one [paintStackGrain] draws, without an image.
+/// The picture is the one [paintStackGrain] draws, without an image. The
+/// layer is drawn onto [canvas] with [blendMode].
+///
 /// [noise] is the `omesh_grain_noise.frag` shader. Works only where
-/// [canBlendGrain] is true.
+/// [canBlendGrain] is true. With a [rect] or a [devicePixelRatio] that is
+/// not finite or not above 0, the stack is drawn without grain.
 void paintStackGrainBlended(
   Canvas canvas,
   Rect rect, {
@@ -94,14 +124,23 @@ void paintStackGrainBlended(
   required OMeshGrain grain,
   required double devicePixelRatio,
   required void Function(Canvas canvas, Rect rect) paintStack,
+  BlendMode blendMode = BlendMode.srcOver,
 }) {
+  if (_physicalSize(rect, devicePixelRatio) == null) {
+    paintStack(canvas, rect);
+    return;
+  }
   noise
     ..setFloat(0, rect.left)
     ..setFloat(1, rect.top)
     ..setFloat(2, devicePixelRatio)
     ..setFloat(3, (grain.seed % 997).toDouble());
-  canvas.saveLayer(rect, Paint());
-  paintStack(canvas, rect);
-  blendGrain(canvas, noise: noise, grain: grain);
-  canvas.restore();
+  final saveCount = canvas.getSaveCount();
+  canvas.saveLayer(rect, Paint()..blendMode = blendMode);
+  try {
+    paintStack(canvas, rect);
+    blendGrain(canvas, noise: noise, grain: grain);
+  } finally {
+    canvas.restoreToCount(saveCount);
+  }
 }
