@@ -23,10 +23,11 @@ class RenderedOMeshRect {
 
     vertices = List.generate(
       growable: false,
-      normalizedVertices.length,
+      meshWidth * mesh.height,
       (index) => RenderedOVertex._fromVertexOnMesh(
         index,
         meshWidth,
+        mesh.height,
         normalizedVertices,
         rect,
       ),
@@ -61,6 +62,7 @@ class RenderedOVertex {
   factory RenderedOVertex._fromVertexOnMesh(
     int index,
     int meshWidth,
+    int meshHeight,
     List<OVertex> normalizedVertices,
     ui.Rect rect,
   ) {
@@ -72,14 +74,24 @@ class RenderedOVertex {
         column < meshWidth - 1 ? normalizedVertices[index + 1] : null;
     final toTheNorth =
         index >= meshWidth ? normalizedVertices[index - meshWidth] : null;
-    final toTheSouth = index + meshWidth < normalizedVertices.length
+    final toTheSouth = index + meshWidth < meshWidth * meshHeight
         ? normalizedVertices[index + meshWidth]
         : null;
 
     // Control points are inferred before the mesh is stretched over the rect,
     // which keeps the shape of the mesh the same on any aspect ratio.
-    final (west, east) = _inferControlPoints(toTheWest, vertex, toTheEast);
-    final (north, south) = _inferControlPoints(toTheNorth, vertex, toTheSouth);
+    final (west, east) = _inferControlPoints(
+      toTheWest,
+      vertex,
+      toTheEast,
+      isBorder: toTheNorth == null || toTheSouth == null,
+    );
+    final (north, south) = _inferControlPoints(
+      toTheNorth,
+      vertex,
+      toTheSouth,
+      isBorder: toTheWest == null || toTheEast == null,
+    );
 
     final bezier = vertex is BezierOVertex ? vertex : null;
 
@@ -111,11 +123,17 @@ class RenderedOVertex {
   /// back on itself they are pulled in, down to the vertex where it goes back
   /// the exact way it came. Right next to a neighbor they point at their own
   /// neighbors instead.
+  ///
+  /// On the border of the mesh ([isBorder]) they also turn away from the
+  /// bisector, and come closer to the vertex, where they would go too far into
+  /// the painted area. An edge with both ends on a side of the area, or beyond
+  /// it, then stays there. See [_holdAtTheSides].
   static (OVertex, OVertex) _inferControlPoints(
     OVertex? previous,
     OVertex vertex,
-    OVertex? next,
-  ) {
+    OVertex? next, {
+    required bool isBorder,
+  }) {
     if (previous == null) {
       return (
         vertex,
@@ -155,8 +173,10 @@ class RenderedOVertex {
     final turn = bisectorLength > 0
         ? _smoothStep(bisectorLength / _turnBackBisector) / bisectorLength
         : 0.0;
-    final towardsPrevious = -inLength * _oneThird * turn;
-    final towardsNext = outLength * _oneThird * turn;
+    var tangentX = bisectorX * turn;
+    var tangentY = bisectorY * turn;
+    final towardsPrevious = -inLength * _oneThird;
+    final towardsNext = outLength * _oneThird;
 
     // Next to a neighbor, the direction of the short edge to it swings with
     // the smallest move, and the bisector with it. There the control points
@@ -168,17 +188,85 @@ class RenderedOVertex {
         longer > 0 ? _smoothStep(shorter / (longer * _shortEdgeRatio)) : 0.0;
     final atNeighbors = _oneThird * (1 - onBisector);
 
+    if (isBorder && onBisector > 0) {
+      tangentX = _holdAtTheSides(
+        tangentX,
+        previous: previous.x,
+        vertex: vertex.x,
+        next: next.x,
+        towardsPrevious: towardsPrevious,
+        towardsNext: towardsNext,
+      );
+      tangentY = _holdAtTheSides(
+        tangentY,
+        previous: previous.y,
+        vertex: vertex.y,
+        next: next.y,
+        towardsPrevious: towardsPrevious,
+        towardsNext: towardsNext,
+      );
+    }
+
     return (
       OVertex(
-        vertex.x + bisectorX * towardsPrevious * onBisector - inX * atNeighbors,
-        vertex.y + bisectorY * towardsPrevious * onBisector - inY * atNeighbors,
+        vertex.x + tangentX * towardsPrevious * onBisector - inX * atNeighbors,
+        vertex.y + tangentY * towardsPrevious * onBisector - inY * atNeighbors,
       ),
       OVertex(
-        vertex.x + bisectorX * towardsNext * onBisector + outX * atNeighbors,
-        vertex.y + bisectorY * towardsNext * onBisector + outY * atNeighbors,
+        vertex.x + tangentX * towardsNext * onBisector + outX * atNeighbors,
+        vertex.y + tangentY * towardsNext * onBisector + outY * atNeighbors,
       ),
     );
   }
+
+  /// Holds back one axis of the [tangent] of a vertex on the border of the
+  /// mesh, so that neither of its control points goes deeper into the painted
+  /// area, which spans from 0 to 1, than its edge may [_reach].
+  ///
+  /// The control points sit at [towardsPrevious] and [towardsNext] times the
+  /// tangent from the [vertex]. They turn together, so the line still goes
+  /// through the vertex without a kink.
+  static double _holdAtTheSides(
+    double tangent, {
+    required double previous,
+    required double vertex,
+    required double next,
+    required double towardsPrevious,
+    required double towardsNext,
+  }) {
+    if (tangent > 0) {
+      return min(
+        tangent,
+        min(
+          (_reach(vertex, next) - vertex) / towardsNext,
+          (1 - _reach(1 - vertex, 1 - previous) - vertex) / towardsPrevious,
+        ),
+      );
+    }
+    if (tangent < 0) {
+      return max(
+        tangent,
+        max(
+          (_reach(vertex, previous) - vertex) / towardsPrevious,
+          (1 - _reach(1 - vertex, 1 - next) - vertex) / towardsNext,
+        ),
+      );
+    }
+    return tangent;
+  }
+
+  /// How deep the control points of an edge may go into the painted area from
+  /// one of its sides, when the ends of the edge are [a] and [b] deep. With
+  /// neither end inside, that is no further than the side.
+  static double _reach(double a, double b) =>
+      _reachPerDepth * max(0, max(a, b));
+
+  /// How deep a control point on the border may go into the painted area, as a
+  /// share of how deep the deeper end of its edge is.
+  ///
+  /// A higher value lets go of the control points sooner as a vertex moves in
+  /// from a side, and makes them move faster while they catch up.
+  static const double _reachPerDepth = 2;
 
   static const double _oneThird = 1 / 3;
 

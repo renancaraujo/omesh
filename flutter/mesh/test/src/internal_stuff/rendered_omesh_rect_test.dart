@@ -29,6 +29,44 @@ double _cross(Offset a, Offset b) => a.dx * b.dy - a.dy * b.dx;
 
 double _dot(Offset a, Offset b) => a.dx * b.dx + a.dy * b.dy;
 
+/// Points along the four lines on the border of [mesh], painted on a box that
+/// goes from 0 to 1.
+List<Offset> _border(OMeshRect mesh) {
+  final vertices = _render(mesh, rect: Offset.zero & const Size(1, 1));
+  final width = mesh.width;
+  final last = vertices.length - width;
+  final edges = [
+    for (final row in [0, last])
+      for (var i = row; i < row + width - 1; i++)
+        (vertices[i].p, vertices[i].east, vertices[i + 1].west, i + 1),
+    for (final column in [0, width - 1])
+      for (var i = column; i < last; i += width)
+        (
+          vertices[i].p,
+          vertices[i].south,
+          vertices[i + width].north,
+          i + width
+        ),
+  ];
+  return [
+    for (final (start, first, second, end) in edges)
+      for (var step = 0; step <= 20; step++)
+        _onCurve(start, first, second, vertices[end].p, step / 20),
+  ];
+}
+
+Offset _onCurve(Offset a, Offset b, Offset c, Offset d, double t) {
+  final s = 1 - t;
+  return a * (s * s * s) +
+      b * (3 * s * s * t) +
+      c * (3 * s * t * t) +
+      d * (t * t * t);
+}
+
+/// How deep the point is in the box that goes from 0 to 1.
+double _depth(Offset o) =>
+    [o.dx, o.dy, 1 - o.dx, 1 - o.dy].reduce((a, b) => a < b ? a : b);
+
 void main() {
   group('$RenderedOMeshRect', () {
     group('infer right positions', () {
@@ -424,6 +462,215 @@ void main() {
         // Nothing to the east to bend towards, so the row stays straight.
         expect(vertices[4].east, vertices[4].p);
         expect(vertices[4].west, _closeToOffset(const Offset(666.667, 500)));
+      });
+    });
+
+    group('on the border of the mesh', () {
+      OMeshRect mesh(int width, int height, Map<int, OVertex> moved) =>
+          OMeshRect(
+            width: width,
+            height: height,
+            vertices: [
+              for (var y = 0; y < height; y++)
+                for (var x = 0; x < width; x++)
+                  moved[y * width + x] ??
+                      OVertex(x / (width - 1), y / (height - 1)),
+            ],
+            colors: List.filled(width * height, null),
+          );
+
+      test('stays on a side next to a vertex pulled out of it', () {
+        // The second vertex of the left column is pulled out. The one below
+        // it and the corner are still on the side.
+        final vertices = _render(mesh(3, 4, {3: (-0.3, 1 / 3).v}));
+
+        expect(vertices[6].north.dx, 0);
+        expect(vertices[6].south.dx, 0);
+        expect(vertices[6].north.dy, lessThan(vertices[6].p.dy));
+        expect(vertices[6].south.dy, greaterThan(vertices[6].p.dy));
+        // The pulled out vertex keeps its round tip.
+        expect(vertices[3].north, _closeToOffset(const Offset(-300, 183.849)));
+        expect(vertices[3].south, _closeToOffset(const Offset(-300, 482.818)));
+      });
+
+      test('covers every side its vertices reach', () {
+        final pulled = mesh(4, 4, {
+          0: (-0.1, -0.2).v,
+          1: (0.33, -0.35).v,
+          4: (-0.2, 0.4).v,
+          11: (1.35, 0.66).v,
+          14: (0.66, 1.3).v,
+        });
+        OMeshRect map(OVertex Function(OVertex) to) => OMeshRect(
+              width: 4,
+              height: 4,
+              vertices: pulled.vertices.map(to).toList(),
+              colors: pulled.colors,
+            );
+
+        for (final mesh in [
+          pulled,
+          // Mirrored, turned a quarter, and with rows and columns swapped.
+          map((v) => OVertex(1 - v.x, v.y)),
+          map((v) => OVertex(1 - v.y, v.x)),
+          map((v) => OVertex(v.y, v.x)),
+        ]) {
+          for (final point in _border(mesh)) {
+            expect(_depth(point), lessThanOrEqualTo(1e-12));
+          }
+        }
+      });
+
+      test('has no kink at a vertex held at a side', () {
+        final held = _render(mesh(3, 3, {6: (-0.3, 1).v}))[3];
+        final north = held.north - held.p;
+        final south = held.south - held.p;
+
+        expect(_cross(north, south), closeTo(0, _epsilon));
+        expect(_dot(north, south), lessThan(0));
+      });
+
+      test('bends freely away from the sides', () {
+        // A mesh inside the box: its border is inferred as any other line.
+        final vertices = _render(
+          _mesh3x3([
+            (0.3, 0.3).v, (0.5, 0.2).v, (0.7, 0.35).v, //
+            (0.25, 0.5).v, (0.5, 0.5).v, (0.8, 0.45).v, //
+            (0.35, 0.7).v, (0.55, 0.8).v, (0.7, 0.7).v, //
+          ]),
+        );
+        for (final (index, neighbor, point) in [
+          (1, 0, vertices[1].west),
+          (1, 2, vertices[1].east),
+          (3, 0, vertices[3].north),
+          (3, 6, vertices[3].south),
+          (5, 2, vertices[5].north),
+          (5, 8, vertices[5].south),
+          (7, 6, vertices[7].west),
+          (7, 8, vertices[7].east),
+        ]) {
+          final vertex = vertices[index].p;
+          expect(
+            (point - vertex).distance,
+            closeTo((vertices[neighbor].p - vertex).distance / 3, _epsilon),
+          );
+        }
+      });
+
+      test('does not jump as a vertex crosses a side', () {
+        const step = 0.0005;
+        var last = _render(mesh(3, 4, {3: (-0.3, 1 / 3).v, 6: (-0.1, 0.6).v}));
+        for (var x = -0.1 + step; x < 0.15; x += step) {
+          final now = _render(mesh(3, 4, {3: (-0.3, 1 / 3).v, 6: (x, 0.6).v}));
+          for (var i = 0; i < now.length; i++) {
+            expect((now[i].north - last[i].north).distance, lessThan(1.2));
+            expect((now[i].south - last[i].south).distance, lessThan(1.2));
+          }
+          last = now;
+        }
+      });
+
+      test('goes in twice as deep as the deeper end of its edge', () {
+        // The first vertex of the line is far out of a side. The two after it
+        // are 1% and 2% in.
+        final line = [(0, 0).v, (-0.3, 1 / 3).v, (0.01, 2 / 3).v, (0.02, 1).v];
+        OVertex mirrored(OVertex v) => OVertex(1 - v.x, v.y);
+        OVertex swapped(OVertex v) => OVertex(v.y, v.x);
+
+        List<RenderedOVertex> column(Iterable<OVertex> line) => _render(
+              mesh(3, 4, {for (final (i, v) in line.indexed) i * 3: v}),
+            );
+        List<RenderedOVertex> row(Iterable<OVertex> line) => _render(
+              mesh(4, 3, {for (final (i, v) in line.indexed) i: swapped(v)}),
+            );
+
+        expect(column(line)[6].south.dx, closeTo(40, _epsilon));
+        expect(column(line.map(mirrored))[6].south.dx, closeTo(960, _epsilon));
+        expect(column(line.reversed)[3].north.dx, closeTo(40, _epsilon));
+        expect(
+          column(line.reversed.map(mirrored))[3].north.dx,
+          closeTo(960, _epsilon),
+        );
+        expect(row(line)[2].east.dy, closeTo(40, _epsilon));
+        expect(row(line.map(mirrored))[2].east.dy, closeTo(960, _epsilon));
+        expect(row(line.reversed)[1].west.dy, closeTo(40, _epsilon));
+        expect(
+          row(line.reversed.map(mirrored))[1].west.dy,
+          closeTo(960, _epsilon),
+        );
+      });
+
+      test('bends freely past the sides', () {
+        // The left column is out of the side all the way down.
+        final vertices = _render(
+          mesh(3, 4, {
+            0: (-0.4, 0).v,
+            3: (-0.2, 1 / 3).v,
+            6: (-0.3, 2 / 3).v,
+            9: (-0.2, 1).v,
+          }),
+        );
+
+        for (final (vertex, neighbor, point) in [
+          (vertices[3], vertices[0], vertices[3].north),
+          (vertices[3], vertices[6], vertices[3].south),
+          (vertices[6], vertices[3], vertices[6].north),
+          (vertices[6], vertices[9], vertices[6].south),
+        ]) {
+          expect(
+            (point - vertex.p).distance,
+            closeTo((neighbor.p - vertex.p).distance / 3, _epsilon),
+          );
+        }
+      });
+
+      test('leaves the lines inside the mesh alone', () {
+        // The middle row and the middle column start out of the box and go on
+        // along a side, as the border lines above that are held there.
+        final row = _render(
+          mesh(3, 3, {3: (-0.3, 0.4).v, 4: (0, 0.5).v, 5: (0, 0.9).v}),
+        )[4];
+        final column = _render(
+          mesh(3, 3, {1: (0.4, -0.3).v, 4: (0.5, 0).v, 7: (0.9, 0).v}),
+        )[4];
+
+        expect(row.east.dx, greaterThan(50));
+        expect(row.east.dx, closeTo(column.south.dy, _epsilon));
+        expect((row.east - row.p).distance, closeTo(400 / 3, _epsilon));
+        expect((column.south - column.p).distance, closeTo(400 / 3, _epsilon));
+      });
+
+      test('ignores vertices past the last one of the mesh', () {
+        final exact = mesh(4, 4, {13: (0.33, 1.4).v});
+        final spare = exact.setVertices([
+          ...exact.vertices,
+          for (var i = 0; i < 4; i++) (0.5, 0.5).v,
+        ]);
+
+        expect(_render(spare), _render(exact));
+      });
+
+      test('copes with two vertices on the same spot of a side', () {
+        for (final mesh in [
+          mesh(3, 4, {6: (0, 1).v}),
+          mesh(3, 4, {3: (0, 0).v}),
+          mesh(4, 3, {2: (1, 0).v}),
+          mesh(4, 3, {1: (0, 0).v}),
+          // Coming in from out of the side, and going out of it.
+          mesh(3, 4, {3: (-0.3, 0.3).v, 6: (0, 0.6).v, 9: (0, 0.6).v}),
+          mesh(3, 4, {0: (0, 0.3).v, 3: (0, 0.3).v, 6: (-0.3, 0.6).v}),
+        ]) {
+          for (final vertex in _render(mesh)) {
+            for (final point in [
+              vertex.north,
+              vertex.east,
+              vertex.south,
+              vertex.west,
+            ]) {
+              expect(point.isFinite, isTrue);
+            }
+          }
+        }
       });
     });
 
