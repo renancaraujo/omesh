@@ -7,6 +7,7 @@ import 'package:example/examples/dither.dart';
 import 'package:example/examples/grain.dart';
 import 'package:example/examples/instrinsic_animation.dart';
 import 'package:example/examples/masking.dart';
+import 'package:example/examples/several_meshes.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mix/mix.dart';
 import 'package:syntax_highlight/syntax_highlight.dart';
@@ -70,6 +71,13 @@ Drag across the image to compare dither off (left) and on (right). On Impeller, 
     description: '''
 Film grain and scatter with OMeshGrain. amount adds visible grain, weighted by brightness. scatter moves each pixel's color lookup by a small random offset, for a sandy edge between colors.''',
     code: GrainUsage.code,
+  ),
+  severalMeshes(
+    view: SeveralMeshesUsage(),
+    title: 'Several meshes',
+    description: '''
+Three meshes in one gradient, the first one at the bottom. Each mesh has its own blend mode and opacity.''',
+    code: SeveralMeshesUsage.code,
   ),
   ;
 

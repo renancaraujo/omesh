@@ -309,7 +309,24 @@ OMeshRect(
 )
 ```
 
-### 5. Direct `Canvas` Painting (`CustomPainter` / Flame)
+### 5. Several Meshes With Blend Modes
+
+The first mesh is at the bottom. Give the meshes above it see-through colors, a
+blend mode or an opacity, so the ones below show. `grain` lies once over all of
+them.
+
+```dart
+OMeshGradient(
+  meshes: [
+    night,
+    ember.copyWith(blendMode: OMeshBlendMode.screen),
+    haze.copyWith(blendMode: OMeshBlendMode.hardLight, opacity: 0.6),
+  ],
+  grain: const OMeshGrain(amount: 0.05, scatter: 0),
+)
+```
+
+### 6. Direct `Canvas` Painting (`CustomPainter` / Flame)
 
 Load an `OMeshShaderProvider` per mesh area and dispose it when done—do not
 share one provider instance across separate mesh gradient areas.
@@ -345,8 +362,9 @@ For grain, also pass `grain` and the canvas's `devicePixelRatio`, and await
   blending over the background, so dithering only eliminates banding on opaque
   meshes.
 - **Grain cost:** A grain `amount` above `0` draws a single mesh twice on every
-  paint, and several meshes once, into an image. For animated meshes on slow devices, use `amount: 0` and keep only
-  `scatter`, which runs in the mesh shader.
+  paint, and several meshes once, into an image. For animated meshes on slow
+  devices, use `amount: 0` and keep only `scatter`, which runs in the mesh
+  shader.
 - **Avoid mesh folding:** Keep animated vertex offsets smaller than half the
   spacing to neighboring vertices so adjacent patches do not cross or invert.
 - **Visual design tool:** For bespoke art-directed meshes, suggest the
