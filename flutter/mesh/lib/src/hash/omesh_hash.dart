@@ -43,7 +43,7 @@ const _kSpecVersionMask = 0x3F;
 /// * [codec] writes the v2 format and a mesh has a width or height outside
 ///   2 to 255, fewer vertices or colors than its width times its height, or an
 ///   opacity outside 0 to 1.
-/// * [meshes] is empty or has more than 255 meshes.
+/// * [meshes] is empty.
 ///
 /// Throws a [FormatException] when [codec] is [OMeshBinaryFormatCodec.v1] and
 /// the mesh has an sRGB or extended sRGB color with a component that is not

@@ -43,7 +43,7 @@ class const OMeshBinaryFormatCodec._({
 
   /// A compact binary format.
   ///
-  /// Holds up to 255 meshes of up to 255 vertices in each dimension, and
+  /// Holds one or more meshes of up to 255 vertices in each dimension, and
   /// preserves every coordinate and color exactly, including the color space of
   /// each color.
   ///

@@ -30,14 +30,10 @@ seq:
   - id: spec_version
     type: u1
     valid: 2
-  - id: num_meshes
-    type: u1
-    valid:
-      min: 1
   - id: meshes
     type: rectangular_mesh
-    repeat: expr
-    repeat-expr: num_meshes
+    repeat: until
+    repeat-until: not _.has_next_mesh
     doc: Painted on top of each other, the first one at the bottom.
 
 enums:
@@ -123,8 +119,13 @@ types:
             - mesh_color_space::xy_y
             - mesh_color_space::oklab
         doc: Bits 0-2 of flags.
+      - id: has_next_mesh
+        type: b1
+        doc: |
+          Bit 7 of the blend byte. Set when another mesh follows this one, clear
+          on the last mesh.
       - id: blend_mode
-        type: u1
+        type: b7
         enum: blend_mode
         valid:
           any-of:
@@ -145,8 +146,8 @@ types:
             - blend_mode::color
             - blend_mode::luminosity
         doc: |
-          How the mesh goes onto what is under it, as defined in
-          https://www.w3.org/TR/compositing-1/#blending.
+          Bits 0-6 of the blend byte. How the mesh goes onto what is under it,
+          as defined in https://www.w3.org/TR/compositing-1/#blending.
       - id: opacity_raw
         type: u1
         valid:
