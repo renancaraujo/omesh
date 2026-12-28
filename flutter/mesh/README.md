@@ -455,7 +455,7 @@ OMeshGradient(
 
 `OMeshGrain.none`, or a null `grain`, draws the mesh with no grain.
 
-In a gradient with one mesh and no `scatter`, a see-through color takes its grain from its own color: over a background color or another patch, a channel at 0 gets no grain. See the `OMeshGrain` docs for the cases.
+In a gradient with one mesh and no `scatter`, a see-through color takes its grain from its own color: over a background color or another patch, a channel at 0 gets no grain. See the `OMeshRectPaint` docs for the cases.
 
 ### 7. Several meshes
 

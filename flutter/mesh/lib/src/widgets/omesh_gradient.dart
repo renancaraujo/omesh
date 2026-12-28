@@ -50,7 +50,7 @@ import 'package:mesh/src/internal_stuff/scatter_layer/scatter_layer.dart';
 ///
 /// Several [meshes] are painted on top of each other, the first one at the
 /// bottom. Use [OMeshRect.blendMode] and [OMeshRect.opacity] to set how each
-/// one goes onto what is under it:
+/// one goes onto what is underneath it:
 ///
 /// ```dart
 /// OMeshGradient(
@@ -83,13 +83,13 @@ import 'package:mesh/src/internal_stuff/scatter_layer/scatter_layer.dart';
 /// ```
 ///
 /// {@template omesh-grain}
-/// Use [grain] to add film grain or scatter. See [OMeshGrain]. Both lie once
-/// over the finished picture of all the meshes, like a sheet of glass on top
-/// of them. Null draws the meshes without either.
+/// Use [grain] to add film grain and/or scatter. See [OMeshGrain] for more
+/// details. Both effects are applied on top of the finished picture of all the
+/// meshes.
+/// Null draws the meshes without either.
 ///
-/// Under film grain or scatter, several meshes are blended with each other
-/// first. What they make goes onto the page with the [OMeshRect.blendMode] of
-/// the first one.
+/// The grain of one mesh is drawn by [OMeshRectPaint], which describes how it
+/// looks on see-through colors.
 /// {@endtemplate}
 ///
 /// ```dart

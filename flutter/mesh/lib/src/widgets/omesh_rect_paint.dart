@@ -47,6 +47,24 @@ import 'package:mesh/src/internal_stuff/scatter_layer/scatter_layer.dart';
 /// // When no longer needed:
 /// provider.dispose();
 /// ```
+///
+/// Without scatter, the grain draws each patch twice: once for the strength of
+/// the grain and once for the color, with noise between them. On the web with
+/// the CanvasKit renderer, it does so with scatter too.
+///
+/// A see-through patch drawn this way takes its grain from its own color over
+/// [OMeshRect.backgroundColor], and never more than its own color allows. So
+/// the grain differs from the grain of the color on screen in these cases:
+///
+/// * A channel of a see-through color at 0 gets no grain, and a low one gets
+///   less, whatever lies under it. A see-through black over white has no
+///   grain; a see-through red over cyan has grain in red only.
+/// * Where see-through patches lie over each other, each brings its own
+///   grain. Over a background color the grain there is stronger, and a large
+///   [OMeshGrain.amount] makes the color darker.
+/// * With unequal [OMeshGrain.shadows], [OMeshGrain.midtones] and
+///   [OMeshGrain.highlights], a see-through patch keeps part of the grain of
+///   the background color under it.
 class OMeshRectPaint({
   /// The shader provider instance associated with this paint.
   required final OMeshShaderProvider shaderProvider,
@@ -371,8 +389,8 @@ class OMeshRectPaint({
 
   /// Paints the mesh with its [OMeshGrain.amount] grain.
   ///
-  /// With [alone], the mesh does not blend with what is under it, and has no
-  /// debug dots.
+  /// With [alone], the mesh does not blend with what is underneath it, and has
+  /// no debug dots.
   void _paintGrained(Canvas canvas, Rect rect, {bool alone = false}) {
     final grain = this.grain;
     final dpr = devicePixelRatio;

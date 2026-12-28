@@ -59,8 +59,8 @@ class const OMeshRectPayloadType._() extends PayloadType<OMeshRect> {
       throw ArgumentError.value(
         value,
         'mesh',
-        'the v1 binary format has no blend mode or opacity, '
-            'use OMeshBinaryFormatCodec.v2 instead',
+        'This mesh is incompatible with the v1 binary format as it has a '
+            'blend mode or opacity, use OMeshBinaryFormatCodec.v2 instead',
       );
     }
 

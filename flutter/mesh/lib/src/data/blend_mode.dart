@@ -2,12 +2,15 @@ import 'dart:ui' show BlendMode;
 
 import 'package:mesh/mesh.dart';
 
-/// How a mesh is blended onto what is under it. These are the blend modes of
-/// the web, the CSS `<blend-mode>` values defined in
+/// Describes the color blending mode of a mesh to what is underneath it.
+///
+/// The values correspond to the existing blend modes available on CSS.
+/// See more at
 /// [Compositing and Blending](https://www.w3.org/TR/compositing-1/#blending).
 ///
 /// See also:
 /// * [OMeshRect.blendMode], the blend mode of a mesh.
+/// * [BlendMode], the corresponding Flutter blend mode.
 enum OMeshBlendMode(
   /// The Flutter blend mode that draws it.
   final BlendMode mode,
@@ -15,7 +18,7 @@ enum OMeshBlendMode(
   // The binary format stores the index of a mode, so the order must not
   // change and a new mode goes last.
 
-  /// Draws the mesh over what is under it.
+  /// Draws the mesh over what is underneath it.
   normal(BlendMode.srcOver),
 
   /// See [BlendMode.multiply].

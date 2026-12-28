@@ -1,53 +1,31 @@
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart';
+import 'package:mesh/src/widgets/omesh_gradient.dart';
+import 'package:mesh/src/widgets/omesh_rect_paint.dart';
 
-/// Film grain and scatter applied to a mesh gradient.
+/// A description of how effects like film grain and scatter are applied to a
+/// mesh gradient.
 ///
-/// Two independent effects, each turned off by its zero value:
+/// Film grain is described by its [amount] and how it is weighted across
+/// [shadows], [midtones] and [highlights]. Zero values turn off the grain
+/// in those regions (or turned off entirely if [amount] is 0).
 ///
-/// * [scatter] takes the color of each pixel from a random point close to
-///   it, one offset per physical pixel, giving a sandy edge between colors
-///   without adding new colors.
-/// * [amount] adds visible, brightness-weighted grain over the finished
-///   mesh, one grain cell per physical pixel. [shadows], [midtones] and
-///   [highlights] weight the grain by the brightness of each pixel. Near
-///   black and white each color channel gets less grain, and none at 0 or
-///   1, so the grain keeps the average color.
+/// Scatter is described by its [scatter] distance. It determines how far a
+/// pixel can take its color from nearby pixels without changing the
+/// overall average color.
 ///
-/// Scatter lies over the finished gradient and stays in place while the mesh
-/// under it moves. A pixel near an edge of the gradient takes its color from
-/// inside it. A see-through edge of a mesh is scattered as its colors are.
+/// Both effects are applied uniformly on top of one or more meshes. In the
+/// case of multiple meshes, they are combined first and the effects are applied
+/// to the resulting image.
 ///
-/// In an `OMeshGradient` with several meshes, the grain ([amount] above
-/// zero) lies over all of them together too: it follows the color they make
-/// on screen, whatever their blend modes and opacities.
+/// The origin for both effects is the top-left corner of the gradient
+/// viewport (which is either the widget if you are using [OMeshGradient] or
+/// the rectangle if you are using [OMeshRectPaint]). Meaning that the grain
+/// and scatter specs keep their position when the gradient or rectangle moves.
 ///
-/// With scatter, or with the grain of several meshes, the meshes are drawn
-/// once into an image as large as the gradient, and the image is drawn with
-/// both effects. The image has at most 4096 pixels on a side: a larger
-/// gradient is drawn smaller and scaled up. On the web with the CanvasKit
-/// renderer, the meshes are drawn once into a layer, the scatter is a filter
-/// on it, and the grain is blended over it.
-///
-/// For one mesh without scatter, the grain draws each patch twice, once for
-/// the grain strength and once for the color, with noise over the layer
-/// between them, all in the layer the mesh is drawn in. On the web with the
-/// CanvasKit renderer, one mesh with scatter takes its grain this way too.
-///
-/// In a mesh drawn with its own grain, a see-through patch takes its grain
-/// from its own color over the background color of the mesh, and never more
-/// than its own color allows. So the grain differs from the grain of the
-/// color on screen in these cases:
-///
-/// * A channel of a see-through color at 0 gets no grain, and a low one gets
-///   less, whatever lies under it. A see-through black over white has no
-///   grain; a see-through red over cyan has grain in red only.
-/// * Where see-through patches lie over each other, each brings its own
-///   grain. Over a background color the grain there is stronger, and a
-///   large [amount] makes the color darker.
-/// * With unequal [shadows], [midtones] and [highlights], a see-through
-///   patch keeps part of the grain of the background color under it.
+/// This also means that one grain or scatter specification can be shared
+/// across multiple meshes when stacked working as a post effect.
 ///
 /// Pass it to the `grain` option of `OMeshGradient`,
 /// `AnimatedOMeshGradient` or `OMeshRectPaint`:
@@ -77,6 +55,10 @@ import 'package:flutter/foundation.dart';
 ///
 /// See also:
 /// * [OMeshGrain.none], with every effect off.
+/// * [OMeshRectPaint.grain], which applies the grain and scatter to a single
+///   mesh.
+/// * [OMeshGradient.grain], which applies the grain and scatter to one or more
+///   meshes.
 @immutable
 class const OMeshGrain({
   /// Strength of the visible grain, as a fraction of full scale.

@@ -100,10 +100,7 @@ class const OMeshRect._({
   /// still slightly overshoot `[0, 1]`.
   required final bool smoothColors,
 
-  /// How the finished mesh is blended onto what is under it: the meshes before
-  /// it in the same [OMeshGradient], and what is painted behind them. Under
-  /// [OMeshGradient.grain], several meshes are blended with each other first,
-  /// and what they make goes onto the page with the mode of the first one.
+  /// How the finished mesh is blended onto what is underneath it.
   ///
   /// Defaults to [OMeshBlendMode.normal].
   required final OMeshBlendMode blendMode,

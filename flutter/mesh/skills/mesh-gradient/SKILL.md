@@ -93,7 +93,7 @@ import 'package:mesh/mesh.dart';
   - `Color? backgroundColor` — drawn behind translucent colors or uncovered
     areas (default transparent).
   - `OMeshBlendMode blendMode = OMeshBlendMode.normal` — how the mesh goes onto
-    what is under it. One of the web blend modes: `normal`, `multiply`,
+    what is underneath it. One of the web blend modes: `normal`, `multiply`,
     `screen`, `overlay`, `darken`, `lighten`, `colorDodge`, `colorBurn`,
     `hardLight`, `softLight`, `difference`, `exclusion`, `hue`, `saturation`,
     `color`, `luminosity`.

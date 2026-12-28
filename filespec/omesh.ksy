@@ -146,8 +146,8 @@ types:
             - blend_mode::color
             - blend_mode::luminosity
         doc: |
-          Bits 0-6 of the blend byte. How the mesh goes onto what is under it,
-          as defined in https://www.w3.org/TR/compositing-1/#blending.
+          Bits 0-6 of the blend byte. How the mesh goes onto what is underneath
+          it, as defined in https://www.w3.org/TR/compositing-1/#blending.
       - id: opacity_raw
         type: u1
         valid:
