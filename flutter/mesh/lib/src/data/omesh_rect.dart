@@ -186,6 +186,10 @@ class const OMeshRect._({
       );
 
   /// Linearly interpolates between two [OMeshRect]s.
+  ///
+  /// [blendMode] switches halfway. [colorSpace] and [smoothColors] are the ones
+  /// of [b]. When the two do not have the same [width] and [height], returns
+  /// [b].
   factory lerp(OMeshRect a, OMeshRect b, double t) {
     if (t <= 0.0) {
       return a;

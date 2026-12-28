@@ -457,9 +457,17 @@ OMeshGradient(
 
 In a gradient with one mesh and no `scatter`, a see-through color takes its grain from its own color: over a background color or another patch, a channel at 0 gets no grain. See the `OMeshRectPaint` docs for the cases.
 
+With `scatter`, or with grain over several meshes, a gradient larger than 4096 physical pixels on a side is drawn smaller and scaled up. This does not happen on the web with the CanvasKit renderer.
+
 ### 7. Several meshes
 
 `OMeshGradient` and `AnimatedOMeshGradient` paint their `meshes` on top of each other, the first one at the bottom. Each mesh has a `blendMode` and an `opacity`.
+
+Result:
+
+<img src="https://raw.githubusercontent.com/renancaraujo/omesh/main/flutter/mesh/doc/assets/several_meshes_example.webp" width="500">
+
+Code:
 
 ```dart
 OMeshGradient(
@@ -473,7 +481,7 @@ OMeshGradient(
 
 `OMeshBlendMode` has the blend modes of the web. A mesh also blends with what is painted behind the widget where the meshes under it are see-through.
 
-`grain` lies once over the finished picture, like a sheet of glass on top of all the meshes. It stays in place while the meshes move. With grain, the meshes are blended with each other first, and what they make goes onto the page with the blend mode of the first mesh.
+`grain` lies once over the finished picture, like a sheet of glass on top of all the meshes. It stays in place while the meshes move. With grain or scatter, the meshes are blended with each other first, and what they make goes onto the page with the blend mode of the first mesh.
 
 `tessellation` and `dither` apply to every mesh. With `AnimatedOMeshGradient`, an added mesh fades in and a removed one fades out.
 
@@ -484,6 +492,8 @@ final hash = getHashFromMeshes(meshes);
 
 OMeshGradient(meshes: getMeshesFromHash(hash))
 ```
+
+A hash holds the meshes, not the grain, tessellation or dither of the gradient. It rounds the `opacity` of a mesh to steps of 0.5%, and keeps coordinates and colors exactly.
 
 ## Troubleshooting
 
