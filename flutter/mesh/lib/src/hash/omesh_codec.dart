@@ -23,7 +23,7 @@ export 'package:mesh/src/hash/binary_payload/omesh_binary_format_payload.dart'
 /// known spec version, so data encoded by [v1], [v2] or [v2Compact] can be
 /// decoded by any of them.
 class OMeshBinaryFormatCodec extends Codec<OMeshRect, Uint8List> {
-  const OMeshBinaryFormatCodec._({
+  const new _({
     required this.specVersion,
     this.compact = false,
   });
@@ -98,7 +98,7 @@ class _OMeshBinaryFormatDecoder extends Converter<Uint8List, OMeshRect> {
 }
 
 class _OMeshBinaryFormatEncoder extends Converter<OMeshRect, Uint8List> {
-  _OMeshBinaryFormatEncoder({
+  new({
     required this.specVersion,
     required this.compact,
   });

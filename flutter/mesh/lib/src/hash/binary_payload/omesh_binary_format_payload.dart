@@ -19,7 +19,7 @@ class OMeshBinaryFormatPayloadType extends PayloadType<OMeshBinaryFormat> {
   ///
   /// [compact] only affects writing spec version 2 and above, see
   /// [OMeshRectV2PayloadType.compact].
-  const OMeshBinaryFormatPayloadType({this.compact = false});
+  const new({this.compact = false});
 
   /// The singleton lossless instance.
   static const OMeshBinaryFormatPayloadType instance =

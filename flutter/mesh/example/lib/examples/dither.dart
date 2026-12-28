@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mesh/mesh.dart';
 
 class DitherUsage extends StatefulWidget {
-  const DitherUsage({super.key});
+  const new({super.key});
 
   static const String code = '''
 OMeshGradient(
@@ -152,7 +152,7 @@ final ditherExampleMesh = OMeshRect(
 );
 
 class _RightClipper extends CustomClipper<Rect> {
-  const _RightClipper(this.fraction);
+  const new(this.fraction);
 
   final double fraction;
 
@@ -166,7 +166,7 @@ class _RightClipper extends CustomClipper<Rect> {
 }
 
 class _Label extends StatelessWidget {
-  const _Label(this.text);
+  const new(this.text);
 
   final String text;
 

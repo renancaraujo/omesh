@@ -73,7 +73,7 @@ const _even = OMeshGrain(
 /// Grain with negative weights, which the [OMeshGrain] constructor rejects
 /// only where asserts run.
 class _NegativeWeights implements OMeshGrain {
-  const _NegativeWeights();
+  const new();
 
   @override
   double get amount => 0.2;
@@ -98,7 +98,7 @@ class _NegativeWeights implements OMeshGrain {
 }
 
 class _Pixels {
-  _Pixels(this.width, this.height, this.bytes);
+  new(this.width, this.height, this.bytes);
 
   final int width;
   final int height;

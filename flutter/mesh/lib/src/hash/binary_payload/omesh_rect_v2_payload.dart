@@ -49,7 +49,7 @@ const int _kPresenceMask = 0x0F;
 /// {@endtemplate}
 class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
   /// {@macro omesh_rect_v2_payload_type}
-  const OMeshRectV2PayloadType({this.compact = false});
+  const new({this.compact = false});
 
   /// The lossless instance.
   static const OMeshRectV2PayloadType lossless = OMeshRectV2PayloadType();
@@ -271,10 +271,10 @@ int _presenceOf(OVertex vertex) {
 List<OVertex> _controlPointsOf(OVertex vertex) {
   if (vertex is! BezierOVertex) return const [];
   return [
-    if (vertex.north case final north?) north,
-    if (vertex.east case final east?) east,
-    if (vertex.south case final south?) south,
-    if (vertex.west case final west?) west,
+    ?vertex.north,
+    ?vertex.east,
+    ?vertex.south,
+    ?vertex.west,
   ];
 }
 

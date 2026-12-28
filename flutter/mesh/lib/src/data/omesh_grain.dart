@@ -65,7 +65,7 @@ import 'package:flutter/foundation.dart';
 @immutable
 class OMeshGrain {
   /// Creates a grain setting. The defaults turn on both effects.
-  const OMeshGrain({
+  const new({
     this.amount = 0.05,
     this.scatter = 12,
     this.shadows = 0.6,

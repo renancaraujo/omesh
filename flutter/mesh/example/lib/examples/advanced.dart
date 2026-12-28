@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mesh/mesh.dart';
 
 class AdvancedUsage extends StatelessWidget {
-  const AdvancedUsage({super.key});
+  const new({super.key});
 
   static const String code = '''
     OMeshGradient(

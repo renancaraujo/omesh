@@ -8,7 +8,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:mesh/internal_stuff.dart';
 
 class TessellatedMesh {
-  TessellatedMesh({
+  new({
     required int tessellation,
   }) : tessellation = RangeError.checkValueInInterval(
          tessellation,
@@ -210,7 +210,7 @@ class TessellatedMesh {
 }
 
 class _BernsteinWeights {
-  _BernsteinWeights(int tessellation)
+  new(int tessellation)
     : t = Float64List(tessellation + 1),
       b0 = Float64List(tessellation + 1),
       b1 = Float64List(tessellation + 1),

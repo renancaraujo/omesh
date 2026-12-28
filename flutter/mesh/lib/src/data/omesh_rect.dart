@@ -23,7 +23,7 @@ const int kMaxOMeshRectDimension = 40;
 @immutable
 class OMeshRect {
   /// Creates a new [OMeshRect].
-  const OMeshRect({
+  const new({
     required int width,
     required int height,
     required List<OVertex> vertices,
@@ -49,14 +49,14 @@ class OMeshRect {
   /// * [getHashFromMesh], to get the hash string from a mesh.
   /// * [getMeshFromHash], to create a mesh from a hash.
   /// * [getHash], to get the hash string from this mesh.
-  factory OMeshRect.fromHash({
+  factory fromHash({
     required String hash,
   }) {
     final mesh = getMeshFromHash(hash);
     return mesh;
   }
 
-  const OMeshRect._({
+  const new _({
     required this.width,
     required this.height,
     required this.vertices,
@@ -88,7 +88,7 @@ class OMeshRect {
        );
 
   /// Linearly interpolates between two [OMeshRect]s.
-  factory OMeshRect.lerp(OMeshRect a, OMeshRect b, double t) {
+  factory lerp(OMeshRect a, OMeshRect b, double t) {
     if (t <= 0.0) {
       return a;
     }
@@ -413,7 +413,7 @@ class OMeshRect {
 /// * [Tween], for more details on how to use tweens.
 class OMeshRectTween extends Tween<OMeshRect> {
   /// Creates a new [OMeshRectTween].
-  OMeshRectTween({
+  new({
     required OMeshRect super.begin,
     required OMeshRect super.end,
   });

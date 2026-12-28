@@ -716,7 +716,8 @@ void main() {
         );
         expect((xyySmooth[0] - xyyLinear[0]).abs(), greaterThan(10));
 
-        // CIELAB (lab) is restored and renders differently from oklab at center.
+        // CIELAB (lab) is restored and renders differently from oklab at
+        // center.
         final labMid = await sample(OMeshColorSpace.lab, smooth: true, x: 32);
         final oklabMid = await sample(
           OMeshColorSpace.oklab,

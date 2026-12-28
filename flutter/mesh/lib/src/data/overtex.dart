@@ -15,22 +15,22 @@ import 'dart:ui' as ui;
 ///  on a rectangular mesh.
 class OVertex {
   /// Creates a new [OVertex] with the given [x] and [y] values.
-  OVertex(this.x, this.y);
+  new(this.x, this.y);
 
   /// Creates a new zeroed and empty [OVertex].
-  OVertex.zero() : x = 0.0, y = 0.0;
+  new zero() : x = 0.0, y = 0.0;
 
   /// Creates a new [OVertex] with the same `x` and `y` values.
-  OVertex.all(double xy) : x = xy, y = xy;
+  new all(double xy) : x = xy, y = xy;
 
   /// Creates a new [OVertex] from an [ui.Offset].
-  OVertex.offset(ui.Offset offset) : x = offset.dx, y = offset.dy;
+  new offset(ui.Offset offset) : x = offset.dx, y = offset.dy;
 
   /// Creates a copy of the given [OVertex].
-  OVertex.copy(OVertex other) : x = other.x, y = other.y;
+  new copy(OVertex other) : x = other.x, y = other.y;
 
   /// Creates an [BezierOVertex] with the given control points.
-  factory OVertex.bezier({
+  factory bezier({
     required OVertex position,
     OVertex? north,
     OVertex? east,
@@ -143,7 +143,7 @@ extension NumNumToOVertex on (num, num) {
 class BezierOVertex extends OVertex {
   /// Creates a new [BezierOVertex] with the given [x] and [y] values,
   /// and control points for each direction.
-  BezierOVertex(
+  new(
     super.x,
     super.y, {
     this.north,
@@ -153,7 +153,7 @@ class BezierOVertex extends OVertex {
   });
 
   /// Creates a new zeroed and empty [BezierOVertex].
-  BezierOVertex.zero()
+  new zero()
     : north = null,
       east = null,
       south = null,
@@ -161,7 +161,7 @@ class BezierOVertex extends OVertex {
       super.zero();
 
   /// Creates a new [BezierOVertex] from an [ui.Offset].
-  BezierOVertex.offset(
+  new offset(
     super.offset, {
     this.north,
     this.east,
@@ -170,7 +170,7 @@ class BezierOVertex extends OVertex {
   }) : super.offset();
 
   /// Creates a new [BezierOVertex] with the same `x` and `y` values.
-  BezierOVertex.all(
+  new all(
     super.xy, {
     this.north,
     this.east,
@@ -179,7 +179,7 @@ class BezierOVertex extends OVertex {
   }) : super.all();
 
   /// Creates a new [BezierOVertex] from an [OVertex].
-  BezierOVertex.oVertex(
+  new oVertex(
     OVertex vertex, {
     this.north,
     this.east,
@@ -188,7 +188,7 @@ class BezierOVertex extends OVertex {
   }) : super(vertex.x, vertex.y);
 
   /// Creates a copy of the given [BezierOVertex].
-  BezierOVertex.copy(BezierOVertex super.other)
+  new copy(BezierOVertex super.other)
     : north = other.north,
       east = other.east,
       south = other.south,

@@ -73,7 +73,7 @@ Film grain and scatter with OMeshGrain. amount adds visible grain, weighted by b
   ),
   ;
 
-  const Example({
+  new({
     required this.title,
     required this.view,
     required this.description,
@@ -87,7 +87,7 @@ Film grain and scatter with OMeshGrain. amount adds visible grain, weighted by b
 }
 
 class Main extends StatefulWidget {
-  const Main({
+  const new({
     super.key,
   });
 
@@ -177,7 +177,7 @@ class _MainState extends State<Main> {
 }
 
 class ExampleButton extends StatelessWidget {
-  const ExampleButton({
+  const new({
     required this.example,
     required this.onSelect,
     required this.selected,
@@ -220,7 +220,7 @@ class ExampleButton extends StatelessWidget {
 }
 
 class ExampleView extends StatelessWidget {
-  const ExampleView({
+  const new({
     required this.example,
     super.key,
   });
@@ -378,7 +378,7 @@ class ExampleView extends StatelessWidget {
 }
 
 class CodeBlock extends StatefulWidget {
-  const CodeBlock({required this.code, super.key});
+  const new({required this.code, super.key});
 
   final String code;
 

@@ -13,7 +13,7 @@ import 'package:mesh/mesh.dart';
 
 class RenderedOMeshRect {
   /// Creates a new [RenderedOMeshRect] from a [OMeshRect] and a [ui.Rect].
-  RenderedOMeshRect({
+  new({
     required this.mesh,
     required ui.Rect rect,
     List<OVertex>? normalizedVerticesOverride,
@@ -49,7 +49,7 @@ class RenderedOMeshRect {
 class RenderedOVertex {
   /// Creates a new [RenderedOVertex] with the given
   /// [p], [north], [east], [south], and [west] values.
-  const RenderedOVertex({
+  const new({
     required this.p,
     required this.north,
     required this.east,
@@ -57,7 +57,7 @@ class RenderedOVertex {
     required this.west,
   });
 
-  factory RenderedOVertex._fromVerticeOnMesh(
+  factory _fromVerticeOnMesh(
     int index,
     int meshWidth,
     List<_DeNormalizedOVertex> denormalizedVertices,
@@ -98,7 +98,7 @@ class RenderedOVertex {
     );
   }
 
-  factory RenderedOVertex._fromRelativeVertices(
+  factory _fromRelativeVertices(
     _DeNormalizedOVertex denormalizedVertex, {
     required ui.Offset? vertexToTheNorth,
     required ui.Offset? vertexToTheEast,
@@ -262,7 +262,7 @@ extension on OVertex {
 }
 
 extension type _DeNormalizedOVertex(BezierOVertex vertex)
-    implements BezierOVertex {}
+    implements BezierOVertex;
 
 extension on ui.Offset {
   /// Compute the euclidian distance between [other] and this.

@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mesh/mesh.dart';
 
 class GrainUsage extends StatefulWidget {
-  const GrainUsage({super.key});
+  const new({super.key});
 
   static const String code = '''
 OMeshGradient(
@@ -108,7 +108,7 @@ final grainExampleMesh = OMeshRect(
 );
 
 class _SliderRow extends StatelessWidget {
-  const _SliderRow({
+  const new({
     required this.label,
     required this.value,
     required this.max,

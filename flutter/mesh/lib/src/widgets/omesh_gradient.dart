@@ -86,7 +86,7 @@ import 'package:mesh/mesh.dart';
 /// whenever the [mesh] changes.
 class OMeshGradient extends StatelessWidget {
   /// Creates a new [OMeshGradient] with the given [mesh].
-  const OMeshGradient({
+  const new({
     required this.mesh,
     super.key,
     this.debugMode,
@@ -234,7 +234,7 @@ class OMeshGradient extends StatelessWidget {
 /// * [AnimatedContainer], a widget that animates changes in its properties.
 class AnimatedOMeshGradient extends StatelessWidget {
   /// Creates a new [AnimatedOMeshGradient] with the given [mesh].
-  const AnimatedOMeshGradient({
+  const new({
     required this.mesh,
     required this.duration,
     this.curve,
@@ -318,7 +318,7 @@ class AnimatedOMeshGradient extends StatelessWidget {
 
 /// Interpolates between two [OMeshGrain] with [OMeshGrain.lerp].
 class _OMeshGrainTween extends Tween<OMeshGrain> {
-  _OMeshGrainTween({
+  new({
     required OMeshGrain super.begin,
     required OMeshGrain super.end,
   });
@@ -341,7 +341,7 @@ class _OMeshGrainTween extends Tween<OMeshGrain> {
 /// Avoid sharing instances of this class between different
 /// mesh gradient areas.
 class OMeshShaderProvider {
-  OMeshShaderProvider._(this._program);
+  new _(this._program);
 
   /// Loads the shader provider. It will resolve after
   /// the [FragmentProgram] is loaded.
@@ -488,7 +488,7 @@ class OMeshShaderProvider {
 }
 
 class _ShaderPreloader extends StatefulWidget {
-  const _ShaderPreloader(this.builder, {required this.withGrain});
+  const new(this.builder, {required this.withGrain});
 
   final Widget Function(BuildContext, OMeshShaderProvider) builder;
 
@@ -543,7 +543,7 @@ class _ShaderPreloaderState extends State<_ShaderPreloader> {
 }
 
 class _OMeshGradient extends StatefulWidget {
-  const _OMeshGradient({
+  const new({
     required this.mesh,
     required this.tessellation,
     required this.debugMode,
@@ -639,7 +639,7 @@ class _OMeshGradientState extends State<_OMeshGradient> {
 }
 
 class _OMeshRectPainter extends CustomPainter {
-  _OMeshRectPainter({
+  new({
     required this.draw,
   });
 

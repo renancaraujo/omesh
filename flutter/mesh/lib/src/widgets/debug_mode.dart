@@ -9,7 +9,7 @@ import 'package:flutter/foundation.dart';
 @immutable
 class DebugMode {
   /// Creates a new [DebugMode] with the given [enableDots] value.
-  const DebugMode({
+  const new({
     this.enableDots = false,
   });
 

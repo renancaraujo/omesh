@@ -31,7 +31,7 @@ const int _kEncodingFloat64 = 4;
 /// float32, and float64 while preserving the color space.
 /// {@endtemplate}
 class ColorV2PayloadType extends PayloadType<Color> {
-  const ColorV2PayloadType._();
+  const new _();
 
   /// {@macro color_v2_payload_type}
   static const ColorV2PayloadType instance = ColorV2PayloadType._();

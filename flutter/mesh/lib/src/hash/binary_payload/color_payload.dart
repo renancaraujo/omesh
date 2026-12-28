@@ -8,7 +8,7 @@ import 'package:flutter/services.dart';
 /// {@endtemplate}
 class ColorDictPayloadType extends PayloadType<List<Color?>> {
   /// {@macro color_dict_payload_type}
-  const ColorDictPayloadType(this._colorSlots);
+  const new(this._colorSlots);
 
   final int _colorSlots;
 
@@ -88,7 +88,7 @@ extension on ColorSpace {
 /// A [PayloadType] for a color.
 /// {@endtemplate}
 class ColorPayloadType extends PayloadType<Color> {
-  const ColorPayloadType._();
+  const new _();
 
   /// {@macro color_payload_type}
   static const ColorPayloadType instance = ColorPayloadType._();
@@ -142,7 +142,7 @@ class ColorPayloadType extends PayloadType<Color> {
 }
 
 class _SRGBColorPayloadType extends PayloadType<Color> {
-  const _SRGBColorPayloadType._();
+  const new _();
 
   static const _SRGBColorPayloadType instance = _SRGBColorPayloadType._();
 
@@ -167,7 +167,7 @@ class _SRGBColorPayloadType extends PayloadType<Color> {
 }
 
 class _DisplayP3ColorPayloadType extends PayloadType<Color> {
-  const _DisplayP3ColorPayloadType._();
+  const new _();
 
   static const _DisplayP3ColorPayloadType instance =
       _DisplayP3ColorPayloadType._();

@@ -11,7 +11,7 @@ import 'package:mesh/src/hash/binary_payload/overtex_payload.dart';
 /// A [PayloadType] for [OMeshRect].
 /// {@endtemplate}
 class OMeshRectPayloadType extends PayloadType<OMeshRect> {
-  const OMeshRectPayloadType._();
+  const new _();
 
   /// {@macro omesh_rect_payload_type}
   static const OMeshRectPayloadType instance = OMeshRectPayloadType._();
@@ -91,7 +91,7 @@ typedef _OMeshRectMetadata = ({
 });
 
 class _OMeshRectMetadataPayloadType extends PayloadType<_OMeshRectMetadata> {
-  const _OMeshRectMetadataPayloadType._();
+  const new _();
 
   static const _OMeshRectMetadataPayloadType instance =
       _OMeshRectMetadataPayloadType._();

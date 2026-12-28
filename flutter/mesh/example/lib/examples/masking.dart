@@ -4,7 +4,7 @@ import 'package:mix/mix.dart';
 import 'package:widget_mask/widget_mask.dart';
 
 class MaskingUsage extends StatelessWidget {
-  const MaskingUsage({super.key});
+  const new({super.key});
 
   static const String code = '''
     WidgetMask(

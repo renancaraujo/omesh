@@ -49,24 +49,19 @@ import 'package:mesh/mesh.dart';
 class OMeshRectPaint {
   /// Creates a new [OMeshRectPaint] with the given [shaderProvider]
   /// and [meshRect],
-  OMeshRectPaint({
+  new({
     required this.shaderProvider,
-    required OMeshRect meshRect,
+    required this._meshRect,
     required int tessellation,
-    required DebugMode? debugMode,
-    bool dither = true,
-    OMeshGrain? grain,
-    double devicePixelRatio = 1.0,
+    required this._debugMode,
+    this._dither = true,
+    this._grain,
+    this._devicePixelRatio = 1.0,
   }) : assert(
          tessellation >= minTessellation,
          'tessellation must be at least $minTessellation',
        ),
-       _debugMode = debugMode,
-       _tessellation = tessellation,
-       _meshRect = meshRect,
-       _dither = dither,
-       _grain = grain,
-       _devicePixelRatio = devicePixelRatio {
+       _tessellation = tessellation {
     _debugWarnAboveMax(tessellation);
   }
 

@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mesh/mesh.dart';
 
 class InstrinsicAnimation extends StatefulWidget {
-  const InstrinsicAnimation({super.key});
+  const new({super.key});
 
   static const String code = """
 

@@ -672,7 +672,8 @@ void main() {
       }
     });
 
-    test('throw a FormatException on an incomplete or corrupt deflate stream', () {
+    test('throw a FormatException on an incomplete or corrupt deflate '
+        'stream', () {
       List<int> storedBlock(List<int> data, {required bool isFinal}) {
         final len = data.length;
         final nlen = len ^ 0xFFFF;
@@ -1082,7 +1083,8 @@ void main() {
         expect(decoded.vertices.first, (0.25, 0.75).v);
       });
 
-      test('normalizes negative zero in fixed16 coordinates and 8-bit colors', () {
+      test('normalizes negative zero in fixed16 coordinates and 8-bit '
+          'colors', () {
         // Constructed via ByteData so JS compilers do not fold const -0.0 to 0.
         final negativeZero = (ByteData(8)..setUint8(0, 0x80)).getFloat64(0);
         expect(negativeZero.isNegative, isTrue);
@@ -1387,7 +1389,8 @@ void main() {
         ]);
       });
 
-      test('writes each color with its shortest exact fixed-width encoding', () {
+      test('writes each color with its shortest exact fixed-width '
+          'encoding', () {
         List<int> colorData(Color color) {
           final data = OMeshBinaryFormatCodec.v2.encode(
             _grid(2, 2, colors: [color, null, null, null]),
