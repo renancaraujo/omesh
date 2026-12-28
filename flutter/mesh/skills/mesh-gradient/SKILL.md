@@ -115,6 +115,8 @@ import 'package:mesh/mesh.dart';
 - **Serialization (`OM:` hashes)**:
   - `getHashFromMeshes(meshes)` and `getMeshesFromHash('OM:...')`, from
     `package:mesh/hash.dart` (`OM:` prefix is optional when decoding).
+  - A hash holds the meshes only, not grain, tessellation or dither. It rounds
+    `opacity` to steps of 0.5%.
   - For a single mesh: `mesh.getHash()` and `OMeshRect.fromHash(hash: 'OM:...')`,
     which throws if the hash holds more than one mesh.
   - Codecs, also from `package:mesh/hash.dart`: `OMeshBinaryFormatCodec.v2`,
@@ -313,7 +315,8 @@ OMeshRect(
 
 The first mesh is at the bottom. Give the meshes above it see-through colors, a
 blend mode or an opacity, so the ones below show. `grain` lies once over all of
-them.
+them. With it, the meshes are blended with each other first, and the result goes
+onto the page with the blend mode of the first mesh.
 
 ```dart
 OMeshGradient(
