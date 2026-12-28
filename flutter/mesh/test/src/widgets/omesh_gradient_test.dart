@@ -18,9 +18,9 @@ final _mesh = OMeshRect(
 Widget _gradient() => OMeshGradient(mesh: _mesh, size: const Size(100, 100));
 
 Finder get _meshPaint => find.descendant(
-      of: find.byType(OMeshGradient),
-      matching: find.byType(CustomPaint),
-    );
+  of: find.byType(OMeshGradient),
+  matching: find.byType(CustomPaint),
+);
 
 PageRoute<T> _route<T>(WidgetBuilder builder, {RouteSettings? settings}) {
   return PageRouteBuilder<T>(
@@ -85,7 +85,9 @@ void main() {
 
       navigatorKey.currentState!.push(
         _route<void>(
-          (_) => Center(child: Hero(tag: tag, child: _gradient())),
+          (_) => Center(
+            child: Hero(tag: tag, child: _gradient()),
+          ),
         ),
       );
 

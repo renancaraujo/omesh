@@ -133,7 +133,8 @@ class _OMeshRectMetadataPayloadType extends PayloadType<_OMeshRectMetadata> {
     // next bit: presence of fallback color
     // next bit: presence of background color
 
-    final commbinedValues = value.colorSpace.index << 5 |
+    final commbinedValues =
+        value.colorSpace.index << 5 |
         (value.smoothColors ? 1 : 0) << 4 |
         (value.fallbackColor != null ? 1 : 0) << 3 |
         (value.backgroundColor != null ? 1 : 0) << 2;

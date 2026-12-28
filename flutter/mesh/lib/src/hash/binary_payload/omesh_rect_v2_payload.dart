@@ -55,8 +55,9 @@ class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
   static const OMeshRectV2PayloadType lossless = OMeshRectV2PayloadType();
 
   /// The compact (quantized) instance.
-  static const OMeshRectV2PayloadType quantized =
-      OMeshRectV2PayloadType(compact: true);
+  static const OMeshRectV2PayloadType quantized = OMeshRectV2PayloadType(
+    compact: true,
+  );
 
   /// Whether to quantize coordinates to fixed16/float32 for shorter output.
   final bool compact;
@@ -81,8 +82,8 @@ class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
       _kCoordFloat32 => () => reader.float32(endian),
       _kCoordFloat64 => () => reader.float64(endian),
       _ => throw FormatException(
-          'Unknown coordinate encoding $coordEncoding',
-        ),
+        'Unknown coordinate encoding $coordEncoding',
+      ),
     };
 
     final count = width * height;
@@ -101,8 +102,9 @@ class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
       (i) => _buildVertex(readPoint(), presence[i], readPoint),
     );
 
-    final paletteLength =
-        count <= 0xFF ? reader.uint8() : reader.uint16(endian);
+    final paletteLength = count <= 0xFF
+        ? reader.uint8()
+        : reader.uint16(endian);
     if (paletteLength > count) {
       throw FormatException('Palette length $paletteLength out of range');
     }
@@ -111,8 +113,9 @@ class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
       (_) => ColorV2PayloadType.instance.get(reader, endian),
     );
     final colors = List<Color?>.generate(count, (_) {
-      final index =
-          paletteLength <= 0xFF ? reader.uint8() : reader.uint16(endian);
+      final index = paletteLength <= 0xFF
+          ? reader.uint8()
+          : reader.uint16(endian);
       if (index == 0) return null;
       if (index > paletteLength) {
         throw FormatException('Color index $index out of range');

@@ -10,15 +10,15 @@ import 'package:mesh/internal_stuff.dart';
 class TessellatedMesh {
   TessellatedMesh({
     required int tessellation,
-  })  : tessellation = RangeError.checkValueInInterval(
-          tessellation,
-          minTessellation,
-          maxTessellation,
-          'tessellation',
-        ),
-        _weights = _BernsteinWeights(tessellation),
-        _indices = _gridIndices(tessellation),
-        _positions = Float32List((tessellation + 1) * (tessellation + 1) * 2);
+  }) : tessellation = RangeError.checkValueInInterval(
+         tessellation,
+         minTessellation,
+         maxTessellation,
+         'tessellation',
+       ),
+       _weights = _BernsteinWeights(tessellation),
+       _indices = _gridIndices(tessellation),
+       _positions = Float32List((tessellation + 1) * (tessellation + 1) * 2);
 
   static const minTessellation = 1;
 
@@ -91,8 +91,9 @@ class TessellatedMesh {
       tessellation == this.tessellation,
       'tessellation must match the one this mesh was created with',
     );
-    final textureCoordinates =
-        _textureCoordinates ??= Float32List(_positions.length);
+    final textureCoordinates = _textureCoordinates ??= Float32List(
+      _positions.length,
+    );
     writePatchGrid(
       cornerIndices: cornerIndices,
       mesh: textureMesh,
@@ -210,11 +211,11 @@ class TessellatedMesh {
 
 class _BernsteinWeights {
   _BernsteinWeights(int tessellation)
-      : t = Float64List(tessellation + 1),
-        b0 = Float64List(tessellation + 1),
-        b1 = Float64List(tessellation + 1),
-        b2 = Float64List(tessellation + 1),
-        b3 = Float64List(tessellation + 1) {
+    : t = Float64List(tessellation + 1),
+      b0 = Float64List(tessellation + 1),
+      b1 = Float64List(tessellation + 1),
+      b2 = Float64List(tessellation + 1),
+      b3 = Float64List(tessellation + 1) {
     for (var i = 0; i <= tessellation; i++) {
       final step = i / tessellation;
       final mt = 1.0 - step;

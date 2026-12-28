@@ -91,9 +91,9 @@ final grainExampleMesh = OMeshRect(
 
     (0.0, 0.55).v,
     (0.45, 0.5).v.bezier(
-          east: (0.75, 0.38).v,
-          west: (0.2, 0.62).v,
-        ),
+      east: (0.75, 0.38).v,
+      west: (0.2, 0.62).v,
+    ),
     (1.0, 0.45).v, // Row 2
 
     (0.0, 1.0).v, (0.5, 1.0).v, (1.0, 1.0).v, // Row 3

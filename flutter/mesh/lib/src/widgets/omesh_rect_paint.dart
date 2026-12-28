@@ -57,16 +57,16 @@ class OMeshRectPaint {
     bool dither = true,
     OMeshGrain? grain,
     double devicePixelRatio = 1.0,
-  })  : assert(
-          tessellation >= minTessellation,
-          'tessellation must be at least $minTessellation',
-        ),
-        _debugMode = debugMode,
-        _tessellation = tessellation,
-        _meshRect = meshRect,
-        _dither = dither,
-        _grain = grain,
-        _devicePixelRatio = devicePixelRatio {
+  }) : assert(
+         tessellation >= minTessellation,
+         'tessellation must be at least $minTessellation',
+       ),
+       _debugMode = debugMode,
+       _tessellation = tessellation,
+       _meshRect = meshRect,
+       _dither = dither,
+       _grain = grain,
+       _devicePixelRatio = devicePixelRatio {
     _debugWarnAboveMax(tessellation);
   }
 
@@ -202,54 +202,56 @@ class OMeshRectPaint {
   /// A [CachedValue] that holds the undistorted vertices of the mesh.
   ///
   /// It is dependent on the [meshRect]'s width and height.
-  late final CachedValue<List<OVertex>> _textureVerticesCache = CachedValue(
-    () {
-      return List.generate(
-        growable: false,
-        meshRect.width * meshRect.height,
-        (index) {
-          final x = index % meshRect.width / (meshRect.width - 1);
-          final y = index ~/ meshRect.width / (meshRect.height - 1);
-          return OVertex(x, y);
+  late final CachedValue<List<OVertex>> _textureVerticesCache =
+      CachedValue(
+        () {
+          return List.generate(
+            growable: false,
+            meshRect.width * meshRect.height,
+            (index) {
+              final x = index % meshRect.width / (meshRect.width - 1);
+              final y = index ~/ meshRect.width / (meshRect.height - 1);
+              return OVertex(x, y);
+            },
+          );
         },
+      ).withDependency(
+        () => (
+          meshRect.width,
+          meshRect.height,
+        ),
       );
-    },
-  ).withDependency(
-    () => (
-      meshRect.width,
-      meshRect.height,
-    ),
-  );
 
   /// A [CachedValue] that holds the indices of vertices in groups
   /// of 4 that form a patch  of the mesh.
   ///
   /// It is dependent on the [meshRect]'s width and height.
-  late final CachedValue<List<List<int>>> _patchesCache = CachedValue(() {
-    final mw = meshRect.width;
-    final mh = meshRect.height;
-    final nRectX = mw - 1;
-    final nRectY = mh - 1;
+  late final CachedValue<List<List<int>>> _patchesCache =
+      CachedValue(() {
+        final mw = meshRect.width;
+        final mh = meshRect.height;
+        final nRectX = mw - 1;
+        final nRectY = mh - 1;
 
-    return List.generate(
-      growable: false,
-      nRectX * nRectY,
-      (index) {
-        final y = index ~/ nRectX;
-        final x = index % nRectX;
+        return List.generate(
+          growable: false,
+          nRectX * nRectY,
+          (index) {
+            final y = index ~/ nRectX;
+            final x = index % nRectX;
 
-        return [
-          (x, y).onGrid(mw, mh), (x + 1, y).onGrid(mw, mh), //
-          (x, y + 1).onGrid(mw, mh), (x + 1, y + 1).onGrid(mw, mh), //
-        ];
-      },
-    );
-  }).withDependency(
-    () => (
-      meshRect.width,
-      meshRect.height,
-    ),
-  );
+            return [
+              (x, y).onGrid(mw, mh), (x + 1, y).onGrid(mw, mh), //
+              (x, y + 1).onGrid(mw, mh), (x + 1, y + 1).onGrid(mw, mh), //
+            ];
+          },
+        );
+      }).withDependency(
+        () => (
+          meshRect.width,
+          meshRect.height,
+        ),
+      );
 
   /// A [CachedValue] that holds the vertex colors of the mesh, premultiplied
   /// and converted to [OMeshRect.colorSpace] as 4 floats per vertex.
@@ -257,20 +259,20 @@ class OMeshRectPaint {
   /// It is dependent on the [meshRect].
   late final CachedValue<Float32List> _shaderColorsCache =
       CachedValue<Float32List>(() {
-    final colorMixer = OMeshRectColorMixer(meshRect);
-    final colorSpace = meshRect.colorSpace;
-    final length = meshRect.width * meshRect.height;
+            final colorMixer = OMeshRectColorMixer(meshRect);
+            final colorSpace = meshRect.colorSpace;
+            final length = meshRect.width * meshRect.height;
 
-    final shaderColors = Float32List(length * 4);
-    for (var index = 0; index < length; index++) {
-      colorSpace.writeShaderColor(
-        colorMixer.getVertexColor(index),
-        shaderColors,
-        index * 4,
-      );
-    }
-    return shaderColors;
-  })
+            final shaderColors = Float32List(length * 4);
+            for (var index = 0; index < length; index++) {
+              colorSpace.writeShaderColor(
+                colorMixer.getVertexColor(index),
+                shaderColors,
+                index * 4,
+              );
+            }
+            return shaderColors;
+          })
           .withDependency(() => meshRect.colors)
           .withDependency(() => meshRect.fallbackColor)
           .withDependency(() => meshRect.colorSpace)
@@ -283,12 +285,12 @@ class OMeshRectPaint {
   /// and height.
   late final CachedValue<(Float32List dx, Float32List dy)> _colorSlopesCache =
       CachedValue<(Float32List dx, Float32List dy)>(
-    () => computeShaderColorSlopes(
-      shaderColors: _shaderColorsCache.value,
-      width: meshRect.width,
-      height: meshRect.height,
-    ),
-  )
+            () => computeShaderColorSlopes(
+              shaderColors: _shaderColorsCache.value,
+              width: meshRect.width,
+              height: meshRect.height,
+            ),
+          )
           .withDependency(() => _shaderColorsCache.value)
           .withDependency(() => (meshRect.width, meshRect.height));
 
@@ -305,29 +307,31 @@ class OMeshRectPaint {
   @visibleForTesting
   int debugTextureGridBuilds = 0;
 
-  late final CachedValue<Float32List> _textureGridCache = CachedValue(() {
-    debugTextureGridBuilds++;
-    final tessellated = _tessellatedMeshCache.value;
-    final floatsPerPatch = tessellated.floatsPerPatch;
-    final textureMesh = RenderedOMeshRect(
-      mesh: meshRect,
-      normalizedVerticesOverride: _textureVerticesCache.value,
-      rect: Offset.zero & _paintSize,
-    );
-    final patches = _patchesCache.value;
-    final grid = Float32List(patches.length * floatsPerPatch);
-    for (final (index, cornerIndices) in patches.indexed) {
-      tessellated.writePatchGrid(
-        cornerIndices: cornerIndices,
-        mesh: textureMesh,
-        output: grid,
-        offset: index * floatsPerPatch,
+  late final CachedValue<Float32List> _textureGridCache =
+      CachedValue(() {
+        debugTextureGridBuilds++;
+        final tessellated = _tessellatedMeshCache.value;
+        final floatsPerPatch = tessellated.floatsPerPatch;
+        final textureMesh = RenderedOMeshRect(
+          mesh: meshRect,
+          normalizedVerticesOverride: _textureVerticesCache.value,
+          rect: Offset.zero & _paintSize,
+        );
+        final patches = _patchesCache.value;
+        final grid = Float32List(patches.length * floatsPerPatch);
+        for (final (index, cornerIndices) in patches.indexed) {
+          tessellated.writePatchGrid(
+            cornerIndices: cornerIndices,
+            mesh: textureMesh,
+            output: grid,
+            offset: index * floatsPerPatch,
+          );
+        }
+        return grid;
+      }).withDependency(
+        () =>
+            (meshRect.width, meshRect.height, _paintSize, _paintedTessellation),
       );
-    }
-    return grid;
-  }).withDependency(
-    () => (meshRect.width, meshRect.height, _paintSize, _paintedTessellation),
-  );
 
   /// Paints the mesh into the given [canvas] and [rect].
   void paint(Canvas canvas, Rect rect) {
@@ -634,7 +638,8 @@ class OMeshRectPaint {
 
   /// The most grain moves a channel of [color], as in the mesh shader.
   static double _grainPeak(Color color, OMeshGrain grain) {
-    final brightness = 0.2126 * color.r.clamp(0.0, 1.0) +
+    final brightness =
+        0.2126 * color.r.clamp(0.0, 1.0) +
         0.7152 * color.g.clamp(0.0, 1.0) +
         0.0722 * color.b.clamp(0.0, 1.0);
     return math.max<double>(

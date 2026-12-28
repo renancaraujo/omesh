@@ -33,15 +33,15 @@ class OMeshRect {
     OMeshColorSpace? colorSpace,
     bool? smoothColors = true,
   }) : this._(
-          width: width,
-          height: height,
-          vertices: vertices,
-          colors: colors,
-          fallbackColor: fallbackColor,
-          backgroundColor: backgroundColor,
-          colorSpace: colorSpace ?? OMeshColorSpace.oklab,
-          smoothColors: smoothColors ?? true,
-        );
+         width: width,
+         height: height,
+         vertices: vertices,
+         colors: colors,
+         fallbackColor: fallbackColor,
+         backgroundColor: backgroundColor,
+         colorSpace: colorSpace ?? OMeshColorSpace.oklab,
+         smoothColors: smoothColors ?? true,
+       );
 
   /// Creates a new [OMeshRect] from a hash string.
   ///
@@ -65,27 +65,27 @@ class OMeshRect {
     required this.backgroundColor,
     required this.colorSpace,
     required this.smoothColors,
-  })  : assert(
-          width > 1 && height > 1,
-          'A mesh needs at least 2 vertices in each dimension.',
-        ),
-        assert(
-          width <= kMaxOMeshRectDimension && height <= kMaxOMeshRectDimension,
-          'Keep a reasonable amount of vertices,'
-          ' max is $kMaxOMeshRectDimension',
-        ),
-        assert(
-          vertices.length >= width * height,
-          'vertices must contain width * height'
-          ' ($width * $height = ${width * height})'
-          ' amount of elements',
-        ),
-        assert(
-          colors.length >= width * height,
-          'colors must contain width * height'
-          ' ($width * $height = ${width * height})'
-          ' amount of elements, use null to omit a vertex color',
-        );
+  }) : assert(
+         width > 1 && height > 1,
+         'A mesh needs at least 2 vertices in each dimension.',
+       ),
+       assert(
+         width <= kMaxOMeshRectDimension && height <= kMaxOMeshRectDimension,
+         'Keep a reasonable amount of vertices,'
+         ' max is $kMaxOMeshRectDimension',
+       ),
+       assert(
+         vertices.length >= width * height,
+         'vertices must contain width * height'
+         ' ($width * $height = ${width * height})'
+         ' amount of elements',
+       ),
+       assert(
+         colors.length >= width * height,
+         'colors must contain width * height'
+         ' ($width * $height = ${width * height})'
+         ' amount of elements, use null to omit a vertex color',
+       );
 
   /// Linearly interpolates between two [OMeshRect]s.
   factory OMeshRect.lerp(OMeshRect a, OMeshRect b, double t) {

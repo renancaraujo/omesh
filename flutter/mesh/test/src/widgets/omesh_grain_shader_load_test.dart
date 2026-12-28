@@ -37,24 +37,25 @@ Future<double> _redNoise(WidgetTester tester) async {
   final mean = reds.reduce((a, b) => a + b) / reds.length;
   final variance =
       reds.map((r) => (r - mean) * (r - mean)).reduce((a, b) => a + b) /
-          reds.length;
+      reds.length;
   return math.sqrt(variance);
 }
 
 Widget _gradient(OMeshGrain? grain) => Center(
-      child: RepaintBoundary(
-        key: _boundaryKey,
-        child: SizedBox.square(
-          dimension: 32,
-          // Dither off, so the noise measured is grain alone.
-          child: OMeshGradient(mesh: _grey, grain: grain, dither: false),
-        ),
-      ),
-    );
+  child: RepaintBoundary(
+    key: _boundaryKey,
+    child: SizedBox.square(
+      dimension: 32,
+      // Dither off, so the noise measured is grain alone.
+      child: OMeshGradient(mesh: _grey, grain: grain, dither: false),
+    ),
+  ),
+);
 
 void main() {
-  testWidgets('a gradient without grain does not load the grain shader',
-      (tester) async {
+  testWidgets('a gradient without grain does not load the grain shader', (
+    tester,
+  ) async {
     final provider = (await tester.runAsync(OMeshShaderProvider.load))!;
     addTearDown(provider.dispose);
 
@@ -65,8 +66,9 @@ void main() {
     expect(OMeshShaderProvider.debugGrainShaderLoadStarted, isFalse);
   });
 
-  testWidgets('a gradient loads the grain shader for visible grain',
-      (tester) async {
+  testWidgets('a gradient loads the grain shader for visible grain', (
+    tester,
+  ) async {
     const grain = OMeshGrain(amount: 0.1, scatter: 0, shadows: 1);
     await tester.pumpWidget(_gradient(grain));
     expect(OMeshShaderProvider.debugGrainShaderLoadStarted, isTrue);

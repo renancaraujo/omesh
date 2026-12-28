@@ -72,27 +72,27 @@ class OMeshGrain {
     this.midtones = 1,
     this.highlights = 0.5,
     this.seed = 0,
-  })  : assert(
-          amount >= 0 && amount < double.infinity,
-          'amount must be finite and not negative',
-        ),
-        assert(
-          scatter >= 0 && scatter < double.infinity,
-          'scatter must be finite and not negative',
-        ),
-        assert(
-          shadows >= 0 && shadows < double.infinity,
-          'shadows must be finite and not negative',
-        ),
-        assert(
-          midtones >= 0 && midtones < double.infinity,
-          'midtones must be finite and not negative',
-        ),
-        assert(
-          highlights >= 0 && highlights < double.infinity,
-          'highlights must be finite and not negative',
-        ),
-        assert(seed >= 0, 'seed must not be negative');
+  }) : assert(
+         amount >= 0 && amount < double.infinity,
+         'amount must be finite and not negative',
+       ),
+       assert(
+         scatter >= 0 && scatter < double.infinity,
+         'scatter must be finite and not negative',
+       ),
+       assert(
+         shadows >= 0 && shadows < double.infinity,
+         'shadows must be finite and not negative',
+       ),
+       assert(
+         midtones >= 0 && midtones < double.infinity,
+         'midtones must be finite and not negative',
+       ),
+       assert(
+         highlights >= 0 && highlights < double.infinity,
+         'highlights must be finite and not negative',
+       ),
+       assert(seed >= 0, 'seed must not be negative');
 
   /// Every effect off. Renders exactly like no grain at all.
   static const none = OMeshGrain(amount: 0, scatter: 0);
@@ -192,13 +192,13 @@ class OMeshGrain {
 
   @override
   int get hashCode => Object.hash(
-        amount,
-        scatter,
-        shadows,
-        midtones,
-        highlights,
-        seed,
-      );
+    amount,
+    scatter,
+    shadows,
+    midtones,
+    highlights,
+    seed,
+  );
 
   @override
   String toString() {

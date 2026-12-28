@@ -106,9 +106,9 @@ class _InstrinsicAnimationState extends State<InstrinsicAnimation> {
 
                 (0.0, 0.33).v,
                 (middle, middle).v.bezier(
-                      east: (middle + (0.9 - middle), middle).v,
-                      west: (middle - (middle - 0.1), middle).v,
-                    ),
+                  east: (middle + (0.9 - middle), middle).v,
+                  west: (middle - (middle - 0.1), middle).v,
+                ),
                 (1.0, 0.33).v, //
 
                 (0.0, 0.66).v,

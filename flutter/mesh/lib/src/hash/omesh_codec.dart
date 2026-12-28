@@ -76,9 +76,9 @@ class OMeshBinaryFormatCodec extends Codec<OMeshRect, Uint8List> {
 
   @override
   Converter<OMeshRect, Uint8List> get encoder => _OMeshBinaryFormatEncoder(
-        specVersion: specVersion,
-        compact: compact,
-      );
+    specVersion: specVersion,
+    compact: compact,
+  );
 }
 
 class _OMeshBinaryFormatDecoder extends Converter<Uint8List, OMeshRect> {

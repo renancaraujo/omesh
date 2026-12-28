@@ -17,7 +17,7 @@ analyzer:
     - build/**
 
 formatter:
-  trailing_commas: automate
+  trailing_commas: preserve
 
 linter:
   rules:

@@ -16,7 +16,7 @@ in Flutter. It runs across all Flutter platforms (including Impeller), mixes
 colors in Oklab by default with cubic smoothing, supports Bézier control points,
 and enables fragment-shader dithering by default to prevent banding.
 
-Requirements: Dart `>=3.6.0 <4.0.0`, Flutter `>=3.27.0`.
+Requirements: Dart `>=3.13.0 <4.0.0`, Flutter `>=3.47.0`.
 
 ## Setup
 

@@ -41,8 +41,10 @@ class _DitherUsageState extends State<DitherUsage> {
       builder: (context, constraints) {
         void moveSplit(Offset position) {
           setState(() {
-            comparatorPosition =
-                (position.dx / constraints.maxWidth).clamp(0.0, 1.0);
+            comparatorPosition = (position.dx / constraints.maxWidth).clamp(
+              0.0,
+              1.0,
+            );
           });
         }
 

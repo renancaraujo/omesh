@@ -112,7 +112,8 @@ class RenderedOVertex {
       ({
         ui.Offset relativeVertexOffset,
         ui.Offset guide,
-      })? relativeInfo,
+      })?
+      relativeInfo,
     }) {
       if (relativeInfo == null) {
         return positionOffset;
@@ -134,42 +135,46 @@ class RenderedOVertex {
       return rotatedRelativeVertex;
     }
 
-    final north = denormalizedVertex.north?.toOffset() ??
+    final north =
+        denormalizedVertex.north?.toOffset() ??
         inferCp(
           relativeInfo: vertexToTheNorth != null
               ? (
                   relativeVertexOffset: vertexToTheNorth,
-                  guide: positionOffset - const ui.Offset(0, 1)
+                  guide: positionOffset - const ui.Offset(0, 1),
                 )
               : null,
         );
 
-    final east = denormalizedVertex.east?.toOffset() ??
+    final east =
+        denormalizedVertex.east?.toOffset() ??
         inferCp(
           relativeInfo: vertexToTheEast != null
               ? (
                   relativeVertexOffset: vertexToTheEast,
-                  guide: positionOffset + const ui.Offset(1, 0)
+                  guide: positionOffset + const ui.Offset(1, 0),
                 )
               : null,
         );
 
-    final south = denormalizedVertex.south?.toOffset() ??
+    final south =
+        denormalizedVertex.south?.toOffset() ??
         inferCp(
           relativeInfo: vertexToTheSouth != null
               ? (
                   relativeVertexOffset: vertexToTheSouth,
-                  guide: positionOffset + const ui.Offset(0, 1)
+                  guide: positionOffset + const ui.Offset(0, 1),
                 )
               : null,
         );
 
-    final west = denormalizedVertex.west?.toOffset() ??
+    final west =
+        denormalizedVertex.west?.toOffset() ??
         inferCp(
           relativeInfo: vertexToTheWest != null
               ? (
                   relativeVertexOffset: vertexToTheWest,
-                  guide: positionOffset - const ui.Offset(1, 0)
+                  guide: positionOffset - const ui.Offset(1, 0),
                 )
               : null,
         );

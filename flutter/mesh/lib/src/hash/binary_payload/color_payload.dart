@@ -65,8 +65,11 @@ extension on int {
       0 => ColorSpace.sRGB,
       1 => ColorSpace.extendedSRGB,
       2 => ColorSpace.displayP3,
-      _ =>
-        throw ArgumentError.value(this, 'color space', 'invalid color space'),
+      _ => throw ArgumentError.value(
+        this,
+        'color space',
+        'invalid color space',
+      ),
     };
   }
 }
@@ -100,10 +103,14 @@ class ColorPayloadType extends PayloadType<Color> {
 
     return switch (colorSpace) {
       ColorSpace.sRGB => _SRGBColorPayloadType.instance.get(reader, endian),
-      ColorSpace.extendedSRGB =>
-        _SRGBColorPayloadType.instance.get(reader, endian),
-      ColorSpace.displayP3 =>
-        _DisplayP3ColorPayloadType.instance.get(reader, endian),
+      ColorSpace.extendedSRGB => _SRGBColorPayloadType.instance.get(
+        reader,
+        endian,
+      ),
+      ColorSpace.displayP3 => _DisplayP3ColorPayloadType.instance.get(
+        reader,
+        endian,
+      ),
     };
   }
 
@@ -115,12 +122,21 @@ class ColorPayloadType extends PayloadType<Color> {
     writer.uint8(colorHeader);
 
     return switch (value.colorSpace) {
-      ColorSpace.sRGB =>
-        _SRGBColorPayloadType.instance.set(writer, value, endian),
-      ColorSpace.extendedSRGB =>
-        _SRGBColorPayloadType.instance.set(writer, value, endian),
-      ColorSpace.displayP3 =>
-        _DisplayP3ColorPayloadType.instance.set(writer, value, endian),
+      ColorSpace.sRGB => _SRGBColorPayloadType.instance.set(
+        writer,
+        value,
+        endian,
+      ),
+      ColorSpace.extendedSRGB => _SRGBColorPayloadType.instance.set(
+        writer,
+        value,
+        endian,
+      ),
+      ColorSpace.displayP3 => _DisplayP3ColorPayloadType.instance.set(
+        writer,
+        value,
+        endian,
+      ),
     };
   }
 }

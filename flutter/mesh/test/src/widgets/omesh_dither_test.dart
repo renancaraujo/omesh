@@ -63,8 +63,9 @@ Future<Uint8List> _render(
   if (settle > Duration.zero) await tester.pump(settle);
 
   final bytes = await tester.runAsync(() async {
-    final boundary = _boundaryKey.currentContext!.findRenderObject()!
-        as RenderRepaintBoundary;
+    final boundary =
+        _boundaryKey.currentContext!.findRenderObject()!
+            as RenderRepaintBoundary;
     final image = await boundary.toImage();
     final data = await image.toByteData();
     image.dispose();
@@ -198,8 +199,10 @@ void main() {
   group('paint order', () {
     List<String> callsFor(OMeshRect mesh, {required bool dither}) {
       final canvas = _RecordingCanvas();
-      meshPaint(mesh, dither: dither)
-          .paint(canvas, Offset.zero & const Size(10, 10));
+      meshPaint(
+        mesh,
+        dither: dither,
+      ).paint(canvas, Offset.zero & const Size(10, 10));
       return canvas.calls;
     }
 
@@ -263,14 +266,14 @@ void main() {
 
     testWidgets('through AnimatedOMeshGradient', (tester) async {
       Future<Uint8List> render({required bool dither}) => _render(
-            tester,
-            AnimatedOMeshGradient(
-              mesh: mesh,
-              duration: const Duration(milliseconds: 100),
-              dither: dither,
-            ),
-            settle: const Duration(milliseconds: 200),
-          );
+        tester,
+        AnimatedOMeshGradient(
+          mesh: mesh,
+          duration: const Duration(milliseconds: 100),
+          dither: dither,
+        ),
+        settle: const Duration(milliseconds: 200),
+      );
       final off = await render(dither: false);
       final on = await render(dither: true);
       final offAgain = await render(dither: false);
@@ -320,8 +323,9 @@ void main() {
       OMeshColorSpace.oklab,
       OMeshColorSpace.xyY,
     ]) {
-      testWidgets('does not change the colors of translucent $colorSpace',
-          (tester) async {
+      testWidgets('does not change the colors of translucent $colorSpace', (
+        tester,
+      ) async {
         // Mixing these in lab and xyY gives premultiplied red above alpha.
         // Dither must leave those values as they are.
         final mesh = _mesh(
@@ -343,16 +347,25 @@ void main() {
     const size = Size(256, 64);
 
     testWidgets('is removed on an opaque mesh', (tester) async {
-      final off =
-          await _renderMesh(tester, _opaqueRamp, dither: false, size: size);
-      final on =
-          await _renderMesh(tester, _opaqueRamp, dither: true, size: size);
+      final off = await _renderMesh(
+        tester,
+        _opaqueRamp,
+        dither: false,
+        size: size,
+      );
+      final on = await _renderMesh(
+        tester,
+        _opaqueRamp,
+        dither: true,
+        size: size,
+      );
       expect(_flatBlockShare(off, size), greaterThan(0.4));
       expect(_flatBlockShare(on, size), lessThan(0.1));
     });
 
-    testWidgets('is removed on a translucent mesh over its background',
-        (tester) async {
+    testWidgets('is removed on a translucent mesh over its background', (
+      tester,
+    ) async {
       final off = await _renderMesh(
         tester,
         _translucentRamp,

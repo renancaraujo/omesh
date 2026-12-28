@@ -18,24 +18,16 @@ class OVertex {
   OVertex(this.x, this.y);
 
   /// Creates a new zeroed and empty [OVertex].
-  OVertex.zero()
-      : x = 0.0,
-        y = 0.0;
+  OVertex.zero() : x = 0.0, y = 0.0;
 
   /// Creates a new [OVertex] with the same `x` and `y` values.
-  OVertex.all(double xy)
-      : x = xy,
-        y = xy;
+  OVertex.all(double xy) : x = xy, y = xy;
 
   /// Creates a new [OVertex] from an [ui.Offset].
-  OVertex.offset(ui.Offset offset)
-      : x = offset.dx,
-        y = offset.dy;
+  OVertex.offset(ui.Offset offset) : x = offset.dx, y = offset.dy;
 
   /// Creates a copy of the given [OVertex].
-  OVertex.copy(OVertex other)
-      : x = other.x,
-        y = other.y;
+  OVertex.copy(OVertex other) : x = other.x, y = other.y;
 
   /// Creates an [BezierOVertex] with the given control points.
   factory OVertex.bezier({
@@ -162,11 +154,11 @@ class BezierOVertex extends OVertex {
 
   /// Creates a new zeroed and empty [BezierOVertex].
   BezierOVertex.zero()
-      : north = null,
-        east = null,
-        south = null,
-        west = null,
-        super.zero();
+    : north = null,
+      east = null,
+      south = null,
+      west = null,
+      super.zero();
 
   /// Creates a new [BezierOVertex] from an [ui.Offset].
   BezierOVertex.offset(
@@ -197,11 +189,11 @@ class BezierOVertex extends OVertex {
 
   /// Creates a copy of the given [BezierOVertex].
   BezierOVertex.copy(BezierOVertex super.other)
-      : north = other.north,
-        east = other.east,
-        south = other.south,
-        west = other.west,
-        super.copy();
+    : north = other.north,
+      east = other.east,
+      south = other.south,
+      west = other.west,
+      super.copy();
 
   /// The bezier control point for the north direction.
   OVertex? north;
@@ -287,7 +279,8 @@ class BezierOVertex extends OVertex {
   int get hashCode => Object.hash(x, y, north, east, south, west);
 
   @override
-  String toString() => 'BezierOVertex($x, $y, north: $north, '
+  String toString() =>
+      'BezierOVertex($x, $y, north: $north, '
       'east: $east, south: $south, west: $west)';
 }
 

@@ -29,7 +29,8 @@ Offset _referencePoint(List<RenderedOVertex> corners, double u, double v) {
   );
   final topControl =
       lerp(topLeft.south - topLeft.p, topRight.south - topRight.p, u) + top;
-  final bottomControl = lerp(
+  final bottomControl =
+      lerp(
         bottomLeft.north - bottomLeft.p,
         bottomRight.north - bottomRight.p,
         u,
@@ -59,37 +60,39 @@ void main() {
     );
 
     for (final tessellation in [1, 2, 7, 12, 13, 20, 30]) {
-      test('matches the reference evaluation at tessellation $tessellation',
-          () {
-        final tessellated = TessellatedMesh(tessellation: tessellation);
-        final side = tessellation + 1;
-        for (final cornerIndices in const [
-          [0, 1, 3, 4],
-          [4, 5, 7, 8],
-        ]) {
-          final grid = Float32List(tessellated.floatsPerPatch);
-          tessellated.writePatchGrid(
-            cornerIndices: cornerIndices,
-            mesh: rendered,
-            output: grid,
-          );
-          final corners = [
-            for (final index in cornerIndices) rendered.vertices[index],
-          ];
-          for (var row = 0; row < side; row++) {
-            for (var col = 0; col < side; col++) {
-              final expected = _referencePoint(
-                corners,
-                col / tessellation,
-                row / tessellation,
-              );
-              final i = (row * side + col) * 2;
-              expect(grid[i], closeTo(expected.dx, 1e-3));
-              expect(grid[i + 1], closeTo(expected.dy, 1e-3));
+      test(
+        'matches the reference evaluation at tessellation $tessellation',
+        () {
+          final tessellated = TessellatedMesh(tessellation: tessellation);
+          final side = tessellation + 1;
+          for (final cornerIndices in const [
+            [0, 1, 3, 4],
+            [4, 5, 7, 8],
+          ]) {
+            final grid = Float32List(tessellated.floatsPerPatch);
+            tessellated.writePatchGrid(
+              cornerIndices: cornerIndices,
+              mesh: rendered,
+              output: grid,
+            );
+            final corners = [
+              for (final index in cornerIndices) rendered.vertices[index],
+            ];
+            for (var row = 0; row < side; row++) {
+              for (var col = 0; col < side; col++) {
+                final expected = _referencePoint(
+                  corners,
+                  col / tessellation,
+                  row / tessellation,
+                );
+                final i = (row * side + col) * 2;
+                expect(grid[i], closeTo(expected.dx, 1e-3));
+                expect(grid[i + 1], closeTo(expected.dy, 1e-3));
+              }
             }
           }
-        }
-      });
+        },
+      );
     }
 
     test('writes at the given offset', () {
@@ -129,12 +132,14 @@ void main() {
     test('the legacy method builds vertices', () {
       final tessellated = TessellatedMesh(tessellation: 12);
       expect(
-        () => tessellated.getTessellatedVerticesForPatch(
-          cornerIndices: const [0, 1, 3, 4],
-          verticesMesh: rendered,
-          textureMesh: rendered,
-          tessellation: 12,
-        ).dispose(),
+        () => tessellated
+            .getTessellatedVerticesForPatch(
+              cornerIndices: const [0, 1, 3, 4],
+              verticesMesh: rendered,
+              textureMesh: rendered,
+              tessellation: 12,
+            )
+            .dispose(),
         returnsNormally,
       );
     });

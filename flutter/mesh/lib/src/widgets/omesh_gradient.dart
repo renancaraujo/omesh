@@ -96,9 +96,9 @@ class OMeshGradient extends StatelessWidget {
     this.dither = true,
     this.grain,
   }) : assert(
-          tessellation == null || tessellation >= 1,
-          'tessellation must be at least 1',
-        );
+         tessellation == null || tessellation >= 1,
+         'tessellation must be at least 1',
+       );
 
   /// The mesh that will be rendered.
   final OMeshRect mesh;
@@ -245,9 +245,9 @@ class AnimatedOMeshGradient extends StatelessWidget {
     this.grain,
     super.key,
   }) : assert(
-          tessellation == null || tessellation >= 1,
-          'tessellation must be at least 1',
-        );
+         tessellation == null || tessellation >= 1,
+         'tessellation must be at least 1',
+       );
 
   /// Grain and scatter applied to the mesh. A change is animated like a
   /// change of [mesh], with [OMeshGrain.lerp].
@@ -625,7 +625,8 @@ class _OMeshGradientState extends State<_OMeshGradient> {
             ..debugMode = widget.debugMode
             ..dither = widget.dither
             ..grain = widget.grain
-            ..devicePixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ??
+            ..devicePixelRatio =
+                MediaQuery.maybeDevicePixelRatioOf(context) ??
                 View.maybeOf(context)?.devicePixelRatio ??
                 1.0,
         ),
