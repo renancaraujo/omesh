@@ -14,19 +14,19 @@ typedef OMeshBinaryFormat = ({
 ///
 /// Reading accepts every known spec version. Writing uses the spec version
 /// of the given [OMeshBinaryFormat].
-class OMeshBinaryFormatPayloadType extends PayloadType<OMeshBinaryFormat> {
+class const OMeshBinaryFormatPayloadType({
+  /// Whether to quantize coordinates when writing spec version 2.
+  final bool compact = false,
+}) extends PayloadType<OMeshBinaryFormat> {
   /// Creates a [PayloadType] for [OMeshBinaryFormat].
   ///
   /// [compact] only affects writing spec version 2 and above, see
   /// [OMeshRectV2PayloadType.compact].
-  const OMeshBinaryFormatPayloadType({this.compact = false});
+  this;
 
   /// The singleton lossless instance.
   static const OMeshBinaryFormatPayloadType instance =
       OMeshBinaryFormatPayloadType();
-
-  /// Whether to quantize coordinates when writing spec version 2.
-  final bool compact;
 
   @override
   OMeshBinaryFormat get(ByteReader reader, [Endian? endian]) {
@@ -36,8 +36,8 @@ class OMeshBinaryFormatPayloadType extends PayloadType<OMeshBinaryFormat> {
       1 => OMeshRectPayloadType.instance.get(reader, endian),
       2 => OMeshRectV2PayloadType.lossless.get(reader, endian),
       _ => throw FormatException(
-          "Unsupported O'Mesh binary format version $specVersion",
-        ),
+        "Unsupported O'Mesh binary format version $specVersion",
+      ),
     };
     return (
       specVersion: specVersion,
@@ -49,14 +49,15 @@ class OMeshBinaryFormatPayloadType extends PayloadType<OMeshBinaryFormat> {
   void set(ByteWriter writer, OMeshBinaryFormat value, [Endian? endian]) {
     final meshPayloadType = switch (value.specVersion) {
       1 => OMeshRectPayloadType.instance,
-      2 => compact
-          ? OMeshRectV2PayloadType.quantized
-          : OMeshRectV2PayloadType.lossless,
+      2 =>
+        compact
+            ? OMeshRectV2PayloadType.quantized
+            : OMeshRectV2PayloadType.lossless,
       _ => throw ArgumentError.value(
-          value.specVersion,
-          'specVersion',
-          "Unsupported O'Mesh binary format version",
-        ),
+        value.specVersion,
+        'specVersion',
+        "Unsupported O'Mesh binary format version",
+      ),
     };
 
     writer.uint8(value.specVersion);

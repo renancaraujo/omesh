@@ -35,8 +35,9 @@ void main() {
     );
 
     final pixels = await tester.runAsync(() async {
-      final boundary = boundaryKey.currentContext!.findRenderObject()!
-          as RenderRepaintBoundary;
+      final boundary =
+          boundaryKey.currentContext!.findRenderObject()!
+              as RenderRepaintBoundary;
       final image = await boundary.toImage();
       final bytes = await image.toByteData();
       image.dispose();

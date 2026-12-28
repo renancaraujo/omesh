@@ -72,9 +72,7 @@ const _even = OMeshGrain(
 
 /// Grain with negative weights, which the [OMeshGrain] constructor rejects
 /// only where asserts run.
-class _NegativeWeights implements OMeshGrain {
-  const _NegativeWeights();
-
+class const _NegativeWeights() implements OMeshGrain {
   @override
   double get amount => 0.2;
 
@@ -97,13 +95,7 @@ class _NegativeWeights implements OMeshGrain {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _Pixels {
-  _Pixels(this.width, this.height, this.bytes);
-
-  final int width;
-  final int height;
-  final Uint8List bytes;
-
+class _Pixels(final int width, final int height, final Uint8List bytes) {
   int channel(int x, int y, int c) => bytes[(y * width + x) * 4 + c];
 
   int red(int x, int y) => channel(x, y, 0);
@@ -120,9 +112,9 @@ class _Pixels {
 
   /// The red channel of every pixel, minus [base].
   List<double> redOffsets(int base) => [
-        for (var y = 0; y < height; y++)
-          for (var x = 0; x < width; x++) (red(x, y) - base).toDouble(),
-      ];
+    for (var y = 0; y < height; y++)
+      for (var x = 0; x < width; x++) (red(x, y) - base).toDouble(),
+  ];
 
   /// The share of aligned [k]×[k] blocks whose pixels all have the same red
   /// value.
@@ -308,8 +300,9 @@ void main() {
     );
 
     for (final dpr in const [1.0, 2.0, 3.0]) {
-      testWidgets('draws the same picture as the plain path at ratio $dpr',
-          (t) async {
+      testWidgets('draws the same picture as the plain path at ratio $dpr', (
+        t,
+      ) async {
         await load(t);
         const rect = Rect.fromLTWH(13, 7, 60, 50);
         const canvasSize = Size(80, 64);
@@ -335,8 +328,9 @@ void main() {
     }
 
     for (final (size, dpr) in const [(40.25, 1.0), (61.0, 2.625)]) {
-      testWidgets('keeps the last column and row at size $size, ratio $dpr',
-          (t) async {
+      testWidgets('keeps the last column and row at size $size, ratio $dpr', (
+        t,
+      ) async {
         await load(t);
         final rect = Rect.fromLTWH(0, 0, size, size);
         final canvasSize = Size.square(size.ceilToDouble() + 2);
@@ -475,8 +469,9 @@ void main() {
       expect(await noise(t, _dark, grain), 0);
     });
 
-    testWidgets('midtones act on middle grey, not on black or white',
-        (t) async {
+    testWidgets('midtones act on middle grey, not on black or white', (
+      t,
+    ) async {
       await load(t);
       final grain = only.copyWith(midtones: 1);
       expect(await noise(t, _mid, grain), greaterThan(5));
@@ -495,19 +490,19 @@ void main() {
 
     // Dither off, so what is measured is grain alone.
     Future<_Pixels> tile(WidgetTester t, Color color) => _paint(
-          t,
-          provider,
-          _flat(color),
-          grain: heavy,
-          dither: false,
-          rect: const Rect.fromLTWH(0, 0, 128, 128),
-        );
+      t,
+      provider,
+      _flat(color),
+      grain: heavy,
+      dither: false,
+      rect: const Rect.fromLTWH(0, 0, 128, 128),
+    );
 
     List<double> channel(_Pixels pixels, int c, int input) => [
-          for (var y = 0; y < pixels.height; y++)
-            for (var x = 0; x < pixels.width; x++)
-              (pixels.channel(x, y, c) - input).toDouble(),
-        ];
+      for (var y = 0; y < pixels.height; y++)
+        for (var x = 0; x < pixels.width; x++)
+          (pixels.channel(x, y, c) - input).toDouble(),
+    ];
 
     int level(Color color, int c) =>
         ([color.r, color.g, color.b][c] * 255).round();
@@ -602,8 +597,13 @@ void main() {
       await load(t);
       const scatter = OMeshGrain(amount: 0, scatter: 12);
       final plain = await _paint(t, provider, _ramp, rect: _rampRect);
-      final a =
-          await _paint(t, provider, _ramp, rect: _rampRect, grain: scatter);
+      final a = await _paint(
+        t,
+        provider,
+        _ramp,
+        rect: _rampRect,
+        grain: scatter,
+      );
       final b = await _paint(
         t,
         provider,
@@ -681,8 +681,9 @@ void main() {
       }
     });
 
-    testWidgets('gives the first pixel noise like any other at seed 0',
-        (t) async {
+    testWidgets('gives the first pixel noise like any other at seed 0', (
+      t,
+    ) async {
       await load(t);
       const grain = OMeshGrain(
         amount: 0.2,
@@ -735,16 +736,16 @@ void main() {
     /// A 3×3 mesh folded over itself: the first row of vertices is below the
     /// second, so the top patches cover part of the bottom ones.
     OMeshRect folded(List<Color> colors) => OMeshRect(
-          width: 3,
-          height: 3,
-          colorSpace: OMeshColorSpace.linear,
-          vertices: [
-            (0.0, 0.7).v, (0.5, 0.7).v, (1.0, 0.7).v, //
-            (0.0, 0.3).v, (0.5, 0.3).v, (1.0, 0.3).v, //
-            (0.0, 1.0).v, (0.5, 1.0).v, (1.0, 1.0).v, //
-          ],
-          colors: colors,
-        );
+      width: 3,
+      height: 3,
+      colorSpace: OMeshColorSpace.linear,
+      vertices: [
+        (0.0, 0.7).v, (0.5, 0.7).v, (1.0, 0.7).v, //
+        (0.0, 0.3).v, (0.5, 0.3).v, (1.0, 0.3).v, //
+        (0.0, 1.0).v, (0.5, 1.0).v, (1.0, 1.0).v, //
+      ],
+      colors: colors,
+    );
 
     const opaqueColors = [
       Color(0xffff3b30), Color(0xffffcc00), Color(0xff34c759), //
@@ -903,8 +904,9 @@ void main() {
         expect(meanOffset(grained, plain).abs(), lessThan(1));
       });
 
-      testWidgets('over a translucent background, with the alpha exact',
-          (t) async {
+      testWidgets('over a translucent background, with the alpha exact', (
+        t,
+      ) async {
         await load(t);
         const white = Color(0x80ffffff);
         final (plain, grained, finished) = await paintAll(
@@ -1027,8 +1029,9 @@ void main() {
         expect(mixedDrawn.g, greaterThan(0));
       });
 
-      testWidgets('of a dark see-through color over a light background',
-          (t) async {
+      testWidgets('of a dark see-through color over a light background', (
+        t,
+      ) async {
         await load(t);
         for (final color in const [
           Color(0x80000000),
@@ -1051,28 +1054,29 @@ void main() {
       });
 
       testWidgets(
-          'of see-through patches folded over each other on a background',
-          (t) async {
-        await load(t);
-        const clear = Color(0x80ffffff);
-        // The second column of patches lies mirrored over the first.
-        final folded = OMeshRect(
-          width: 3,
-          height: 2,
-          colorSpace: OMeshColorSpace.linear,
-          backgroundColor: _black,
-          vertices: [
-            (0.0, 0.0).v, (1.0, 0.0).v, (0.0, 0.0).v, //
-            (0.0, 1.0).v, (1.0, 1.0).v, (0.0, 1.0).v, //
-          ],
-          colors: const [clear, clear, clear, clear, clear, clear],
-        );
-        expect(await meanChange(t, folded), lessThan(0.5));
-        expect(
-          await meanChange(t, folded, grain: const OMeshGrain()),
-          lessThan(0.5),
-        );
-      });
+        'of see-through patches folded over each other on a background',
+        (t) async {
+          await load(t);
+          const clear = Color(0x80ffffff);
+          // The second column of patches lies mirrored over the first.
+          final folded = OMeshRect(
+            width: 3,
+            height: 2,
+            colorSpace: OMeshColorSpace.linear,
+            backgroundColor: _black,
+            vertices: [
+              (0.0, 0.0).v, (1.0, 0.0).v, (0.0, 0.0).v, //
+              (0.0, 1.0).v, (1.0, 1.0).v, (0.0, 1.0).v, //
+            ],
+            colors: const [clear, clear, clear, clear, clear, clear],
+          );
+          expect(await meanChange(t, folded), lessThan(0.5));
+          expect(
+            await meanChange(t, folded, grain: const OMeshGrain()),
+            lessThan(0.5),
+          );
+        },
+      );
 
       testWidgets('of a faint color over black, with strong grain', (t) async {
         await load(t);
@@ -1130,8 +1134,9 @@ void main() {
       }
     });
 
-    testWidgets('draws two meshes with different grain in one picture',
-        (t) async {
+    testWidgets('draws two meshes with different grain in one picture', (
+      t,
+    ) async {
       await load(t);
       final otherProvider = (await t.runAsync(OMeshShaderProvider.load))!;
       addTearDown(otherProvider.dispose);
@@ -1140,16 +1145,16 @@ void main() {
       const size = Size(64, 32);
       final grains = [_even, _even.copyWith(amount: 0.15, seed: 7)];
       List<OMeshRectPaint> painters() => [
-            for (final (index, grain) in grains.indexed)
-              OMeshRectPaint(
-                shaderProvider: index == 0 ? provider : otherProvider,
-                meshRect: _asymmetric,
-                tessellation: 4,
-                debugMode: null,
-                grain: grain,
-                devicePixelRatio: 2,
-              ),
-          ];
+        for (final (index, grain) in grains.indexed)
+          OMeshRectPaint(
+            shaderProvider: index == 0 ? provider : otherProvider,
+            meshRect: _asymmetric,
+            tessellation: 4,
+            debugMode: null,
+            grain: grain,
+            devicePixelRatio: 2,
+          ),
+      ];
 
       final together = painters();
       final both = await _record(t, size, 2, (canvas) {
@@ -1212,8 +1217,8 @@ void main() {
       final meshes = {
         'opaque': _flat(_mid),
         'translucent': _flat(clear),
-        'translucent on a background':
-            _flat(clear).setBackgroundColor(const Color(0xff204060)),
+        'translucent on a background': _flat(clear)
+            .setBackgroundColor(const Color(0xff204060)),
         'reaching past the rect': bulge,
       };
       // Not on whole pixels, so the edges of the rect cover pixels in part.
@@ -1323,8 +1328,9 @@ void main() {
       expect(grained.maxDifference(plain), lessThanOrEqualTo(1));
     });
 
-    testWidgets('keep the grain fixed to the mesh when the clip moves',
-        (t) async {
+    testWidgets('keep the grain fixed to the mesh when the clip moves', (
+      t,
+    ) async {
       await load(t);
       Future<_Pixels> clipped(Rect clip) async {
         final pixels = await paintWith(
@@ -1476,10 +1482,10 @@ void main() {
         (
           'weights',
           () => painter.grain = grain = grain.copyWith(
-                shadows: 0.5,
-                midtones: 0.3,
-                highlights: 0.8,
-              ),
+            shadows: 0.5,
+            midtones: 0.3,
+            highlights: 0.8,
+          ),
         ),
         ('position', () => rect = rect.shift(const Offset(8, 8))),
         ('same grain again', () => painter.grain = grain.copyWith()),
@@ -1493,11 +1499,11 @@ void main() {
         ('dither', () => painter.dither = dither = false),
         (
           'scatter off',
-          () => painter.grain = grain = grain.copyWith(scatter: 0)
+          () => painter.grain = grain = grain.copyWith(scatter: 0),
         ),
         (
           'seed with scatter off',
-          () => painter.grain = grain = grain.copyWith(seed: 9)
+          () => painter.grain = grain = grain.copyWith(seed: 9),
         ),
         ('markNeedsRepaint', painter.markNeedsRepaint),
         ('grain off', () => painter.grain = grain = OMeshGrain.none),
@@ -1531,18 +1537,17 @@ void main() {
         Color color, {
         OMeshGrain? grain,
         DebugMode? debugMode,
-      }) =>
-          _paint(
-            t,
-            provider,
-            _flat(color),
-            grain: grain,
-            dpr: 4,
-            rect: const Rect.fromLTWH(0, 0, 32, 32),
-            tessellation: 4,
-            debugMode: debugMode,
-            dither: false,
-          );
+      }) => _paint(
+        t,
+        provider,
+        _flat(color),
+        grain: grain,
+        dpr: 4,
+        rect: const Rect.fromLTWH(0, 0, 32, 32),
+        tessellation: 4,
+        debugMode: debugMode,
+        dither: false,
+      );
       const grain = OMeshGrain(
         amount: 0.2,
         scatter: 0,
@@ -1600,8 +1605,9 @@ void main() {
       }
     });
 
-    testWidgets('paints without grain at a pixel ratio that is not above 0',
-        (t) async {
+    testWidgets('paints without grain at a pixel ratio that is not above 0', (
+      t,
+    ) async {
       await load(t);
       const rect = Rect.fromLTWH(0, 0, 16, 16);
       final plain = await _paint(
@@ -1638,40 +1644,42 @@ void main() {
     });
 
     testWidgets(
-        'its provider holds the grain shader from the first grain until it '
-        'is disposed', (t) async {
-      final own = (await t.runAsync(OMeshShaderProvider.load))!;
-      await t.runAsync(own.loadGrainShader);
-      final painter = OMeshRectPaint(
-        shaderProvider: own,
-        meshRect: _flat(_mid),
-        tessellation: 4,
-        debugMode: null,
-      );
-      void paint() {
-        final recorder = ui.PictureRecorder();
-        painter.paint(Canvas(recorder), const Rect.fromLTWH(0, 0, 16, 16));
-        recorder.endRecording().dispose();
-      }
+      'its provider holds the grain shader from the first grain until it '
+      'is disposed',
+      (t) async {
+        final own = (await t.runAsync(OMeshShaderProvider.load))!;
+        await t.runAsync(own.loadGrainShader);
+        final painter = OMeshRectPaint(
+          shaderProvider: own,
+          meshRect: _flat(_mid),
+          tessellation: 4,
+          debugMode: null,
+        );
+        void paint() {
+          final recorder = ui.PictureRecorder();
+          painter.paint(Canvas(recorder), const Rect.fromLTWH(0, 0, 16, 16));
+          recorder.endRecording().dispose();
+        }
 
-      paint();
-      expect(own.debugHasGrainShader, isFalse);
+        paint();
+        expect(own.debugHasGrainShader, isFalse);
 
-      painter.grain = const OMeshGrain(amount: 0, scatter: 4);
-      paint();
-      expect(own.debugHasGrainShader, isFalse);
+        painter.grain = const OMeshGrain(amount: 0, scatter: 4);
+        paint();
+        expect(own.debugHasGrainShader, isFalse);
 
-      painter.grain = _even;
-      paint();
-      expect(own.debugHasGrainShader, isTrue);
+        painter.grain = _even;
+        paint();
+        expect(own.debugHasGrainShader, isTrue);
 
-      painter.grain = null;
-      paint();
-      expect(own.debugHasGrainShader, isTrue);
+        painter.grain = null;
+        paint();
+        expect(own.debugHasGrainShader, isTrue);
 
-      own.dispose();
-      expect(own.debugHasGrainShader, isFalse);
-    });
+        own.dispose();
+        expect(own.debugHasGrainShader, isFalse);
+      },
+    );
   });
 
   group('$OMeshGradient grain', () {
@@ -1690,10 +1698,10 @@ void main() {
     testWidgets('repaints when grain changes in place', (t) async {
       await load(t);
       Widget gradient(OMeshGrain? grain) => OMeshGradient(
-            key: const ValueKey('g'),
-            mesh: _flat(_mid),
-            grain: grain,
-          );
+        key: const ValueKey('g'),
+        mesh: _flat(_mid),
+        grain: grain,
+      );
       final plain = await _render(t, gradient(null));
       final grained = await _render(t, gradient(_even));
       final back = await _render(t, gradient(null));
@@ -1737,15 +1745,15 @@ void main() {
       const from = OMeshGrain(amount: 0.1, scatter: 0);
       const to = OMeshGrain(amount: 0.2, scatter: 8, shadows: 1, seed: 3);
       Widget gradient(OMeshGrain? grain) => Center(
-            child: SizedBox.square(
-              dimension: 32,
-              child: AnimatedOMeshGradient(
-                mesh: _flat(_mid),
-                duration: const Duration(milliseconds: 100),
-                grain: grain,
-              ),
-            ),
-          );
+        child: SizedBox.square(
+          dimension: 32,
+          child: AnimatedOMeshGradient(
+            mesh: _flat(_mid),
+            duration: const Duration(milliseconds: 100),
+            grain: grain,
+          ),
+        ),
+      );
       OMeshGrain? shown() =>
           t.widget<OMeshGradient>(find.byType(OMeshGradient)).grain;
 
@@ -1771,7 +1779,7 @@ void main() {
 /// mesh: the difference against the [plain] picture, left and right edges
 /// and top and bottom rows skipped, where lookups are clamped to the patch.
 List<double> _rampShifts(_Pixels scattered, _Pixels plain) => [
-      for (var y = 2; y < scattered.height - 2; y++)
-        for (var x = 20; x < scattered.width - 20; x++)
-          (scattered.red(x, y) - plain.red(x, y)).toDouble(),
-    ];
+  for (var y = 2; y < scattered.height - 2; y++)
+    for (var x = 20; x < scattered.width - 20; x++)
+      (scattered.red(x, y) - plain.red(x, y)).toDouble(),
+];

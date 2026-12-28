@@ -391,7 +391,8 @@ void main() {
           west: OVertex(1, 2),
         );
 
-        final added = vertex +
+        final added =
+            vertex +
             BezierOVertex(
               1,
               2,
@@ -421,7 +422,8 @@ void main() {
           west: OVertex(1, 2),
         );
 
-        final subtracted = vertex -
+        final subtracted =
+            vertex -
             BezierOVertex(
               1,
               2,

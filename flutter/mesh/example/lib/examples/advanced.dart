@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mesh/mesh.dart';
 
-class AdvancedUsage extends StatelessWidget {
-  const AdvancedUsage({super.key});
-
+class const AdvancedUsage({super.key}) extends StatelessWidget {
   static const String code = '''
     OMeshGradient(
         mesh: OMeshRect(
@@ -119,31 +117,31 @@ class AdvancedUsage extends StatelessWidget {
 
             (-0.05, 0.44).v,
             (0.15, 0.61).v.bezier(
-                  east: (0.25, 0.57).v,
-                  west: (0.05, 0.65).v,
-                ),
+              east: (0.25, 0.57).v,
+              west: (0.05, 0.65).v,
+            ),
             (0.48, 0.44).v.bezier(
-                  east: (0.66, 0.43).v,
-                  west: (0.3, 0.47).v,
-                ),
+              east: (0.66, 0.43).v,
+              west: (0.3, 0.47).v,
+            ),
             (0.81, 0.51).v.bezier(
-                  east: (0.89, 0.51).v,
-                  west: (0.68, 0.48).v,
-                ),
+              east: (0.89, 0.51).v,
+              west: (0.68, 0.48).v,
+            ),
             (1.03, 0.4).v, // Row 3
 
             (-0.06, 0.67).v,
             (0.15, 0.65).v.bezier(
-                  east: (0.25, 0.61).v,
-                  west: (0.07, 0.68).v,
-                ),
+              east: (0.25, 0.61).v,
+              west: (0.07, 0.68).v,
+            ),
             (0.48, 0.54).v.bezier(
-                  east: (0.69, 0.55).v,
-                  west: (0.28, 0.56).v,
-                ),
+              east: (0.69, 0.55).v,
+              west: (0.28, 0.56).v,
+            ),
             (0.92, 0.67).v.bezier(
-                  north: (0.92, 0.6).v,
-                ),
+              north: (0.92, 0.6).v,
+            ),
             (1.03, 0.7).v, // Row 4
 
             (-0.03, 1.04).v,

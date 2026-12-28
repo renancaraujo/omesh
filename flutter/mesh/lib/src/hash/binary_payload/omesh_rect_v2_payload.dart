@@ -47,19 +47,20 @@ const int _kPresenceMask = 0x0F;
 /// (float32 when every coordinate is exact in float32, including `±Infinity`,
 /// else float64). Colors are always stored losslessly.
 /// {@endtemplate}
-class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
+class const OMeshRectV2PayloadType({
+  /// Whether to quantize coordinates to fixed16/float32 for shorter output.
+  final bool compact = false,
+}) extends PayloadType<OMeshRect> {
   /// {@macro omesh_rect_v2_payload_type}
-  const OMeshRectV2PayloadType({this.compact = false});
+  this;
 
   /// The lossless instance.
   static const OMeshRectV2PayloadType lossless = OMeshRectV2PayloadType();
 
   /// The compact (quantized) instance.
-  static const OMeshRectV2PayloadType quantized =
-      OMeshRectV2PayloadType(compact: true);
-
-  /// Whether to quantize coordinates to fixed16/float32 for shorter output.
-  final bool compact;
+  static const OMeshRectV2PayloadType quantized = OMeshRectV2PayloadType(
+    compact: true,
+  );
 
   @override
   OMeshRect get(ByteReader reader, [Endian? endian]) {
@@ -81,8 +82,8 @@ class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
       _kCoordFloat32 => () => reader.float32(endian),
       _kCoordFloat64 => () => reader.float64(endian),
       _ => throw FormatException(
-          'Unknown coordinate encoding $coordEncoding',
-        ),
+        'Unknown coordinate encoding $coordEncoding',
+      ),
     };
 
     final count = width * height;
@@ -101,8 +102,9 @@ class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
       (i) => _buildVertex(readPoint(), presence[i], readPoint),
     );
 
-    final paletteLength =
-        count <= 0xFF ? reader.uint8() : reader.uint16(endian);
+    final paletteLength = count <= 0xFF
+        ? reader.uint8()
+        : reader.uint16(endian);
     if (paletteLength > count) {
       throw FormatException('Palette length $paletteLength out of range');
     }
@@ -111,8 +113,9 @@ class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
       (_) => ColorV2PayloadType.instance.get(reader, endian),
     );
     final colors = List<Color?>.generate(count, (_) {
-      final index =
-          paletteLength <= 0xFF ? reader.uint8() : reader.uint16(endian);
+      final index = paletteLength <= 0xFF
+          ? reader.uint8()
+          : reader.uint16(endian);
       if (index == 0) return null;
       if (index > paletteLength) {
         throw FormatException('Color index $index out of range');
@@ -268,10 +271,10 @@ int _presenceOf(OVertex vertex) {
 List<OVertex> _controlPointsOf(OVertex vertex) {
   if (vertex is! BezierOVertex) return const [];
   return [
-    if (vertex.north case final north?) north,
-    if (vertex.east case final east?) east,
-    if (vertex.south case final south?) south,
-    if (vertex.west case final west?) west,
+    ?vertex.north,
+    ?vertex.east,
+    ?vertex.south,
+    ?vertex.west,
   ];
 }
 

@@ -63,13 +63,13 @@ void main() {
 
     test('copyWith replaces only the given field', () {
       double field(OMeshGrain grain, String name) => switch (name) {
-            'amount' => grain.amount,
-            'scatter' => grain.scatter,
-            'shadows' => grain.shadows,
-            'midtones' => grain.midtones,
-            'highlights' => grain.highlights,
-            _ => grain.seed.toDouble(),
-          };
+        'amount' => grain.amount,
+        'scatter' => grain.scatter,
+        'shadows' => grain.shadows,
+        'midtones' => grain.midtones,
+        'highlights' => grain.highlights,
+        _ => grain.seed.toDouble(),
+      };
       for (final MapEntry(key: changed, value: copy) in changes.entries) {
         for (final name in changes.keys) {
           if (name == changed) {

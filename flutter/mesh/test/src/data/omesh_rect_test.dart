@@ -26,8 +26,12 @@ void main() {
           // Converted from Color(0xFF0000FF)
           fallbackColor: const Color.from(alpha: 1, red: 0, green: 0, blue: 1),
           // Converted from Color(0xFF00FF00)
-          backgroundColor:
-              const Color.from(alpha: 1, red: 0, green: 1, blue: 0),
+          backgroundColor: const Color.from(
+            alpha: 1,
+            red: 0,
+            green: 1,
+            blue: 0,
+          ),
           colorSpace: OMeshColorSpace.xyY,
           smoothColors: false,
         );
@@ -125,8 +129,12 @@ void main() {
             Color.from(alpha: 1, red: 0, green: 0, blue: 0),
           ],
           fallbackColor: const Color.from(alpha: 1, red: 0, green: 0, blue: 1),
-          backgroundColor:
-              const Color.from(alpha: 1, red: 0, green: 1, blue: 0),
+          backgroundColor: const Color.from(
+            alpha: 1,
+            red: 0,
+            green: 1,
+            blue: 0,
+          ),
           colorSpace: OMeshColorSpace.xyY,
           smoothColors: false,
         );
@@ -145,21 +153,21 @@ void main() {
 
       test('has the same hashCode for equal vertices and colors', () {
         OMeshRect build() => OMeshRect(
-              width: 2,
-              height: 2,
-              vertices: [
-                OVertex(0, 0),
-                OVertex(1, 0),
-                OVertex(0, 1),
-                OVertex(1, 1).bezier(north: OVertex(1, 0.5)),
-              ],
-              colors: const [
-                Color(0xFFFF0000),
-                null,
-                Color(0xFF00FF00),
-                Color(0xFF0000FF),
-              ],
-            );
+          width: 2,
+          height: 2,
+          vertices: [
+            OVertex(0, 0),
+            OVertex(1, 0),
+            OVertex(0, 1),
+            OVertex(1, 1).bezier(north: OVertex(1, 0.5)),
+          ],
+          colors: const [
+            Color(0xFFFF0000),
+            null,
+            Color(0xFF00FF00),
+            Color(0xFF0000FF),
+          ],
+        );
 
         expect(build().hashCode, build().hashCode);
       });
@@ -181,8 +189,12 @@ void main() {
             Color.from(alpha: 1, red: 0, green: 0, blue: 0),
           ],
           fallbackColor: const Color.from(alpha: 1, red: 0, green: 0, blue: 1),
-          backgroundColor:
-              const Color.from(alpha: 1, red: 0, green: 1, blue: 0),
+          backgroundColor: const Color.from(
+            alpha: 1,
+            red: 0,
+            green: 1,
+            blue: 0,
+          ),
           colorSpace: OMeshColorSpace.xyY,
           // smoothColors not provided defaults to true in this case.
         );
@@ -230,8 +242,12 @@ void main() {
             Color.from(alpha: 1, red: 1, green: 1, blue: 1),
           ],
           fallbackColor: const Color.from(alpha: 1, red: 1, green: 1, blue: 1),
-          backgroundColor:
-              const Color.from(alpha: 1, red: 1, green: 1, blue: 0),
+          backgroundColor: const Color.from(
+            alpha: 1,
+            red: 1,
+            green: 1,
+            blue: 0,
+          ),
           colorSpace: OMeshColorSpace.xyY,
           smoothColors: false,
         );
@@ -375,8 +391,12 @@ void main() {
             Color.from(alpha: 1, red: 0, green: 0, blue: 0),
             Color.from(alpha: 1, red: 0, green: 0, blue: 0),
           ],
-          backgroundColor:
-              const Color.from(alpha: 1, red: 0, green: 1, blue: 0),
+          backgroundColor: const Color.from(
+            alpha: 1,
+            red: 0,
+            green: 1,
+            blue: 0,
+          ),
         );
 
         final changed = mesh.setBackgroundColor(
@@ -406,8 +426,12 @@ void main() {
             Color.from(alpha: 1, red: 0, green: 0, blue: 0),
           ],
           fallbackColor: const Color.from(alpha: 1, red: 0, green: 0, blue: 1),
-          backgroundColor:
-              const Color.from(alpha: 1, red: 0, green: 1, blue: 0),
+          backgroundColor: const Color.from(
+            alpha: 1,
+            red: 0,
+            green: 1,
+            blue: 0,
+          ),
           colorSpace: OMeshColorSpace.xyY,
           smoothColors: false,
         );
@@ -444,8 +468,12 @@ void main() {
             Color.from(alpha: 1, red: 0, green: 0, blue: 0),
           ],
           fallbackColor: const Color.from(alpha: 1, red: 0, green: 0, blue: 1),
-          backgroundColor:
-              const Color.from(alpha: 1, red: 0, green: 1, blue: 0),
+          backgroundColor: const Color.from(
+            alpha: 1,
+            red: 0,
+            green: 1,
+            blue: 0,
+          ),
           colorSpace: OMeshColorSpace.xyY,
           smoothColors: false,
         );

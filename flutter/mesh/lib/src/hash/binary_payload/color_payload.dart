@@ -6,11 +6,10 @@ import 'package:flutter/services.dart';
 /// {@template color_dict_payload_type}
 /// A [PayloadType] for a dictionary of colors.
 /// {@endtemplate}
-class ColorDictPayloadType extends PayloadType<List<Color?>> {
+class const ColorDictPayloadType(final int _colorSlots)
+    extends PayloadType<List<Color?>> {
   /// {@macro color_dict_payload_type}
-  const ColorDictPayloadType(this._colorSlots);
-
-  final int _colorSlots;
+  this;
 
   @override
   List<Color?> get(ByteReader reader, [Endian? endian]) {
@@ -65,8 +64,11 @@ extension on int {
       0 => ColorSpace.sRGB,
       1 => ColorSpace.extendedSRGB,
       2 => ColorSpace.displayP3,
-      _ =>
-        throw ArgumentError.value(this, 'color space', 'invalid color space'),
+      _ => throw ArgumentError.value(
+        this,
+        'color space',
+        'invalid color space',
+      ),
     };
   }
 }
@@ -84,9 +86,7 @@ extension on ColorSpace {
 /// {@template color_payload_type}
 /// A [PayloadType] for a color.
 /// {@endtemplate}
-class ColorPayloadType extends PayloadType<Color> {
-  const ColorPayloadType._();
-
+class const ColorPayloadType._() extends PayloadType<Color> {
   /// {@macro color_payload_type}
   static const ColorPayloadType instance = ColorPayloadType._();
 
@@ -100,10 +100,14 @@ class ColorPayloadType extends PayloadType<Color> {
 
     return switch (colorSpace) {
       ColorSpace.sRGB => _SRGBColorPayloadType.instance.get(reader, endian),
-      ColorSpace.extendedSRGB =>
-        _SRGBColorPayloadType.instance.get(reader, endian),
-      ColorSpace.displayP3 =>
-        _DisplayP3ColorPayloadType.instance.get(reader, endian),
+      ColorSpace.extendedSRGB => _SRGBColorPayloadType.instance.get(
+        reader,
+        endian,
+      ),
+      ColorSpace.displayP3 => _DisplayP3ColorPayloadType.instance.get(
+        reader,
+        endian,
+      ),
     };
   }
 
@@ -115,19 +119,26 @@ class ColorPayloadType extends PayloadType<Color> {
     writer.uint8(colorHeader);
 
     return switch (value.colorSpace) {
-      ColorSpace.sRGB =>
-        _SRGBColorPayloadType.instance.set(writer, value, endian),
-      ColorSpace.extendedSRGB =>
-        _SRGBColorPayloadType.instance.set(writer, value, endian),
-      ColorSpace.displayP3 =>
-        _DisplayP3ColorPayloadType.instance.set(writer, value, endian),
+      ColorSpace.sRGB => _SRGBColorPayloadType.instance.set(
+        writer,
+        value,
+        endian,
+      ),
+      ColorSpace.extendedSRGB => _SRGBColorPayloadType.instance.set(
+        writer,
+        value,
+        endian,
+      ),
+      ColorSpace.displayP3 => _DisplayP3ColorPayloadType.instance.set(
+        writer,
+        value,
+        endian,
+      ),
     };
   }
 }
 
-class _SRGBColorPayloadType extends PayloadType<Color> {
-  const _SRGBColorPayloadType._();
-
+class const _SRGBColorPayloadType._() extends PayloadType<Color> {
   static const _SRGBColorPayloadType instance = _SRGBColorPayloadType._();
 
   @override
@@ -150,9 +161,7 @@ class _SRGBColorPayloadType extends PayloadType<Color> {
   }
 }
 
-class _DisplayP3ColorPayloadType extends PayloadType<Color> {
-  const _DisplayP3ColorPayloadType._();
-
+class const _DisplayP3ColorPayloadType._() extends PayloadType<Color> {
   static const _DisplayP3ColorPayloadType instance =
       _DisplayP3ColorPayloadType._();
 

@@ -11,13 +11,14 @@ import 'package:mesh/mesh.dart';
 /// Bezier control points are inferred from the positions of the
 /// sorrounding vertices.
 
-class RenderedOMeshRect {
+class RenderedOMeshRect({
+  /// The mesh that was rendered.
+  required final OMeshRect mesh,
+  required ui.Rect rect,
+  List<OVertex>? normalizedVerticesOverride,
+}) {
   /// Creates a new [RenderedOMeshRect] from a [OMeshRect] and a [ui.Rect].
-  RenderedOMeshRect({
-    required this.mesh,
-    required ui.Rect rect,
-    List<OVertex>? normalizedVerticesOverride,
-  }) {
+  this {
     final denormalizedVertices = (normalizedVerticesOverride ?? mesh.vertices)
         .map((ov) => ov.denormalize(rect))
         .toList();
@@ -32,9 +33,6 @@ class RenderedOMeshRect {
     );
   }
 
-  /// The mesh that was rendered.
-  final OMeshRect mesh;
-
   /// The vertices of the mesh after rendering.
   late final List<RenderedOVertex> vertices;
 }
@@ -46,18 +44,27 @@ class RenderedOMeshRect {
 ///
 /// The position of the vertex [p] is not normalized.
 @immutable
-class RenderedOVertex {
+class const RenderedOVertex({
+  /// The position of the vertex.
+  required final ui.Offset p,
+
+  /// The control point for the north direction.
+  required final ui.Offset north,
+
+  /// The control point for the east direction.
+  required final ui.Offset east,
+
+  /// The control point for the south direction.
+  required final ui.Offset south,
+
+  /// The control point for the west direction.
+  required final ui.Offset west,
+}) {
   /// Creates a new [RenderedOVertex] with the given
   /// [p], [north], [east], [south], and [west] values.
-  const RenderedOVertex({
-    required this.p,
-    required this.north,
-    required this.east,
-    required this.south,
-    required this.west,
-  });
+  this;
 
-  factory RenderedOVertex._fromVerticeOnMesh(
+  factory _fromVerticeOnMesh(
     int index,
     int meshWidth,
     List<_DeNormalizedOVertex> denormalizedVertices,
@@ -98,7 +105,7 @@ class RenderedOVertex {
     );
   }
 
-  factory RenderedOVertex._fromRelativeVertices(
+  factory _fromRelativeVertices(
     _DeNormalizedOVertex denormalizedVertex, {
     required ui.Offset? vertexToTheNorth,
     required ui.Offset? vertexToTheEast,
@@ -112,7 +119,8 @@ class RenderedOVertex {
       ({
         ui.Offset relativeVertexOffset,
         ui.Offset guide,
-      })? relativeInfo,
+      })?
+      relativeInfo,
     }) {
       if (relativeInfo == null) {
         return positionOffset;
@@ -134,42 +142,46 @@ class RenderedOVertex {
       return rotatedRelativeVertex;
     }
 
-    final north = denormalizedVertex.north?.toOffset() ??
+    final north =
+        denormalizedVertex.north?.toOffset() ??
         inferCp(
           relativeInfo: vertexToTheNorth != null
               ? (
                   relativeVertexOffset: vertexToTheNorth,
-                  guide: positionOffset - const ui.Offset(0, 1)
+                  guide: positionOffset - const ui.Offset(0, 1),
                 )
               : null,
         );
 
-    final east = denormalizedVertex.east?.toOffset() ??
+    final east =
+        denormalizedVertex.east?.toOffset() ??
         inferCp(
           relativeInfo: vertexToTheEast != null
               ? (
                   relativeVertexOffset: vertexToTheEast,
-                  guide: positionOffset + const ui.Offset(1, 0)
+                  guide: positionOffset + const ui.Offset(1, 0),
                 )
               : null,
         );
 
-    final south = denormalizedVertex.south?.toOffset() ??
+    final south =
+        denormalizedVertex.south?.toOffset() ??
         inferCp(
           relativeInfo: vertexToTheSouth != null
               ? (
                   relativeVertexOffset: vertexToTheSouth,
-                  guide: positionOffset + const ui.Offset(0, 1)
+                  guide: positionOffset + const ui.Offset(0, 1),
                 )
               : null,
         );
 
-    final west = denormalizedVertex.west?.toOffset() ??
+    final west =
+        denormalizedVertex.west?.toOffset() ??
         inferCp(
           relativeInfo: vertexToTheWest != null
               ? (
                   relativeVertexOffset: vertexToTheWest,
-                  guide: positionOffset - const ui.Offset(1, 0)
+                  guide: positionOffset - const ui.Offset(1, 0),
                 )
               : null,
         );
@@ -197,21 +209,6 @@ class RenderedOVertex {
       return a + diff * t;
     }
   }
-
-  /// The position of the vertex.
-  final ui.Offset p;
-
-  /// The control point for the north direction.
-  final ui.Offset north;
-
-  /// The control point for the east direction.
-  final ui.Offset east;
-
-  /// The control point for the south direction.
-  final ui.Offset south;
-
-  /// The control point for the west direction.
-  final ui.Offset west;
 
   @override
   bool operator ==(Object other) {
@@ -257,7 +254,7 @@ extension on OVertex {
 }
 
 extension type _DeNormalizedOVertex(BezierOVertex vertex)
-    implements BezierOVertex {}
+    implements BezierOVertex;
 
 extension on ui.Offset {
   /// Compute the euclidian distance between [other] and this.

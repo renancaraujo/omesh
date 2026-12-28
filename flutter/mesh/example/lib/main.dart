@@ -21,7 +21,12 @@ void main() {
   );
 }
 
-enum Example {
+enum Example({
+  required final String title,
+  required final Widget view,
+  required final String description,
+  required final String code,
+}) {
   basic(
     view: BasicUsage(),
     title: 'Basic Usage',
@@ -71,31 +76,16 @@ Drag across the image to compare dither off (left) and on (right). On Impeller, 
 Film grain and scatter with OMeshGrain. amount adds visible grain, weighted by brightness. scatter moves each pixel's color lookup by a small random offset, for a sandy edge between colors.''',
     code: GrainUsage.code,
   ),
-  ;
-
-  const Example({
-    required this.title,
-    required this.view,
-    required this.description,
-    required this.code,
-  });
-
-  final String title;
-  final Widget view;
-  final String description;
-  final String code;
 }
 
-class Main extends StatefulWidget {
-  const Main({
-    super.key,
-  });
-
+class const Main({
+  super.key,
+}) extends StatefulWidget {
   @override
   State<Main> createState() => _MainState();
 }
 
-class _MainState extends State<Main> {
+class _MainState() extends State<Main> {
   Example exampleScreen = Example.values.first;
 
   @override
@@ -176,18 +166,12 @@ class _MainState extends State<Main> {
   }
 }
 
-class ExampleButton extends StatelessWidget {
-  const ExampleButton({
-    required this.example,
-    required this.onSelect,
-    required this.selected,
-    super.key,
-  });
-
-  final Example example;
-  final ValueChanged<Example> onSelect;
-  final bool selected;
-
+class const ExampleButton({
+  required final Example example,
+  required final ValueChanged<Example> onSelect,
+  required final bool selected,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PressableBox(
@@ -219,14 +203,10 @@ class ExampleButton extends StatelessWidget {
   }
 }
 
-class ExampleView extends StatelessWidget {
-  const ExampleView({
-    required this.example,
-    super.key,
-  });
-
-  final Example example;
-
+class const ExampleView({
+  required final Example example,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Align(
@@ -377,16 +357,13 @@ class ExampleView extends StatelessWidget {
   }
 }
 
-class CodeBlock extends StatefulWidget {
-  const CodeBlock({required this.code, super.key});
-
-  final String code;
-
+class const CodeBlock({required final String code, super.key})
+    extends StatefulWidget {
   @override
   State<CodeBlock> createState() => _CodeBlockState();
 }
 
-class _CodeBlockState extends State<CodeBlock> {
+class _CodeBlockState() extends State<CodeBlock> {
   static final Future<HighlighterTheme> theme = (() async {
     await Highlighter.initialize(['dart']);
     return await HighlighterTheme.loadDarkTheme();

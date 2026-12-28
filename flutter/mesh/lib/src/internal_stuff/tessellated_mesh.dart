@@ -7,28 +7,25 @@ import 'dart:ui' show VertexMode, Vertices;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:mesh/internal_stuff.dart';
 
-class TessellatedMesh {
-  TessellatedMesh({
-    required int tessellation,
-  })  : tessellation = RangeError.checkValueInInterval(
-          tessellation,
-          minTessellation,
-          maxTessellation,
-          'tessellation',
-        ),
-        _weights = _BernsteinWeights(tessellation),
-        _indices = _gridIndices(tessellation),
-        _positions = Float32List((tessellation + 1) * (tessellation + 1) * 2);
-
+class TessellatedMesh({
+  required int tessellation,
+}) {
   static const minTessellation = 1;
 
   static const maxTessellation = 254;
 
-  final int tessellation;
+  final int tessellation = RangeError.checkValueInInterval(
+    tessellation,
+    minTessellation,
+    maxTessellation,
+    'tessellation',
+  );
 
-  final _BernsteinWeights _weights;
-  final Uint16List _indices;
-  final Float32List _positions;
+  final _BernsteinWeights _weights = _BernsteinWeights(tessellation);
+  final Uint16List _indices = _gridIndices(tessellation);
+  final Float32List _positions = Float32List(
+    (tessellation + 1) * (tessellation + 1) * 2,
+  );
   Float32List? _textureCoordinates;
 
   @visibleForTesting
@@ -91,8 +88,9 @@ class TessellatedMesh {
       tessellation == this.tessellation,
       'tessellation must match the one this mesh was created with',
     );
-    final textureCoordinates =
-        _textureCoordinates ??= Float32List(_positions.length);
+    final textureCoordinates = _textureCoordinates ??= Float32List(
+      _positions.length,
+    );
     writePatchGrid(
       cornerIndices: cornerIndices,
       mesh: textureMesh,
@@ -208,13 +206,8 @@ class TessellatedMesh {
   }
 }
 
-class _BernsteinWeights {
-  _BernsteinWeights(int tessellation)
-      : t = Float64List(tessellation + 1),
-        b0 = Float64List(tessellation + 1),
-        b1 = Float64List(tessellation + 1),
-        b2 = Float64List(tessellation + 1),
-        b3 = Float64List(tessellation + 1) {
+class _BernsteinWeights(int tessellation) {
+  this {
     for (var i = 0; i <= tessellation; i++) {
       final step = i / tessellation;
       final mt = 1.0 - step;
@@ -226,9 +219,9 @@ class _BernsteinWeights {
     }
   }
 
-  final Float64List t;
-  final Float64List b0;
-  final Float64List b1;
-  final Float64List b2;
-  final Float64List b3;
+  final Float64List t = Float64List(tessellation + 1);
+  final Float64List b0 = Float64List(tessellation + 1);
+  final Float64List b1 = Float64List(tessellation + 1);
+  final Float64List b2 = Float64List(tessellation + 1);
+  final Float64List b3 = Float64List(tessellation + 1);
 }

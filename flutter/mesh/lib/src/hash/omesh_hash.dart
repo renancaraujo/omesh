@@ -130,8 +130,10 @@ const _kChecksumLength = 2;
 Uint8List _pack(Uint8List bytes) {
   final specVersion = bytes[0];
   final body = Uint8List.sublistView(bytes, 1);
-  final deflated =
-      Deflate(body, level: DeflateLevel.bestCompression).getBytes();
+  final deflated = Deflate(
+    body,
+    level: DeflateLevel.bestCompression,
+  ).getBytes();
   final useDeflate = deflated.length < body.length;
   final content = useDeflate ? deflated : body;
 

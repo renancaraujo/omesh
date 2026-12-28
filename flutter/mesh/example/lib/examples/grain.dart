@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mesh/mesh.dart';
 
-class GrainUsage extends StatefulWidget {
-  const GrainUsage({super.key});
-
+class const GrainUsage({super.key}) extends StatefulWidget {
   static const String code = '''
 OMeshGradient(
   grain: const OMeshGrain(
@@ -44,7 +42,7 @@ OMeshGradient(
   State<GrainUsage> createState() => _GrainUsageState();
 }
 
-class _GrainUsageState extends State<GrainUsage> {
+class _GrainUsageState() extends State<GrainUsage> {
   double amount = 0.05;
   double scatter = 12;
 
@@ -91,9 +89,9 @@ final grainExampleMesh = OMeshRect(
 
     (0.0, 0.55).v,
     (0.45, 0.5).v.bezier(
-          east: (0.75, 0.38).v,
-          west: (0.2, 0.62).v,
-        ),
+      east: (0.75, 0.38).v,
+      west: (0.2, 0.62).v,
+    ),
     (1.0, 0.45).v, // Row 2
 
     (0.0, 1.0).v, (0.5, 1.0).v, (1.0, 1.0).v, // Row 3
@@ -107,21 +105,13 @@ final grainExampleMesh = OMeshRect(
   ],
 );
 
-class _SliderRow extends StatelessWidget {
-  const _SliderRow({
-    required this.label,
-    required this.value,
-    required this.max,
-    required this.format,
-    required this.onChanged,
-  });
-
-  final String label;
-  final double value;
-  final double max;
-  final String Function(double value) format;
-  final ValueChanged<double> onChanged;
-
+class const _SliderRow({
+  required final String label,
+  required final double value,
+  required final double max,
+  required final String Function(double value) format,
+  required final ValueChanged<double> onChanged,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const style = TextStyle(color: Colors.white, fontSize: 14);

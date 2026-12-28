@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mesh/mesh.dart';
 
-class CustomAnimation extends StatefulWidget {
-  const CustomAnimation({super.key});
-
+class const CustomAnimation({super.key}) extends StatefulWidget {
   static const String code = '''
 
 // Some syntax-sugarring
@@ -116,7 +114,8 @@ class _MyWidgetState extends State<MyWidget>
   State<CustomAnimation> createState() => _CustomAnimationState();
 }
 
-class _CustomAnimationState extends State<CustomAnimation>
+class _CustomAnimationState()
+    extends State<CustomAnimation>
     with SingleTickerProviderStateMixin {
   late final AnimationController controller = AnimationController(vsync: this)
     ..duration = const Duration(seconds: 5)

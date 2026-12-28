@@ -10,9 +10,7 @@ import 'package:mesh/src/hash/binary_payload/overtex_payload.dart';
 /// {@template omesh_rect_payload_type}
 /// A [PayloadType] for [OMeshRect].
 /// {@endtemplate}
-class OMeshRectPayloadType extends PayloadType<OMeshRect> {
-  const OMeshRectPayloadType._();
-
+class const OMeshRectPayloadType._() extends PayloadType<OMeshRect> {
   /// {@macro omesh_rect_payload_type}
   static const OMeshRectPayloadType instance = OMeshRectPayloadType._();
 
@@ -90,9 +88,8 @@ typedef _OMeshRectMetadata = ({
   Color? backgroundColor,
 });
 
-class _OMeshRectMetadataPayloadType extends PayloadType<_OMeshRectMetadata> {
-  const _OMeshRectMetadataPayloadType._();
-
+class const _OMeshRectMetadataPayloadType._()
+    extends PayloadType<_OMeshRectMetadata> {
   static const _OMeshRectMetadataPayloadType instance =
       _OMeshRectMetadataPayloadType._();
 
@@ -133,7 +130,8 @@ class _OMeshRectMetadataPayloadType extends PayloadType<_OMeshRectMetadata> {
     // next bit: presence of fallback color
     // next bit: presence of background color
 
-    final commbinedValues = value.colorSpace.index << 5 |
+    final commbinedValues =
+        value.colorSpace.index << 5 |
         (value.smoothColors ? 1 : 0) << 4 |
         (value.fallbackColor != null ? 1 : 0) << 3 |
         (value.backgroundColor != null ? 1 : 0) << 2;

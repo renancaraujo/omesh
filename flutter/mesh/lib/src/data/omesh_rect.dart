@@ -21,9 +21,85 @@ const int kMaxOMeshRectDimension = 40;
 /// Vertices can be colored by assigning a color to each vertex.
 /// See the property [colors] for more.
 @immutable
-class OMeshRect {
+class const OMeshRect._({
+  /// The width of the mesh in number of vertices.
+  ///
+  /// Must be greater than 1 and less than or equal to [kMaxOMeshRectDimension].
+  required final int width,
+
+  /// The height of the mesh in number of vertices.
+  ///
+  /// Must be greater than 1 and less than or equal to [kMaxOMeshRectDimension].
+  required final int height,
+
+  /// The list of the positions of each vertex in the mesh.
+  ///
+  /// It should contain exactly [width] * [height] vertices.
+  ///
+  /// Vertices are defined by a normalized position in the range
+  /// of 0.0 to 1.0, being the origin (position x=0.0, y=0.0) the top-left
+  /// corner of the painted area and the bottom-right corner position x=1.0
+  /// and y=1.0.
+  ///
+  /// Vertices positions are interpreted as following a logical grid
+  /// order, where the first vertex is the top-left corner, folloed by the
+  /// vertices in ordered by row and the last vertex is the
+  /// bottom-right corner.
+  ///
+  /// For example, a 3x3 mesh would have the following vertex positions:
+  ///
+  /// ```dart
+  /// vertices: [
+  ///   (0.0, 0.0).v, (0.5, 0.0).v, (1.0, 0.0).v, // top row
+  ///   (0.0, 0.5).v, (0.5, 0.5).v, (1.0, 0.5).v, // middle row
+  ///   (0.0, 1.0).v, (0.5, 1.0).v, (1.0, 1.0).v, // bottom row
+  /// ],
+  /// ```
+  ///
+  /// The vertex positions can be modified by using the [setVertices] method.
+  required final List<OVertex> vertices,
+
+  /// The color assigned to each vertex in the mesh.
+  ///
+  /// Unlike [vertices], this list can contain null values, which means
+  /// that the color will be interpolated from the corners of the mesh.
+  ///
+  /// If the ommitted color is on a corner, the color will fallback to the
+  /// [fallbackColor].
+  required final List<Color?> colors,
+
+  /// The color to use when a corner vertex (a vertex that sits on the edge of
+  /// the mesh) does not have a color assigned.
+  ///
+  /// Defaults to black transparent.
+  required final Color? fallbackColor,
+
+  /// The color to use as background of the painted area.
+  ///
+  /// This will be visible if any of the vertices has a color with
+  /// any transparency of if the painted are is not fully covered
+  /// by the mesh.
+  ///
+  /// If ommited, the background will be transparent.
+  required final Color? backgroundColor,
+
+  /// The color space used to interpolate colors.
+  ///
+  /// Defaults to [OMeshColorSpace.oklab].
+  required final OMeshColorSpace colorSpace,
+
+  /// Whether to interpolate colors smoothly. If false, colors will be
+  /// interpolated in a linear fashion from the lines of the mesh.
+  ///
+  /// If true, each patch edge is a monotone cubic Hermite curve (with slopes
+  /// limited so 1D edges do not overshoot) derived from neighboring vertices,
+  /// and the interior is a bilinearly blended Coons patch (`C0` across shared
+  /// interior edges, `C1` at vertices). Note that the 2D Coons interior can
+  /// still slightly overshoot `[0, 1]`.
+  required final bool smoothColors,
+}) {
   /// Creates a new [OMeshRect].
-  const OMeshRect({
+  const new({
     required int width,
     required int height,
     required List<OVertex> vertices,
@@ -33,15 +109,15 @@ class OMeshRect {
     OMeshColorSpace? colorSpace,
     bool? smoothColors = true,
   }) : this._(
-          width: width,
-          height: height,
-          vertices: vertices,
-          colors: colors,
-          fallbackColor: fallbackColor,
-          backgroundColor: backgroundColor,
-          colorSpace: colorSpace ?? OMeshColorSpace.oklab,
-          smoothColors: smoothColors ?? true,
-        );
+         width: width,
+         height: height,
+         vertices: vertices,
+         colors: colors,
+         fallbackColor: fallbackColor,
+         backgroundColor: backgroundColor,
+         colorSpace: colorSpace ?? OMeshColorSpace.oklab,
+         smoothColors: smoothColors ?? true,
+       );
 
   /// Creates a new [OMeshRect] from a hash string.
   ///
@@ -49,46 +125,39 @@ class OMeshRect {
   /// * [getHashFromMesh], to get the hash string from a mesh.
   /// * [getMeshFromHash], to create a mesh from a hash.
   /// * [getHash], to get the hash string from this mesh.
-  factory OMeshRect.fromHash({
+  factory fromHash({
     required String hash,
   }) {
     final mesh = getMeshFromHash(hash);
     return mesh;
   }
 
-  const OMeshRect._({
-    required this.width,
-    required this.height,
-    required this.vertices,
-    required this.colors,
-    required this.fallbackColor,
-    required this.backgroundColor,
-    required this.colorSpace,
-    required this.smoothColors,
-  })  : assert(
-          width > 1 && height > 1,
-          'A mesh needs at least 2 vertices in each dimension.',
-        ),
-        assert(
-          width <= kMaxOMeshRectDimension && height <= kMaxOMeshRectDimension,
-          'Keep a reasonable amount of vertices,'
-          ' max is $kMaxOMeshRectDimension',
-        ),
-        assert(
-          vertices.length >= width * height,
-          'vertices must contain width * height'
-          ' ($width * $height = ${width * height})'
-          ' amount of elements',
-        ),
-        assert(
-          colors.length >= width * height,
-          'colors must contain width * height'
-          ' ($width * $height = ${width * height})'
-          ' amount of elements, use null to omit a vertex color',
-        );
+  /// Checks the size of the mesh and its number of vertices and colors.
+  this
+    : assert(
+        width > 1 && height > 1,
+        'A mesh needs at least 2 vertices in each dimension.',
+      ),
+      assert(
+        width <= kMaxOMeshRectDimension && height <= kMaxOMeshRectDimension,
+        'Keep a reasonable amount of vertices,'
+        ' max is $kMaxOMeshRectDimension',
+      ),
+      assert(
+        vertices.length >= width * height,
+        'vertices must contain width * height'
+        ' ($width * $height = ${width * height})'
+        ' amount of elements',
+      ),
+      assert(
+        colors.length >= width * height,
+        'colors must contain width * height'
+        ' ($width * $height = ${width * height})'
+        ' amount of elements, use null to omit a vertex color',
+      );
 
   /// Linearly interpolates between two [OMeshRect]s.
-  factory OMeshRect.lerp(OMeshRect a, OMeshRect b, double t) {
+  factory lerp(OMeshRect a, OMeshRect b, double t) {
     if (t <= 0.0) {
       return a;
     }
@@ -126,82 +195,6 @@ class OMeshRect {
       ],
     );
   }
-
-  /// The width of the mesh in number of vertices.
-  ///
-  /// Must be greater than 1 and less than or equal to [kMaxOMeshRectDimension].
-  final int width;
-
-  /// The height of the mesh in number of vertices.
-  ///
-  /// Must be greater than 1 and less than or equal to [kMaxOMeshRectDimension].
-  final int height;
-
-  /// The color to use when a corner vertex (a vertex that sits on the edge of
-  /// the mesh) does not have a color assigned.
-  ///
-  /// Defaults to black transparent.
-  final Color? fallbackColor;
-
-  /// The color to use as background of the painted area.
-  ///
-  /// This will be visible if any of the vertices has a color with
-  /// any transparency of if the painted are is not fully covered
-  /// by the mesh.
-  ///
-  /// If ommited, the background will be transparent.
-  final Color? backgroundColor;
-
-  /// The list of the positions of each vertex in the mesh.
-  ///
-  /// It should contain exactly [width] * [height] vertices.
-  ///
-  /// Vertices are defined by a normalized position in the range
-  /// of 0.0 to 1.0, being the origin (position x=0.0, y=0.0) the top-left
-  /// corner of the painted area and the bottom-right corner position x=1.0
-  /// and y=1.0.
-  ///
-  /// Vertices positions are interpreted as following a logical grid
-  /// order, where the first vertex is the top-left corner, folloed by the
-  /// vertices in ordered by row and the last vertex is the
-  /// bottom-right corner.
-  ///
-  /// For example, a 3x3 mesh would have the following vertex positions:
-  ///
-  /// ```dart
-  /// vertices: [
-  ///   (0.0, 0.0).v, (0.5, 0.0).v, (1.0, 0.0).v, // top row
-  ///   (0.0, 0.5).v, (0.5, 0.5).v, (1.0, 0.5).v, // middle row
-  ///   (0.0, 1.0).v, (0.5, 1.0).v, (1.0, 1.0).v, // bottom row
-  /// ],
-  /// ```
-  ///
-  /// The vertex positions can be modified by using the [setVertices] method.
-  final List<OVertex> vertices;
-
-  /// The color assigned to each vertex in the mesh.
-  ///
-  /// Unlike [vertices], this list can contain null values, which means
-  /// that the color will be interpolated from the corners of the mesh.
-  ///
-  /// If the ommitted color is on a corner, the color will fallback to the
-  /// [fallbackColor].
-  final List<Color?> colors;
-
-  /// The color space used to interpolate colors.
-  ///
-  /// Defaults to [OMeshColorSpace.oklab].
-  final OMeshColorSpace colorSpace;
-
-  /// Whether to interpolate colors smoothly. If false, colors will be
-  /// interpolated in a linear fashion from the lines of the mesh.
-  ///
-  /// If true, each patch edge is a monotone cubic Hermite curve (with slopes
-  /// limited so 1D edges do not overshoot) derived from neighboring vertices,
-  /// and the interior is a bilinearly blended Coons patch (`C0` across shared
-  /// interior edges, `C1` at vertices). Note that the 2D Coons interior can
-  /// still slightly overshoot `[0, 1]`.
-  final bool smoothColors;
 
   /// Returns a hash string that represents the mesh.
   ///
@@ -411,12 +404,12 @@ class OMeshRect {
 /// * [OMeshRect], a class that describes a mesh of vertices with colors.
 /// * [AnimationController], Flutter's go to class to control animations.
 /// * [Tween], for more details on how to use tweens.
-class OMeshRectTween extends Tween<OMeshRect> {
+class OMeshRectTween({
+  required OMeshRect super.begin,
+  required OMeshRect super.end,
+}) extends Tween<OMeshRect> {
   /// Creates a new [OMeshRectTween].
-  OMeshRectTween({
-    required OMeshRect super.begin,
-    required OMeshRect super.end,
-  });
+  this;
 
   @override
   OMeshRect lerp(double t) => OMeshRect.lerp(begin!, end!, t);

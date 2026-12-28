@@ -3,9 +3,7 @@ import 'package:mesh/mesh.dart';
 import 'package:mix/mix.dart';
 import 'package:widget_mask/widget_mask.dart';
 
-class MaskingUsage extends StatelessWidget {
-  const MaskingUsage({super.key});
-
+class const MaskingUsage({super.key}) extends StatelessWidget {
   static const String code = '''
     WidgetMask(
       blendMode: BlendMode.dstATop,

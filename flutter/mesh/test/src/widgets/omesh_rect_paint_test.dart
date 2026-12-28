@@ -54,7 +54,7 @@ final OMeshRect _bentMesh = OMeshRect(
   colors: const [_red, _green, _blue, _white],
 );
 
-class _RecordingCanvas implements Canvas {
+class _RecordingCanvas() implements Canvas {
   final vertices = <Vertices>[];
   final points = <Float32List>[];
   Error? errorOnDraw;
@@ -112,7 +112,8 @@ Future<ByteData> _render(
   double mix(double Function(Color) channel) {
     final top =
         channel(at(col, row)) * (1 - tu) + channel(at(col + 1, row)) * tu;
-    final bottom = channel(at(col, row + 1)) * (1 - tu) +
+    final bottom =
+        channel(at(col, row + 1)) * (1 - tu) +
         channel(at(col + 1, row + 1)) * tu;
     return top * (1 - tv) + bottom * tv;
   }
@@ -326,16 +327,18 @@ void main() {
   group('texture grid cache', () {
     const rect = Rect.fromLTWH(0, 0, 64, 64);
 
-    test('is reused while mesh size, paint size and tessellation stay the same',
-        () {
-      final paint = painter(_mesh3x3)..paint(_RecordingCanvas(), rect);
-      expect(paint.debugTextureGridBuilds, 1);
+    test(
+      'is reused while mesh size, paint size and tessellation stay the same',
+      () {
+        final paint = painter(_mesh3x3)..paint(_RecordingCanvas(), rect);
+        expect(paint.debugTextureGridBuilds, 1);
 
-      paint
-        ..meshRect = _grid(3, 3, List.filled(9, _red))
-        ..paint(_RecordingCanvas(), rect);
-      expect(paint.debugTextureGridBuilds, 1);
-    });
+        paint
+          ..meshRect = _grid(3, 3, List.filled(9, _red))
+          ..paint(_RecordingCanvas(), rect);
+        expect(paint.debugTextureGridBuilds, 1);
+      },
+    );
 
     test('is reused when only the rect origin changes', () {
       final paint = painter(_mesh3x3)
@@ -383,8 +386,9 @@ void main() {
       _expectMatches(bytes, _mesh3x3, rect);
     });
 
-    testWidgets('a mesh smaller than the rect keeps its colors',
-        (tester) async {
+    testWidgets('a mesh smaller than the rect keeps its colors', (
+      tester,
+    ) async {
       final mesh = _grid(3, 3, _mesh3x3.colors.cast(), extent: 0.5);
       final bytes = await _render(
         tester,
