@@ -54,7 +54,7 @@ final OMeshRect _bentMesh = OMeshRect(
   colors: const [_red, _green, _blue, _white],
 );
 
-class _RecordingCanvas implements Canvas {
+class _RecordingCanvas() implements Canvas {
   final vertices = <Vertices>[];
   final points = <Float32List>[];
   Error? errorOnDraw;

@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mesh/mesh.dart';
 
-class DitherUsage extends StatefulWidget {
-  const new({super.key});
-
+class const DitherUsage({super.key}) extends StatefulWidget {
   static const String code = '''
 OMeshGradient(
   // Dither is on by default and removes the bands of slow, dark
@@ -31,7 +29,7 @@ OMeshGradient(
   State<DitherUsage> createState() => _DitherUsageState();
 }
 
-class _DitherUsageState extends State<DitherUsage> {
+class _DitherUsageState() extends State<DitherUsage> {
   double comparatorPosition = 0.5;
   bool boost = true;
 
@@ -151,11 +149,7 @@ final ditherExampleMesh = OMeshRect(
   ],
 );
 
-class _RightClipper extends CustomClipper<Rect> {
-  const new(this.fraction);
-
-  final double fraction;
-
+class const _RightClipper(final double fraction) extends CustomClipper<Rect> {
   @override
   Rect getClip(Size size) =>
       Rect.fromLTRB(size.width * fraction, 0, size.width, size.height);
@@ -165,11 +159,7 @@ class _RightClipper extends CustomClipper<Rect> {
       oldClipper.fraction != fraction;
 }
 
-class _Label extends StatelessWidget {
-  const new(this.text);
-
-  final String text;
-
+class const _Label(final String text) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(

@@ -6,9 +6,7 @@ import 'package:mesh/mesh.dart';
 /// {@template overtex_payload_type}
 /// A [PayloadType] for [OVertex].
 /// {@endtemplate}
-class OVertexPayloadType extends PayloadType<OVertex> {
-  const new _();
-
+class const OVertexPayloadType._() extends PayloadType<OVertex> {
   /// {@macro overtex_payload_type}
   static const OVertexPayloadType instance = OVertexPayloadType._();
 
@@ -86,9 +84,7 @@ class OVertexPayloadType extends PayloadType<OVertex> {
   }
 }
 
-class _PlainOVertexPayloadType extends PayloadType<OVertex> {
-  const new _();
-
+class const _PlainOVertexPayloadType._() extends PayloadType<OVertex> {
   static const _PlainOVertexPayloadType instance = _PlainOVertexPayloadType._();
 
   @override

@@ -46,23 +46,24 @@ import 'package:mesh/mesh.dart';
 /// // When no longer needed:
 /// provider.dispose();
 /// ```
-class OMeshRectPaint {
+class OMeshRectPaint({
+  /// The shader provider instance associated with this paint.
+  required final OMeshShaderProvider shaderProvider,
+  required var OMeshRect _meshRect,
+  required var int _tessellation,
+  required var DebugMode? _debugMode,
+  var bool _dither = true,
+  var OMeshGrain? _grain,
+  var double _devicePixelRatio = 1.0,
+}) {
   /// Creates a new [OMeshRectPaint] with the given [shaderProvider]
   /// and [meshRect],
-  new({
-    required this.shaderProvider,
-    required this._meshRect,
-    required int tessellation,
-    required this._debugMode,
-    this._dither = true,
-    this._grain,
-    this._devicePixelRatio = 1.0,
-  }) : assert(
-         tessellation >= minTessellation,
-         'tessellation must be at least $minTessellation',
-       ),
-       _tessellation = tessellation {
-    _debugWarnAboveMax(tessellation);
+  this
+    : assert(
+        _tessellation >= minTessellation,
+        'tessellation must be at least $minTessellation',
+      ) {
+    _debugWarnAboveMax(_tessellation);
   }
 
   /// The smallest tessellation a mesh can be painted with.
@@ -90,9 +91,6 @@ class OMeshRectPaint {
     }
   }
 
-  /// The shader provider instance associated with this paint.
-  final OMeshShaderProvider shaderProvider;
-
   /// The guiding mesh to be rendered.
   OMeshRect get meshRect => _meshRect;
   set meshRect(OMeshRect value) {
@@ -102,8 +100,6 @@ class OMeshRectPaint {
     _meshRect = value.clone();
     _needsRepaint = true;
   }
-
-  OMeshRect _meshRect;
 
   /// The tessellation level of the mesh, from [minTessellation] up.
   ///
@@ -120,8 +116,6 @@ class OMeshRectPaint {
     _needsRepaint = true;
   }
 
-  int _tessellation;
-
   int get _paintedTessellation => clampTessellation(_tessellation);
 
   /// The enabled debug features.
@@ -131,8 +125,6 @@ class OMeshRectPaint {
     _debugMode = value;
     _needsRepaint = true;
   }
-
-  DebugMode? _debugMode;
 
   /// Whether to dither the mesh to remove banding.
   ///
@@ -144,8 +136,6 @@ class OMeshRectPaint {
     _needsRepaint = true;
   }
 
-  bool _dither;
-
   /// The grain and scatter applied to the mesh.
   ///
   /// Null, or [OMeshGrain.none], draws the mesh exactly as without grain.
@@ -155,8 +145,6 @@ class OMeshRectPaint {
     _grain = value;
     _needsRepaint = true;
   }
-
-  OMeshGrain? _grain;
 
   /// The number of physical pixels per logical pixel of the target canvas.
   ///
@@ -170,8 +158,6 @@ class OMeshRectPaint {
     _devicePixelRatio = value;
     _needsRepaint = true;
   }
-
-  double _devicePixelRatio;
 
   /// The paint the grain noise is drawn with.
   final Paint _noisePaint = Paint()..blendMode = BlendMode.modulate;
@@ -786,7 +772,7 @@ class OMeshRectPaint {
 }
 
 /// What the mesh shader draws, by its uGrainPass value.
-enum _MeshPass {
+enum _MeshPass() {
   /// The mesh color.
   color,
 

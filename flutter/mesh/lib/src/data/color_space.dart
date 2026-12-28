@@ -7,7 +7,7 @@ import 'dart:ui';
 ///
 /// Dont confuse this with the [ColorSpace] in the [Color] class which
 /// defines how colors are represented in memory.
-enum OMeshColorSpace {
+enum OMeshColorSpace() {
   /// The most common way of interpolating colors, this performs linear
   /// interpolation in the RGB color space.
   linear,

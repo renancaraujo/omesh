@@ -63,66 +63,60 @@ import 'package:flutter/foundation.dart';
 /// See also:
 /// * [OMeshGrain.none], with every effect off.
 @immutable
-class OMeshGrain {
-  /// Creates a grain setting. The defaults turn on both effects.
-  const new({
-    this.amount = 0.05,
-    this.scatter = 12,
-    this.shadows = 0.6,
-    this.midtones = 1,
-    this.highlights = 0.5,
-    this.seed = 0,
-  }) : assert(
-         amount >= 0 && amount < double.infinity,
-         'amount must be finite and not negative',
-       ),
-       assert(
-         scatter >= 0 && scatter < double.infinity,
-         'scatter must be finite and not negative',
-       ),
-       assert(
-         shadows >= 0 && shadows < double.infinity,
-         'shadows must be finite and not negative',
-       ),
-       assert(
-         midtones >= 0 && midtones < double.infinity,
-         'midtones must be finite and not negative',
-       ),
-       assert(
-         highlights >= 0 && highlights < double.infinity,
-         'highlights must be finite and not negative',
-       ),
-       assert(seed >= 0, 'seed must not be negative');
-
-  /// Every effect off. Renders exactly like no grain at all.
-  static const none = OMeshGrain(amount: 0, scatter: 0);
-
+class const OMeshGrain({
   /// Strength of the visible grain, as a fraction of full scale.
   ///
   /// 0 turns the grain off. Around 0.05 is subtle; 0.2 is heavy.
-  final double amount;
+  final double amount = 0.05,
 
   /// Maximum random offset of each pixel's color lookup, in logical pixels.
   ///
   /// 0 turns scatter off.
-  final double scatter;
+  final double scatter = 12,
 
   /// Grain weight in the shadows, toward brightness 0. Not negative.
   ///
   /// Pure black gets no grain whatever this weight.
-  final double shadows;
+  final double shadows = 0.6,
 
   /// Grain weight in the midtones (brightness 0.5). Not negative.
-  final double midtones;
+  final double midtones = 1,
 
   /// Grain weight in the highlights, toward brightness 1. Not negative.
   ///
   /// Pure white gets no grain whatever this weight.
-  final double highlights;
+  final double highlights = 0.5,
 
   /// Picks a different random pattern. Seeds 997 apart give the same
   /// pattern.
-  final int seed;
+  final int seed = 0,
+}) {
+  /// Creates a grain setting. The defaults turn on both effects.
+  this
+    : assert(
+        amount >= 0 && amount < double.infinity,
+        'amount must be finite and not negative',
+      ),
+      assert(
+        scatter >= 0 && scatter < double.infinity,
+        'scatter must be finite and not negative',
+      ),
+      assert(
+        shadows >= 0 && shadows < double.infinity,
+        'shadows must be finite and not negative',
+      ),
+      assert(
+        midtones >= 0 && midtones < double.infinity,
+        'midtones must be finite and not negative',
+      ),
+      assert(
+        highlights >= 0 && highlights < double.infinity,
+        'highlights must be finite and not negative',
+      ),
+      assert(seed >= 0, 'seed must not be negative');
+
+  /// Every effect off. Renders exactly like no grain at all.
+  static const none = OMeshGrain(amount: 0, scatter: 0);
 
   /// Whether any of the effects is on.
   bool get isActive => amount > 0 || scatter > 0;

@@ -47,9 +47,12 @@ const int _kPresenceMask = 0x0F;
 /// (float32 when every coordinate is exact in float32, including `±Infinity`,
 /// else float64). Colors are always stored losslessly.
 /// {@endtemplate}
-class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
+class const OMeshRectV2PayloadType({
+  /// Whether to quantize coordinates to fixed16/float32 for shorter output.
+  final bool compact = false,
+}) extends PayloadType<OMeshRect> {
   /// {@macro omesh_rect_v2_payload_type}
-  const new({this.compact = false});
+  this;
 
   /// The lossless instance.
   static const OMeshRectV2PayloadType lossless = OMeshRectV2PayloadType();
@@ -58,9 +61,6 @@ class OMeshRectV2PayloadType extends PayloadType<OMeshRect> {
   static const OMeshRectV2PayloadType quantized = OMeshRectV2PayloadType(
     compact: true,
   );
-
-  /// Whether to quantize coordinates to fixed16/float32 for shorter output.
-  final bool compact;
 
   @override
   OMeshRect get(ByteReader reader, [Endian? endian]) {

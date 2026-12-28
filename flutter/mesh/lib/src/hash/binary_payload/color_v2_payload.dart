@@ -30,9 +30,7 @@ const int _kEncodingFloat64 = 4;
 /// fixed-width representation out of 8-bit (`n / 255`), fixed16 (`n / 10000`),
 /// float32, and float64 while preserving the color space.
 /// {@endtemplate}
-class ColorV2PayloadType extends PayloadType<Color> {
-  const new _();
-
+class const ColorV2PayloadType._() extends PayloadType<Color> {
   /// {@macro color_v2_payload_type}
   static const ColorV2PayloadType instance = ColorV2PayloadType._();
 

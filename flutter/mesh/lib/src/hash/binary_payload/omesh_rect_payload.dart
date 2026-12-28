@@ -10,9 +10,7 @@ import 'package:mesh/src/hash/binary_payload/overtex_payload.dart';
 /// {@template omesh_rect_payload_type}
 /// A [PayloadType] for [OMeshRect].
 /// {@endtemplate}
-class OMeshRectPayloadType extends PayloadType<OMeshRect> {
-  const new _();
-
+class const OMeshRectPayloadType._() extends PayloadType<OMeshRect> {
   /// {@macro omesh_rect_payload_type}
   static const OMeshRectPayloadType instance = OMeshRectPayloadType._();
 
@@ -90,9 +88,8 @@ typedef _OMeshRectMetadata = ({
   Color? backgroundColor,
 });
 
-class _OMeshRectMetadataPayloadType extends PayloadType<_OMeshRectMetadata> {
-  const new _();
-
+class const _OMeshRectMetadataPayloadType._()
+    extends PayloadType<_OMeshRectMetadata> {
   static const _OMeshRectMetadataPayloadType instance =
       _OMeshRectMetadataPayloadType._();
 

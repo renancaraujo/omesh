@@ -22,12 +22,13 @@ export 'package:mesh/src/hash/binary_payload/omesh_binary_format_payload.dart'
 /// The codecs differ only on how they encode. Every codec decodes every
 /// known spec version, so data encoded by [v1], [v2] or [v2Compact] can be
 /// decoded by any of them.
-class OMeshBinaryFormatCodec extends Codec<OMeshRect, Uint8List> {
-  const new _({
-    required this.specVersion,
-    this.compact = false,
-  });
+class const OMeshBinaryFormatCodec._({
+  /// The spec version written by this codec.
+  required final int specVersion,
 
+  /// Whether this codec quantizes coordinates for shorter output.
+  final bool compact = false,
+}) extends Codec<OMeshRect, Uint8List> {
   /// The original binary format.
   ///
   /// Only supports meshes up to 15 vertices in each dimension, and stores
@@ -65,12 +66,6 @@ class OMeshBinaryFormatCodec extends Codec<OMeshRect, Uint8List> {
     compact: true,
   );
 
-  /// The spec version written by this codec.
-  final int specVersion;
-
-  /// Whether this codec quantizes coordinates for shorter output.
-  final bool compact;
-
   @override
   Converter<Uint8List, OMeshRect> get decoder => _OMeshBinaryFormatDecoder();
 
@@ -81,7 +76,7 @@ class OMeshBinaryFormatCodec extends Codec<OMeshRect, Uint8List> {
   );
 }
 
-class _OMeshBinaryFormatDecoder extends Converter<Uint8List, OMeshRect> {
+class _OMeshBinaryFormatDecoder() extends Converter<Uint8List, OMeshRect> {
   @override
   OMeshRect convert(Uint8List input) {
     final reader = Payload.read(input);
@@ -97,16 +92,10 @@ class _OMeshBinaryFormatDecoder extends Converter<Uint8List, OMeshRect> {
   }
 }
 
-class _OMeshBinaryFormatEncoder extends Converter<OMeshRect, Uint8List> {
-  new({
-    required this.specVersion,
-    required this.compact,
-  });
-
-  final int specVersion;
-
-  final bool compact;
-
+class _OMeshBinaryFormatEncoder({
+  required final int specVersion,
+  required final bool compact,
+}) extends Converter<OMeshRect, Uint8List> {
   @override
   Uint8List convert(OMeshRect input) {
     final format = (

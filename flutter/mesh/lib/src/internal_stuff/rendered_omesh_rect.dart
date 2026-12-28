@@ -11,13 +11,14 @@ import 'package:mesh/mesh.dart';
 /// Bezier control points are inferred from the positions of the
 /// sorrounding vertices.
 
-class RenderedOMeshRect {
+class RenderedOMeshRect({
+  /// The mesh that was rendered.
+  required final OMeshRect mesh,
+  required ui.Rect rect,
+  List<OVertex>? normalizedVerticesOverride,
+}) {
   /// Creates a new [RenderedOMeshRect] from a [OMeshRect] and a [ui.Rect].
-  new({
-    required this.mesh,
-    required ui.Rect rect,
-    List<OVertex>? normalizedVerticesOverride,
-  }) {
+  this {
     final denormalizedVertices = (normalizedVerticesOverride ?? mesh.vertices)
         .map((ov) => ov.denormalize(rect))
         .toList();
@@ -32,9 +33,6 @@ class RenderedOMeshRect {
     );
   }
 
-  /// The mesh that was rendered.
-  final OMeshRect mesh;
-
   /// The vertices of the mesh after rendering.
   late final List<RenderedOVertex> vertices;
 }
@@ -46,16 +44,25 @@ class RenderedOMeshRect {
 ///
 /// The position of the vertex [p] is not normalized.
 @immutable
-class RenderedOVertex {
+class const RenderedOVertex({
+  /// The position of the vertex.
+  required final ui.Offset p,
+
+  /// The control point for the north direction.
+  required final ui.Offset north,
+
+  /// The control point for the east direction.
+  required final ui.Offset east,
+
+  /// The control point for the south direction.
+  required final ui.Offset south,
+
+  /// The control point for the west direction.
+  required final ui.Offset west,
+}) {
   /// Creates a new [RenderedOVertex] with the given
   /// [p], [north], [east], [south], and [west] values.
-  const new({
-    required this.p,
-    required this.north,
-    required this.east,
-    required this.south,
-    required this.west,
-  });
+  this;
 
   factory _fromVerticeOnMesh(
     int index,
@@ -202,21 +209,6 @@ class RenderedOVertex {
       return a + diff * t;
     }
   }
-
-  /// The position of the vertex.
-  final ui.Offset p;
-
-  /// The control point for the north direction.
-  final ui.Offset north;
-
-  /// The control point for the east direction.
-  final ui.Offset east;
-
-  /// The control point for the south direction.
-  final ui.Offset south;
-
-  /// The control point for the west direction.
-  final ui.Offset west;
 
   @override
   bool operator ==(Object other) {

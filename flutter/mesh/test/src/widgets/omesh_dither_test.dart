@@ -149,7 +149,7 @@ double _flatBlockShare(Uint8List bytes, Size size) {
 }
 
 /// Records the names of the canvas calls a paint makes.
-class _RecordingCanvas implements Canvas {
+class _RecordingCanvas() implements Canvas {
   final calls = <String>[];
 
   @override

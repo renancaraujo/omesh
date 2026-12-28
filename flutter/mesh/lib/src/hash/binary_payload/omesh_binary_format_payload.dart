@@ -14,19 +14,19 @@ typedef OMeshBinaryFormat = ({
 ///
 /// Reading accepts every known spec version. Writing uses the spec version
 /// of the given [OMeshBinaryFormat].
-class OMeshBinaryFormatPayloadType extends PayloadType<OMeshBinaryFormat> {
+class const OMeshBinaryFormatPayloadType({
+  /// Whether to quantize coordinates when writing spec version 2.
+  final bool compact = false,
+}) extends PayloadType<OMeshBinaryFormat> {
   /// Creates a [PayloadType] for [OMeshBinaryFormat].
   ///
   /// [compact] only affects writing spec version 2 and above, see
   /// [OMeshRectV2PayloadType.compact].
-  const new({this.compact = false});
+  this;
 
   /// The singleton lossless instance.
   static const OMeshBinaryFormatPayloadType instance =
       OMeshBinaryFormatPayloadType();
-
-  /// Whether to quantize coordinates when writing spec version 2.
-  final bool compact;
 
   @override
   OMeshBinaryFormat get(ByteReader reader, [Endian? endian]) {

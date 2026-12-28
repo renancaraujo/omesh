@@ -72,9 +72,7 @@ const _even = OMeshGrain(
 
 /// Grain with negative weights, which the [OMeshGrain] constructor rejects
 /// only where asserts run.
-class _NegativeWeights implements OMeshGrain {
-  const new();
-
+class const _NegativeWeights() implements OMeshGrain {
   @override
   double get amount => 0.2;
 
@@ -97,13 +95,7 @@ class _NegativeWeights implements OMeshGrain {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _Pixels {
-  new(this.width, this.height, this.bytes);
-
-  final int width;
-  final int height;
-  final Uint8List bytes;
-
+class _Pixels(final int width, final int height, final Uint8List bytes) {
   int channel(int x, int y, int c) => bytes[(y * width + x) * 4 + c];
 
   int red(int x, int y) => channel(x, y, 0);

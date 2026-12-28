@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mesh/mesh.dart';
 
-class InstrinsicAnimation extends StatefulWidget {
-  const new({super.key});
-
+class const InstrinsicAnimation({super.key}) extends StatefulWidget {
   static const String code = """
 
 class MyWidget extends StatefulWidget {
@@ -78,7 +76,7 @@ class _MyWidgetState extends State<MyWidget> {
   State<InstrinsicAnimation> createState() => _InstrinsicAnimationState();
 }
 
-class _InstrinsicAnimationState extends State<InstrinsicAnimation> {
+class _InstrinsicAnimationState() extends State<InstrinsicAnimation> {
   bool distorted = false;
 
   @override
