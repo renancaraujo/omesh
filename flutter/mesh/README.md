@@ -448,14 +448,14 @@ OMeshGradient(
 
 | Parameter | Default | What it does |
 | --- | --- | --- |
-| `amount` | `0.05` | Visible grain, as a fraction of full scale. Around 0.05 is subtle, 0.2 is heavy. One mesh is drawn twice on every paint, with noise between the two draws. Several meshes, or one with `scatter`, are drawn once, and the grain is laid over the result. |
+| `amount` | `0.05` | Visible grain, as a fraction of full scale. Around 0.05 is subtle, 0.2 is heavy. One mesh is drawn twice on every paint, with noise between the two draws. Several meshes, or one with `scatter`, are drawn once, and the grain is laid over the result. On the web with the CanvasKit renderer, one mesh with `scatter` is still drawn twice for its grain. |
 | `scatter` | `12` | Takes the color of each pixel from a random point up to this many logical pixels away, for a sandy edge between colors. The meshes are drawn once, and the scatter is laid over the result. |
 | `shadows`, `midtones`, `highlights` | `0.6`, `1`, `0.5` | How strong the grain is in dark, middle and bright areas. Near black and white each color channel gets less grain, and none at pure black or white, so the grain keeps the average color. |
 | `seed` | `0` | Picks a different random pattern. |
 
 `OMeshGrain.none`, or a null `grain`, draws the mesh with no grain.
 
-In a gradient with one mesh, a see-through color takes its grain from its own color: over a background color or another patch, a channel at 0 gets no grain. See the `OMeshGrain` docs for the cases.
+In a gradient with one mesh and no `scatter`, a see-through color takes its grain from its own color: over a background color or another patch, a channel at 0 gets no grain. See the `OMeshGrain` docs for the cases.
 
 ### 7. Several meshes
 
@@ -477,7 +477,7 @@ OMeshGradient(
 
 `tessellation` and `dither` apply to every mesh. With `AnimatedOMeshGradient`, an added mesh fades in and a removed one fades out.
 
-To share the whole gradient as text, use `getHashFromMeshes` and `getMeshesFromHash` from `package:mesh/hash.dart`:
+To share the meshes of a gradient as text, use `getHashFromMeshes` and `getMeshesFromHash` from `package:mesh/hash.dart`:
 
 ```dart
 final hash = getHashFromMeshes(meshes);
@@ -500,7 +500,7 @@ meshes with too many vertices. It must be at least 1, and values above 30 are pa
 
 Every mesh in `meshes` is drawn on every paint, so each one adds its own cost.
 
-A grain `amount` above 0 without `scatter` draws a single mesh twice on every paint. `scatter`, and the grain of several meshes, draw the meshes once and then go over the whole gradient once more. For animated meshes on slow devices, try without grain.
+A grain `amount` above 0 without `scatter` draws a single mesh twice on every paint. `scatter`, and the grain of several meshes, draw the meshes once and then go over the whole gradient once more. On the web with the CanvasKit renderer, a single mesh with `scatter` is still drawn twice for its grain. For animated meshes on slow devices, try without grain.
 
 ### I see some artifacts when the mesh is distorted
 

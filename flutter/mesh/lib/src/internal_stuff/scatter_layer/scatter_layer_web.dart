@@ -35,7 +35,10 @@ half4 main(float2 position) {
   float3 h = hash33(float3(cell, uSeed + 0.5));
   float2 to = local + float2(toTriangular(h.x), toTriangular(h.y)) * uScatter;
   to = uSize - abs(uSize - abs(to));
-  float2 offset = clamp(to, float2(0.5 / uDpr), uSize - 0.5 / uDpr) - local;
+  // One pixel in from the edges, and as much as an offset is off when it is
+  // stored in 8 bits.
+  float2 inset = min(float2(1.0 / uDpr + uScatter / 255.0), uSize * 0.5);
+  float2 offset = clamp(to, inset, uSize - inset) - local;
   return half4(half2(offset / (2.0 * uScatter) + 0.5), 0.0, 1.0);
 }
 ''';

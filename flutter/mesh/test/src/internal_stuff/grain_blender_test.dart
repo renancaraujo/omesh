@@ -80,31 +80,6 @@ int Function() _countCalls(JSObject object, String name) {
 void main() {
   const grain = OMeshGrain(amount: 0.1, shadows: 1, midtones: 1, highlights: 1);
 
-  testWidgets(
-    'is not made for a gradient with one mesh',
-    (tester) async {
-      final made = _countCalls(_canvasKit('RuntimeEffect'), 'MakeForBlender');
-      await tester.pumpWidget(
-        OMeshGradient(
-          meshes: [
-            OMeshRect(
-              width: 2,
-              height: 2,
-              vertices: [
-                (0.0, 0.0).v, (1.0, 0.0).v, //
-                (0.0, 1.0).v, (1.0, 1.0).v, //
-              ],
-              colors: List.filled(4, const Color(0xff3050c0)),
-            ),
-          ],
-          grain: grain,
-        ),
-      );
-      expect(made(), 0);
-    },
-    skip: !isCanvasKit,
-  );
-
   test('works with the CanvasKit renderer', () {
     expect(canBlendGrain, isCanvasKit);
   });

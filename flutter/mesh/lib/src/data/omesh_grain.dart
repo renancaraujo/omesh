@@ -25,9 +25,10 @@ import 'package:flutter/foundation.dart';
 ///
 /// With scatter, or with the grain of several meshes, the meshes are drawn
 /// once into an image as large as the gradient, and the image is drawn with
-/// both effects. On the web with the CanvasKit renderer, the meshes are drawn
-/// once into a layer, the scatter is a filter on it, and the grain is blended
-/// over it.
+/// both effects. The image has at most 4096 pixels on a side: a larger
+/// gradient is drawn smaller and scaled up. On the web with the CanvasKit
+/// renderer, the meshes are drawn once into a layer, the scatter is a filter
+/// on it, and the grain is blended over it.
 ///
 /// For one mesh without scatter, the grain draws each patch twice, once for
 /// the grain strength and once for the color, with noise over the layer

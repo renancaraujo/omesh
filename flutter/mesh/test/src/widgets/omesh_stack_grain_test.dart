@@ -302,9 +302,10 @@ void main() {
 
     testWidgets('blended, is not drawn where it has no size', (t) async {
       final noise = await noiseShader(t);
+      final target = TestRecordingCanvas();
       var painted = 0;
       void paint(Rect rect, double devicePixelRatio) => paintStackGrainInLayers(
-        canvas(),
+        target,
         rect,
         noise: noise,
         grain: _grain,
@@ -317,6 +318,7 @@ void main() {
       paint(Rect.zero, 1);
       paint(const Rect.fromLTWH(0, 0, double.infinity, 4), 1);
       expect(painted, 6);
+      expect(target.invocations, isEmpty);
     });
 
     testWidgets('blended, closes its layer when it cannot be drawn', (t) async {
@@ -396,6 +398,25 @@ void main() {
       expect(_maxDifference(many, one), lessThanOrEqualTo(1));
     });
 
+    testWidgets('has no holes at a size between whole pixels', (t) async {
+      await load(t);
+      const scatter = OMeshGrain(amount: 0);
+      for (final size in const [Size(40.3, 30.1), Size(40.5, 30.7)]) {
+        for (final stack in [
+          [_flat(_blue)],
+          [_flat(_blue), _flat(_orange).setOpacity(0.5)],
+        ]) {
+          final plain = await _render(t, stack, size: size);
+          final scattered = await _render(t, stack, size: size, grain: scatter);
+          expect(
+            _alphas(scattered),
+            _alphas(plain),
+            reason: '${stack.length} meshes at $size',
+          );
+        }
+      }
+    });
+
     testWidgets('has the debug dots over the scatter', (t) async {
       await load(t);
       const scatter = OMeshGrain(amount: 0);
@@ -455,6 +476,30 @@ void main() {
       expect(created, 3);
       expect(alive, isEmpty);
     });
+  });
+
+  testWidgets('makes no image when every mesh has an opacity of 0', (t) async {
+    await load(t);
+    var created = 0;
+    ui.Image.onCreate = (_) => created++;
+    addTearDown(() => ui.Image.onCreate = null);
+    final hidden = _flat(_blue).setOpacity(0);
+    for (final meshes in [
+      [hidden],
+      [hidden, hidden],
+    ]) {
+      await t.pumpWidget(
+        OMeshGradient(meshes: meshes, grain: const OMeshGrain()),
+      );
+      expect(created, 0, reason: '${meshes.length} meshes');
+    }
+    await t.pumpWidget(
+      OMeshGradient(
+        meshes: [hidden, hidden.setOpacity(0.5)],
+        grain: const OMeshGrain(),
+      ),
+    );
+    expect(created, 1);
   });
 
   testWidgets('a stack longer than the largest image keeps its colors', (

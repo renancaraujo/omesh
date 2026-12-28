@@ -203,6 +203,63 @@ void main() {
       expect(willChange(), isTrue);
     });
 
+    testWidgets('is not kept as a texture while it blends with the page', (
+      tester,
+    ) async {
+      await load(tester);
+      Future<bool> willChangeAfterResize(
+        List<OMeshRect> meshes, {
+        OMeshGrain? grain,
+      }) async {
+        for (final side in [16.0, 20.0]) {
+          await tester.pumpWidget(
+            Center(
+              child: SizedBox.square(
+                dimension: side,
+                child: OMeshGradient(meshes: meshes, grain: grain),
+              ),
+            ),
+          );
+        }
+        return tester.widget<CustomPaint>(find.byType(CustomPaint)).willChange;
+      }
+
+      const grain = OMeshGrain();
+      final normal = _flat(_blue);
+      final multiply = normal.setBlendMode(OMeshBlendMode.multiply);
+      expect(await willChangeAfterResize([normal, normal]), isFalse);
+      expect(await willChangeAfterResize([multiply]), isTrue);
+      expect(await willChangeAfterResize([normal, multiply]), isTrue);
+      // Under grain, only the first mesh blends with the page.
+      expect(
+        await willChangeAfterResize([multiply, normal], grain: grain),
+        isTrue,
+      );
+      expect(
+        await willChangeAfterResize([normal, multiply], grain: grain),
+        isFalse,
+      );
+    });
+
+    testWidgets('follows a list that got shorter in place', (tester) async {
+      await load(tester);
+      final meshes = [_flat(_blue), _flat(_orange)];
+      final gradient = Center(
+        child: SizedBox.fromSize(
+          size: _rect.size,
+          child: OMeshGradient(meshes: meshes),
+        ),
+      );
+      Widget at(double devicePixelRatio) => MediaQuery(
+        data: MediaQueryData(devicePixelRatio: devicePixelRatio),
+        child: gradient,
+      );
+      await tester.pumpWidget(at(1));
+      meshes.removeLast();
+      await tester.pumpWidget(at(2));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('draws nothing for a mesh with an opacity of 0', (
       tester,
     ) async {

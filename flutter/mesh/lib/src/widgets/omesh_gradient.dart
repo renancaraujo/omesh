@@ -679,14 +679,12 @@ class _OMeshGradientState() extends State<_OMeshGradient> {
   @override
   void initState() {
     super.initState();
-    _matchPaintsToMeshes();
     _loadGrainShaderIfNeeded();
   }
 
   @override
   void didUpdateWidget(_OMeshGradient oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _matchPaintsToMeshes();
     if (widget.grain != oldWidget.grain ||
         widget.meshes.length != oldWidget.meshes.length) {
       _markNeedsRepaint();
@@ -753,9 +751,9 @@ class _OMeshGradientState() extends State<_OMeshGradient> {
     final noise = OMeshShaderProvider._noise;
     final program = _GrainProgram.of(widget.meshes.length, grain);
     final drawsOwn =
-        !canBlendGrain &&
         (program == noise ||
-            (program?.program == null && noise.program != null));
+            (program?.program == null && noise.program != null)) &&
+        !canBlendGrain;
     return grain?.copyWith(amount: drawsOwn ? null : 0, scatter: 0);
   }
 
@@ -800,6 +798,7 @@ class _OMeshGradientState() extends State<_OMeshGradient> {
 
   @override
   Widget build(BuildContext context) {
+    _matchPaintsToMeshes();
     final devicePixelRatio =
         MediaQuery.maybeDevicePixelRatioOf(context) ??
         View.maybeOf(context)?.devicePixelRatio ??
@@ -831,6 +830,9 @@ class _OMeshGradientState() extends State<_OMeshGradient> {
         ..grain = meshGrain
         ..devicePixelRatio = devicePixelRatio;
     }
+    final blendsWithPage = groupBlendMode == null
+        ? widget.meshes.any((mesh) => mesh.blendMode != OMeshBlendMode.normal)
+        : groupBlendMode != OMeshBlendMode.normal;
     return Center(
       child: CustomPaint(
         painter: _OMeshRectsPainter(
@@ -839,7 +841,9 @@ class _OMeshGradientState() extends State<_OMeshGradient> {
           stackGrain: stackGrain,
         ),
         isComplex: widget.tessellation > 2,
-        willChange: paints.any((paint) => paint.needsRepaint),
+        // Flutter can keep a complex picture that does not change as a
+        // texture, which goes onto the page without the blend modes in it.
+        willChange: blendsWithPage || paints.any((paint) => paint.needsRepaint),
         size: widget.size ?? Size.infinite,
       ),
     );
@@ -873,6 +877,11 @@ class _OMeshRectsPainter({
     final rect = Offset.zero & size;
     final stackGrain = this.stackGrain;
     final groupBlendMode = this.groupBlendMode;
+    if (paints.every((paint) => paint.meshRect.opacity <= 0)) {
+      // There is no picture to lay anything over.
+      _paintMeshes(canvas, rect);
+      return;
+    }
     if (stackGrain == null) {
       final blends =
           groupBlendMode != null &&

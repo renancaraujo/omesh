@@ -317,6 +317,12 @@ class OMeshRectPaint({
 
   /// Paints the mesh into the given [canvas] and [rect].
   void paint(Canvas canvas, Rect rect) {
+    // In every blend mode, a mesh with an opacity of 0 changes nothing.
+    if (meshRect.opacity <= 0) {
+      _needsRepaint = false;
+      shaderProvider.releaseScatterShader();
+      return;
+    }
     if (!_paintScattered(canvas, rect)) {
       _paintGrained(canvas, rect);
     }
@@ -405,8 +411,6 @@ class OMeshRectPaint({
     bool alone = false,
   }) {
     _needsRepaint = false;
-    // In every blend mode, a mesh with an opacity of 0 changes nothing.
-    if (meshRect.opacity <= 0) return;
     _paintSize = rect.size;
 
     // Extract the current texture vertices, patches, shader colors and

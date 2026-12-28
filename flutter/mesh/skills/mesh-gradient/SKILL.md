@@ -363,8 +363,9 @@ For grain, also pass `grain` and the canvas's `devicePixelRatio`, and await
   meshes.
 - **Grain cost:** A grain `amount` above `0` without `scatter` draws a single
   mesh twice on every paint. `scatter`, and the grain of several meshes, draw
-  the meshes once and go over the whole gradient once more. For animated
-  meshes on slow devices, try without grain.
+  the meshes once and go over the whole gradient once more. On the web with
+  the CanvasKit renderer, a single mesh with `scatter` is still drawn twice for
+  its grain. For animated meshes on slow devices, try without grain.
 - **Avoid mesh folding:** Keep animated vertex offsets smaller than half the
   spacing to neighboring vertices so adjacent patches do not cross or invert.
 - **Visual design tool:** For bespoke art-directed meshes, suggest the

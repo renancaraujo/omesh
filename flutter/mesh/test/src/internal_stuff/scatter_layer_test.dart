@@ -49,6 +49,39 @@ Future<Uint8List> _ramp(OMeshGrain grain) async {
   return bytes!.buffer.asUint8List();
 }
 
+/// The alpha of each pixel of a rect without see-through parts, drawn as a
+/// mesh is and scattered by [grain]. The [offset] from the corner is in
+/// logical pixels.
+Future<List<int>> _coverage(
+  OMeshGrain grain, {
+  required double offset,
+  required double devicePixelRatio,
+}) async {
+  final recorder = PictureRecorder();
+  final rect = Rect.fromLTWH(8 + offset, 8 + offset, 60, 40);
+  paintStackGrainInLayers(
+    Canvas(recorder)..scale(devicePixelRatio),
+    rect,
+    noise: null,
+    grain: grain,
+    devicePixelRatio: devicePixelRatio,
+    paintStack: (canvas, rect) => canvas.drawVertices(
+      Vertices(VertexMode.triangleStrip, [
+        rect.topLeft, rect.topRight, //
+        rect.bottomLeft, rect.bottomRight,
+      ]),
+      BlendMode.srcOver,
+      Paint()..color = const Color(0xFFFFFFFF),
+    ),
+  );
+  final image = recorder.endRecording().toImageSync(
+    (80 * devicePixelRatio).ceil(),
+    (60 * devicePixelRatio).ceil(),
+  );
+  final bytes = (await image.toByteData())!.buffer.asUint8List();
+  return [for (var i = 3; i < bytes.length; i += 4) bytes[i]];
+}
+
 void main() {
   const scatter = OMeshGrain(amount: 0, scatter: 6);
 
@@ -81,6 +114,32 @@ void main() {
               inside ? 255 : 0,
               reason: 'at $x, $y',
             );
+          }
+        }
+      });
+
+      test('covers the pixels the picture covers without it', () async {
+        for (final devicePixelRatio in [1.0, 1.5, 2.0, 3.0]) {
+          for (final physicalOffset in [0.0, 0.25, 0.5, 0.75]) {
+            final offset = physicalOffset / devicePixelRatio;
+            final plain = await _coverage(
+              OMeshGrain.none,
+              offset: offset,
+              devicePixelRatio: devicePixelRatio,
+            );
+            for (final scatter in [3.0, 12.0, 64.0]) {
+              expect(
+                await _coverage(
+                  OMeshGrain(amount: 0, scatter: scatter),
+                  offset: offset,
+                  devicePixelRatio: devicePixelRatio,
+                ),
+                plain,
+                reason:
+                    'scatter $scatter, $physicalOffset physical pixels '
+                    'off, at a ratio of $devicePixelRatio',
+              );
+            }
           }
         }
       });

@@ -43,8 +43,10 @@ void paintStackGrain(
   final double scaleY;
   final longestSide = physicalSize.longestSide;
   if (longestSide <= maxStackImageSide) {
-    width = physicalSize.width.ceil();
-    height = physicalSize.height.ceil();
+    // Whole pixels only. The stack covers a part of the last pixel of a size
+    // between two whole ones, and scatter would spread what shows through it.
+    width = math.max(1, (physicalSize.width + 1e-3).floor());
+    height = math.max(1, (physicalSize.height + 1e-3).floor());
     scaleX = scaleY = devicePixelRatio;
   } else {
     final fit = maxStackImageSide / longestSide;
@@ -145,9 +147,12 @@ void paintStackGrainInLayers(
     }
     final grainLayer = canvas.getSaveCount();
     if (scatters) {
+      // A left or right edge in the middle of a pixel is rounded to the left by
+      // the meshes and to the right by the clip, so move the clip a little.
+      final nudge = 1e-3 / devicePixelRatio;
       canvas
         ..save()
-        ..clipRect(rect, doAntiAlias: false);
+        ..clipRect(rect.translate(-nudge, 0), doAntiAlias: false);
       saveScatterLayer(
         canvas,
         rect,
