@@ -1,67 +1,64 @@
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart';
+import 'package:mesh/src/widgets/omesh_gradient.dart';
+import 'package:mesh/src/widgets/omesh_rect_paint.dart';
 
-/// Film grain and scatter applied to a mesh gradient.
+/// A description of how effects like film grain and scatter are applied to a
+/// mesh gradient.
 ///
-/// Two independent effects, each turned off by its zero value:
+/// Film grain is described by its [amount] and how it is weighted across
+/// [shadows], [midtones] and [highlights]. Zero values turn off the grain
+/// in those regions (or turned off entirely if [amount] is 0).
 ///
-/// * [scatter] moves the point where each pixel looks up its color by a
-///   small random offset, giving a sandy edge between colors without adding
-///   new colors.
-/// * [amount] adds visible, brightness-weighted grain over the finished
-///   mesh, one grain cell per physical pixel. [shadows], [midtones] and
-///   [highlights] weight the grain by the brightness of each pixel. Near
-///   black and white each color channel gets less grain, and none at 0 or
-///   1, so the grain keeps the average color.
+/// Scatter is described by its [scatter] distance. It determines how far a
+/// pixel can take its color from nearby pixels without changing the
+/// overall average color.
 ///
-/// The grain ([amount] above zero) draws each patch of the mesh twice, once
-/// for the grain strength and once for the color, with noise over the layer
-/// between them, all in the layer the mesh is drawn in. [scatter] runs
-/// inside the mesh shader and costs almost nothing.
+/// Both effects are applied uniformly on top of one or more meshes. In the
+/// case of multiple meshes, they are combined first and the effects are applied
+/// to the resulting image.
 ///
-/// A see-through patch takes its grain from its own color over the
-/// background color of the mesh, and never more than its own color allows.
-/// So the grain differs from the grain of the color on screen in these
-/// cases:
+/// The origin for both effects is the top-left corner of the gradient
+/// viewport (which is either the widget if you are using [OMeshGradient] or
+/// the rectangle if you are using [OMeshRectPaint]). Meaning that the grain
+/// and scatter specs keep their position when the gradient or rectangle moves.
 ///
-/// * A channel of a see-through color at 0 gets no grain, and a low one gets
-///   less, whatever lies under it. A see-through black over white has no
-///   grain; a see-through red over cyan has grain in red only.
-/// * Where see-through patches lie over each other, each brings its own
-///   grain. Over a background color the grain there is stronger, and a
-///   large [amount] makes the color darker.
-/// * With unequal [shadows], [midtones] and [highlights], a see-through
-///   patch keeps part of the grain of the background color under it.
+/// This also means that one grain or scatter specification can be shared
+/// across multiple meshes when stacked working as a post effect.
 ///
 /// Pass it to the `grain` option of `OMeshGradient`,
 /// `AnimatedOMeshGradient` or `OMeshRectPaint`:
 ///
 /// ```dart
 /// // Both effects, with the default strength.
-/// OMeshGradient(mesh: mesh, grain: const OMeshGrain());
+/// OMeshGradient(meshes: [mesh], grain: const OMeshGrain());
 ///
 /// // Heavy grain only.
 /// OMeshGradient(
-///   mesh: mesh,
+///   meshes: [mesh],
 ///   grain: const OMeshGrain(amount: 0.15, scatter: 0),
 /// );
 ///
-/// // Scatter only, with no extra pass.
+/// // Scatter only.
 /// OMeshGradient(
-///   mesh: mesh,
+///   meshes: [mesh],
 ///   grain: const OMeshGrain(amount: 0, scatter: 24),
 /// );
 ///
 /// // Grain mostly in the shadows.
 /// OMeshGradient(
-///   mesh: mesh,
+///   meshes: [mesh],
 ///   grain: const OMeshGrain(shadows: 1, midtones: 0.5, highlights: 0),
 /// );
 /// ```
 ///
 /// See also:
 /// * [OMeshGrain.none], with every effect off.
+/// * [OMeshRectPaint.grain], which applies the grain and scatter to a single
+///   mesh.
+/// * [OMeshGradient.grain], which applies the grain and scatter to one or more
+///   meshes.
 @immutable
 class const OMeshGrain({
   /// Strength of the visible grain, as a fraction of full scale.
@@ -69,7 +66,8 @@ class const OMeshGrain({
   /// 0 turns the grain off. Around 0.05 is subtle; 0.2 is heavy.
   final double amount = 0.05,
 
-  /// Maximum random offset of each pixel's color lookup, in logical pixels.
+  /// The farthest a pixel takes its color from on each axis, in logical
+  /// pixels.
   ///
   /// 0 turns scatter off.
   final double scatter = 12,

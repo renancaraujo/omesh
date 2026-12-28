@@ -53,7 +53,7 @@ Future<ByteData> _render(
         key: boundaryKey,
         child: SizedBox.square(
           dimension: size.toDouble(),
-          child: OMeshGradient(mesh: mesh, dither: dither),
+          child: OMeshGradient(meshes: [mesh], dither: dither),
         ),
       ),
     ),

@@ -26,6 +26,16 @@ const int _kCoordFloat32 = 1;
 /// Coordinates stored as IEEE 754 float64.
 const int _kCoordFloat64 = 2;
 
+/// Bit of the blend byte that is set when another mesh follows.
+const int _kNextMeshFlag = 0x80;
+
+/// The bits of the blend byte that hold the blend mode.
+const int _kBlendModeMask = 0x7F;
+
+/// The stored value of an opacity of 1. Opacity is stored as a byte, in steps
+/// of 0.5%.
+const int _kOpacityScale = 200;
+
 const int _kNorth = 0x1;
 const int _kEast = 0x2;
 const int _kSouth = 0x4;
@@ -34,8 +44,44 @@ const int _kWest = 0x8;
 /// The bits of a control point presence byte that hold its first vertex.
 const int _kPresenceMask = 0x0F;
 
+/// A mesh in the v2 binary format, and whether another mesh follows it.
+typedef OMeshRectV2 = ({OMeshRect mesh, bool hasNext});
+
+/// A [PayloadType] for the meshes of a gradient in the v2 binary format: each
+/// one as an [OMeshRectV2PayloadType], bottom first.
+class const OMeshRectListV2PayloadType(
+  /// The [PayloadType] of each mesh.
+  final OMeshRectV2PayloadType meshType,
+) extends PayloadType<List<OMeshRect>> {
+  /// Creates a [PayloadType] for the meshes of a gradient.
+  this;
+
+  @override
+  List<OMeshRect> get(ByteReader reader, [Endian? endian]) {
+    final meshes = <OMeshRect>[];
+    bool hasNext;
+    do {
+      final value = meshType.get(reader, endian);
+      meshes.add(value.mesh);
+      hasNext = value.hasNext;
+    } while (hasNext);
+    return meshes;
+  }
+
+  @override
+  void set(ByteWriter writer, List<OMeshRect> value, [Endian? endian]) {
+    if (value.isEmpty) {
+      throw ArgumentError.value(value, 'meshes', 'there is no mesh to write');
+    }
+    for (var i = 0; i < value.length; i++) {
+      final hasNext = i + 1 < value.length;
+      meshType.set(writer, (mesh: value[i], hasNext: hasNext), endian);
+    }
+  }
+}
+
 /// {@template omesh_rect_v2_payload_type}
-/// A [PayloadType] for [OMeshRect] in the v2 binary format.
+/// A [PayloadType] for [OMeshRectV2] in the v2 binary format.
 ///
 /// Coordinates are stored using the smallest exact fixed-width encoding out of
 /// fixed16 (`int16 / 10000`), float32, and float64.
@@ -46,15 +92,17 @@ const int _kPresenceMask = 0x0F;
 /// non-zero value to zero. Otherwise it falls back to lossless encoding
 /// (float32 when every coordinate is exact in float32, including `±Infinity`,
 /// else float64). Colors are always stored losslessly.
+///
+/// [OMeshRect.opacity] is always rounded to steps of 0.5%.
 /// {@endtemplate}
 class const OMeshRectV2PayloadType({
   /// Whether to quantize coordinates to fixed16/float32 for shorter output.
   final bool compact = false,
-}) extends PayloadType<OMeshRect> {
+}) extends PayloadType<OMeshRectV2> {
   /// {@macro omesh_rect_v2_payload_type}
   this;
 
-  /// The lossless instance.
+  /// The instance that keeps coordinates exactly.
   static const OMeshRectV2PayloadType lossless = OMeshRectV2PayloadType();
 
   /// The compact (quantized) instance.
@@ -63,7 +111,7 @@ class const OMeshRectV2PayloadType({
   );
 
   @override
-  OMeshRect get(ByteReader reader, [Endian? endian]) {
+  OMeshRectV2 get(ByteReader reader, [Endian? endian]) {
     final width = reader.uint8();
     final height = reader.uint8();
     if (!_isValidDimension(width) || !_isValidDimension(height)) {
@@ -85,6 +133,17 @@ class const OMeshRectV2PayloadType({
         'Unknown coordinate encoding $coordEncoding',
       ),
     };
+
+    final blendByte = reader.uint8();
+    final blendModeIndex = blendByte & _kBlendModeMask;
+    if (blendModeIndex >= OMeshBlendMode.values.length) {
+      throw FormatException('Unknown blend mode $blendModeIndex');
+    }
+
+    final opacity = reader.uint8() / _kOpacityScale;
+    if (!_isValidOpacity(opacity)) {
+      throw FormatException('Opacity $opacity out of range');
+    }
 
     final count = width * height;
     final presence = Uint8List(count);
@@ -130,7 +189,7 @@ class const OMeshRectV2PayloadType({
         ? ColorV2PayloadType.instance.get(reader, endian)
         : null;
 
-    return OMeshRect(
+    final mesh = OMeshRect(
       width: width,
       height: height,
       vertices: vertices,
@@ -139,11 +198,15 @@ class const OMeshRectV2PayloadType({
       smoothColors: flags & _kFlagSmoothColors != 0,
       fallbackColor: fallbackColor,
       backgroundColor: backgroundColor,
+      blendMode: OMeshBlendMode.values[blendModeIndex],
+      opacity: opacity,
     );
+    return (mesh: mesh, hasNext: blendByte & _kNextMeshFlag != 0);
   }
 
   @override
-  void set(ByteWriter writer, OMeshRect value, [Endian? endian]) {
+  void set(ByteWriter writer, OMeshRectV2 data, [Endian? endian]) {
+    final value = data.mesh;
     final width = value.width;
     final height = value.height;
     if (!_isValidDimension(width) || !_isValidDimension(height)) {
@@ -162,6 +225,14 @@ class const OMeshRectV2PayloadType({
         'vertices and colors must have at least $count elements',
       );
     }
+    final opacity = value.opacity;
+    if (!_isValidOpacity(opacity)) {
+      throw ArgumentError.value(
+        opacity,
+        'mesh',
+        'opacity must be between 0 and 1',
+      );
+    }
     final vertices = value.vertices.sublist(0, count);
     final colors = value.colors.sublist(0, count);
 
@@ -176,7 +247,9 @@ class const OMeshRectV2PayloadType({
             (value.fallbackColor != null ? _kFlagFallbackColor : 0) |
             (value.backgroundColor != null ? _kFlagBackgroundColor : 0) |
             (coordEncoding << _kCoordEncodingShift),
-      );
+      )
+      ..uint8(value.blendMode.index | (data.hasNext ? _kNextMeshFlag : 0))
+      ..uint8((opacity * _kOpacityScale).round());
 
     for (var i = 0; i < count; i += 2) {
       final low = _presenceOf(vertices[i]);
@@ -258,6 +331,8 @@ class const OMeshRectV2PayloadType({
 const _kMaxDimension = 0xFF;
 
 bool _isValidDimension(int value) => value >= 2 && value <= _kMaxDimension;
+
+bool _isValidOpacity(double value) => value >= 0 && value <= 1;
 
 int _presenceOf(OVertex vertex) {
   if (vertex is! BezierOVertex) return 0;

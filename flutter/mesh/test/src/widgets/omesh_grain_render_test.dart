@@ -721,6 +721,155 @@ void main() {
       final largest = shifts.map((s) => s.abs()).reduce(math.max);
       expect(largest, inInclusiveRange(9, 13));
     });
+
+    /// A black to white ramp of three patches, with the seams of the patches
+    /// at [seams] across the picture and the colors of [_ramp] everywhere.
+    OMeshRect patchedRamp(List<double> seams) => OMeshRect(
+      width: 4,
+      height: 2,
+      colorSpace: OMeshColorSpace.linear,
+      smoothColors: false,
+      vertices: [
+        for (final y in const [0.0, 1.0])
+          for (final x in [0.0, ...seams, 1.0]) OVertex(x, y),
+      ],
+      colors: [
+        for (var row = 0; row < 2; row++)
+          for (final x in [0.0, ...seams, 1.0])
+            Color.from(alpha: 1, red: x, green: x, blue: x),
+      ],
+    );
+
+    const scatter = OMeshGrain(amount: 0, scatter: 12);
+
+    testWidgets('makes no step where two patches meet', (t) async {
+      await load(t);
+      const rect = Rect.fromLTWH(0, 0, 256, 128);
+      final mesh = patchedRamp(const [0.25, 0.75]);
+      final plain = await _paint(t, provider, mesh, rect: rect);
+      final scattered = await _paint(
+        t,
+        provider,
+        mesh,
+        rect: rect,
+        grain: scatter,
+      );
+      double shift(int from, int to) => _mean([
+        for (var y = 0; y < plain.height; y++)
+          for (var x = from; x < to; x++)
+            (scattered.red(x, y) - plain.red(x, y)).toDouble(),
+      ]);
+      for (final seam in const [64, 192]) {
+        final step = shift(seam, seam + 4) - shift(seam - 4, seam);
+        expect(step.abs(), lessThan(1), reason: 'at $seam');
+      }
+    });
+
+    testWidgets('keeps its pattern in place while the mesh moves', (t) async {
+      await load(t);
+      Future<List<double>> shifts(List<double> seams) async {
+        final mesh = patchedRamp(seams);
+        final plain = await _paint(t, provider, mesh, rect: _rampRect);
+        final scattered = await _paint(
+          t,
+          provider,
+          mesh,
+          rect: _rampRect,
+          grain: scatter,
+        );
+        return _rampShifts(scattered, plain);
+      }
+
+      final before = await shifts(const [0.3, 0.7]);
+      final after = await shifts(const [0.36, 0.8]);
+      expect(_correlation(before, after), greaterThan(0.9));
+    });
+
+    testWidgets('has cells of one physical pixel', (t) async {
+      await load(t);
+      final pixels = await _paint(
+        t,
+        provider,
+        _ramp,
+        dpr: 3,
+        grain: scatter,
+      );
+      expect(pixels.flatBlockShare(3), lessThan(0.02));
+    });
+
+    testWidgets('keeps the blend mode and the opacity of the mesh', (t) async {
+      await load(t);
+      const rect = Rect.fromLTWH(0, 0, 32, 32);
+      for (final mode in OMeshBlendMode.values) {
+        final mesh = _flat(_mid).copyWith(blendMode: mode, opacity: 0.6);
+        Future<_Pixels> over(OMeshGrain? grain) => _record(
+          t,
+          rect.size,
+          1,
+          (canvas) {
+            canvas.drawRect(rect, Paint()..color = const Color(0xff3060c0));
+            OMeshRectPaint(
+              shaderProvider: provider,
+              meshRect: mesh,
+              tessellation: 4,
+              debugMode: null,
+              dither: false,
+              grain: grain,
+            ).paint(canvas, rect);
+          },
+        );
+        final plain = await over(null);
+        expect(
+          (await over(scatter)).maxDifference(plain),
+          lessThanOrEqualTo(1),
+          reason: '$mode',
+        );
+      }
+    });
+
+    testWidgets('leaves the debug dots in their place', (t) async {
+      await load(t);
+      Future<_Pixels> dots(OMeshGrain? grain) => _paint(
+        t,
+        provider,
+        _flat(_dark),
+        grain: grain,
+        tessellation: 4,
+        debugMode: DebugMode.dots,
+        dither: false,
+      );
+      final plain = await dots(null);
+      expect((await dots(scatter)).maxDifference(plain), lessThanOrEqualTo(1));
+    });
+
+    testWidgets('frees the image of each paint', (t) async {
+      await load(t);
+      final alive = <ui.Image>{};
+      var made = 0;
+      ui.Image.onCreate = (image) {
+        made++;
+        alive.add(image);
+      };
+      ui.Image.onDispose = alive.remove;
+      addTearDown(() {
+        ui.Image.onCreate = null;
+        ui.Image.onDispose = null;
+      });
+      final painter = OMeshRectPaint(
+        shaderProvider: provider,
+        meshRect: _asymmetric,
+        tessellation: 4,
+        debugMode: null,
+        grain: scatter,
+      );
+      for (var i = 0; i < 3; i++) {
+        final recorder = ui.PictureRecorder();
+        painter.paint(Canvas(recorder), Rect.fromLTWH(0, 0, 16.0 + i, 16));
+        recorder.endRecording().dispose();
+      }
+      expect(made, 3);
+      expect(alive, isEmpty);
+    });
   });
 
   group('grain in two draws', () {
@@ -1430,7 +1579,7 @@ void main() {
       expect(painter.needsRepaint, isTrue);
     });
 
-    testWidgets('creates no image', (t) async {
+    testWidgets('creates no image without scatter', (t) async {
       await load(t);
       await _trackImages((created) async {
         final painter = OMeshRectPaint(
@@ -1438,7 +1587,7 @@ void main() {
           meshRect: _asymmetric,
           tessellation: 4,
           debugMode: null,
-          grain: _even.copyWith(scatter: 4),
+          grain: _even,
           devicePixelRatio: 2,
         );
         for (var i = 0; i < 3; i++) {
@@ -1689,7 +1838,7 @@ void main() {
       addTearDown(t.view.resetDevicePixelRatio);
       final pixels = await _render(
         t,
-        OMeshGradient(mesh: _flat(_mid), grain: _even),
+        OMeshGradient(meshes: [_flat(_mid)], grain: _even),
         pixelRatio: 2,
       );
       expect(pixels.flatBlockShare(2), lessThan(0.05));
@@ -1699,7 +1848,7 @@ void main() {
       await load(t);
       Widget gradient(OMeshGrain? grain) => OMeshGradient(
         key: const ValueKey('g'),
-        mesh: _flat(_mid),
+        meshes: [_flat(_mid)],
         grain: grain,
       );
       final plain = await _render(t, gradient(null));
@@ -1716,7 +1865,7 @@ void main() {
           Center(
             child: SizedBox.square(
               dimension: 32,
-              child: OMeshGradient(mesh: _flat(_mid), grain: _even),
+              child: OMeshGradient(meshes: [_flat(_mid)], grain: _even),
             ),
           ),
         );
@@ -1732,7 +1881,7 @@ void main() {
       final pixels = await _render(
         t,
         AnimatedOMeshGradient(
-          mesh: _flat(_mid),
+          meshes: [_flat(_mid)],
           duration: const Duration(milliseconds: 100),
           grain: _even,
         ),
@@ -1748,7 +1897,7 @@ void main() {
         child: SizedBox.square(
           dimension: 32,
           child: AnimatedOMeshGradient(
-            mesh: _flat(_mid),
+            meshes: [_flat(_mid)],
             duration: const Duration(milliseconds: 100),
             grain: grain,
           ),
@@ -1777,7 +1926,7 @@ void main() {
 
 /// How far each pixel's colour lookup moved, in pixels, for the [_ramp]
 /// mesh: the difference against the [plain] picture, left and right edges
-/// and top and bottom rows skipped, where lookups are clamped to the patch.
+/// and top and bottom rows skipped, where lookups fold back inside.
 List<double> _rampShifts(_Pixels scattered, _Pixels plain) => [
   for (var y = 2; y < scattered.height - 2; y++)
     for (var x = 20; x < scattered.width - 20; x++)

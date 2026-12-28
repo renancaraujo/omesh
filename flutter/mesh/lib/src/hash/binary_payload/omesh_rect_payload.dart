@@ -55,6 +55,15 @@ class const OMeshRectPayloadType._() extends PayloadType<OMeshRect> {
       );
     }
 
+    if (value.blendMode != OMeshBlendMode.normal || value.opacity != 1) {
+      throw ArgumentError.value(
+        value,
+        'mesh',
+        'This mesh is incompatible with the v1 binary format as it has a '
+            'blend mode or opacity, use OMeshBinaryFormatCodec.v2 instead',
+      );
+    }
+
     final widthHeight = value.width << 4 | value.height;
 
     writer.uint8(widthHeight);

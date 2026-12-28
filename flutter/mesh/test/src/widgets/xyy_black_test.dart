@@ -14,20 +14,22 @@ void main() {
           child: SizedBox.square(
             dimension: 64,
             child: OMeshGradient(
-              mesh: OMeshRect(
-                width: 2,
-                height: 2,
-                colorSpace: OMeshColorSpace.xyY,
-                smoothColors: false,
-                vertices: [
-                  (0.0, 0.0).v, (1.0, 0.0).v, //
-                  (0.0, 1.0).v, (1.0, 1.0).v, //
-                ],
-                colors: const [
-                  Color(0xff000000), Color(0xffffffff), //
-                  Color(0xff000000), Color(0xffffffff), //
-                ],
-              ),
+              meshes: [
+                OMeshRect(
+                  width: 2,
+                  height: 2,
+                  colorSpace: OMeshColorSpace.xyY,
+                  smoothColors: false,
+                  vertices: [
+                    (0.0, 0.0).v, (1.0, 0.0).v, //
+                    (0.0, 1.0).v, (1.0, 1.0).v, //
+                  ],
+                  colors: const [
+                    Color(0xff000000), Color(0xffffffff), //
+                    Color(0xff000000), Color(0xffffffff), //
+                  ],
+                ),
+              ],
             ),
           ),
         ),

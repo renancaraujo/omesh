@@ -240,7 +240,7 @@ final List<_Fixture> _fixtures = [
     name: 'a very simple mesh',
     mesh: _verySimpleOMesh,
     v1Hash: 'OM:eAFjVGJAB_YfMITQJGAMuAAjg9vklf-BFKMBAMdnB5Q',
-    v2Hash: 'OM:wmNi4mQAA3UBCAmCjBxuk1cyMDIwAgCdPA',
+    v2Hash: 'OM:wmNi4mQ4wQAG6gIQEgQZOdwmr2RgZGAEAEcc',
   ),
   (
     name: 'a simple mesh',
@@ -248,7 +248,7 @@ final List<_Fixture> _fixtures = [
     v1Hash: '''
 OM:eAFjNGaAgv1bqh66rxOpZrB_1B-j8fVQ__6VM0FgFoM9kAMUOWy_BKoCBuwvX-eyLVh8ncH-DkhDjKb9EwjNYP8RquUm1Ay4lg8wFR9gAgyoDPvnYNtjGFgZlmpn_Gdwm7zyP5C14D_Di1tX_jNMF135n5GJiZmFiZWJyQAAOTlFhA''',
     v2Hash: '''
-OM:wmNm5mSAgD8PxFb84zFVYJzAwMAjI2ggMUc7hn8BA4N6iboACMq0sHIs1c7gcJu8Ekgv4Hhx6wrHdNGVjExMzCxMrExMALiE''',
+OM:wmNm5mQ4wQABfx6IrfjHY6rAOIGBgUdG0EBijnYM_wIGBvUSdQEQlGlh5ViqncHhNnklkF7A8eLWFY7poisZmZiYWZhYmZgAlCM''',
   ),
   (
     name: 'a custom mesh',
@@ -256,7 +256,7 @@ OM:wmNm5mSAgD8PxFb84zFVYJzAwMAjI2ggMUc7hn8BA4N6iboACMq0sHIs1c7gcJu8Ekgv4Hhx6wrHd
     v1Hash: '''
 OM:eAFdUS1Mw0AUfqPlp5A0ExMoSFB49PJJsAMEAoFCFzskmcYgoALBZkCQQBBzDWAQLGEsZGMkS8vYwjLESgL2uOu7a8Je0nsv776fd6-ZzeBqWFqoFr6CSjFavcztE-oyFaM1c0EIy83ZvFcJbgxiMI6IdcMggiMu0M57imwFp9WCAqOxkgTudX5TCsOS8UCHcQ4ilsSTvmgl_XW0fu4Ot5d_8c7K6LLQHHqJ0CLazEQ_l8yAj0cVtdQh4qHxSUnghXk2BicqfITaYfQfQCbQS5z3CK-aoWew8SyJko2usio3Eeqh-_wqSk1TidFYIzCLiQ2ixoXZsfwdmhKzuxTVL_vmlUhR8wLO5NDtxZkgQfPq2JDH9a6ghtiRlfcg6PjgXNBSNiuo4_siM2HZk5Y1ZfE3PeM4zha5riv-ADA18mc''',
     v2Hash: '''
-OM:ggUEGgAAMLkEQAAAAAD9RP5wCoz9RBRQ_OAe3P1EKjD84P84EAT-1Au4BdwQzBRQEsAVGAooDtgPPBZEF3AZyBBoGvQZZBRQFeAdTAzkH0AUtCcQDOQAABosD6AXcAtUGDgT7Bu8HUwaLCcQGiz6JCqUCPwqMBOIKvgeFCyIKWgpaAkIwaqiCP8AGAj_AFMI_7JmCNP_YAj_cMgImIOpCCIQEAjempoBAgMEBQMDBgMDAwYDAwMHCAkJCQgODg4LhQ''',
+OM:ggUEGgDIAAAwuQRAAAAAAP1E_nAKjP1EFFD84B7c_UQqMPzg_zgQBP7UC7gF3BDMFFASwBUYCigO2A88FkQXcBnIEGga9BlkFFAV4B1MDOQfQBS0JxAM5AAAGiwPoBdwC1QYOBPsG7wdTBosJxAaLPokKpQI_CowE4gq-B4ULIgpaCloCQjBqqII_wAYCP8AUwj_smYI0_9gCP9wyAiYg6kIIhAQCN6amgECAwQFAwMGAwMDBgMDAwcICQkJCA4ODl2C''',
   ),
   (
     name: 'a complex mesh',
@@ -264,7 +264,7 @@ OM:ggUEGgAAMLkEQAAAAAD9RP5wCoz9RBRQ_OAe3P1EKjD84P84EAT-1Au4BdwQzBRQEsAVGAooDtgPP
     v1Hash: '''
 OM:eAFlkD9MwlAQxq9QFStssOKKI3EVbwQXE1AnnZ0xbrrKzOKig4ssDpK4MZg0gbgYNaJBYzTEWosYQHFAjEt9f-49Bm_4aMvdd7_7jBW7XMl2CvGKvbPlpMvRbcAr-nDCNdsFfBbvOfs0MagW12YA38pR3mwf7fHaB-zLWXuXPOySfMAGG0gMaoDXIApv-Hu1qE3xTHW0qYM6tSnW03xdBtQ6fFIctVlR6HLQTsHSW15S-cN7K4Vq4vWC1yU25WnKwUJPDE7jo3TAW3JsigOj-C4zULQWdglK4XsSXzsr6AeKRsWLniDaGEET0wiarkDK_Z-1I3OwsEVwDl1XpwGHfntylVpp6A8urVaQrXVRYB8oet6XLwHeyX-wL88EnWCfB5f4BuwRne74oijJHCLw8eP70Ogw6Q2YfLb9TS7LAPMZH2BhlckiEyMcHoIRizGJx5kkk0MILOV8EYsRCAaDpjlmmuMToVBo0poKR-bg2P314dzt-n8jFURH''',
     v2Hash: '''
-OM:wmNltWQAgQWrGFYxAum_K_7P4Uz46yL85vcWmRf_eDRs_lv8K-D14DzCHSL8hm2JrA_nEQ0brp5_PIIGrHfEr3AeEXNh_CKZInRA0EDyhMAZ7h1CMfJLhN8oHRF-IzVB6ICGDf-CvyukdFjvSKZwHhG_wrQHJCoqIfVFtIbrg-gD5Q9SOsofxAs0bKQj_l3RWMC7Rv2GZIpmhkqI-g3NMxo2vBzvfvznuPr6P8fbr_8Z3r_4XwwiQjgY7Dw4GDyjORj8ohkYeXi-MzCKigIJOTkgYWj4nYMpOAjsL0YmZmZmFhZWFhY2dg4ODk4ubh5ejrWPf3GcevwGAAzG''',
+OM:wmNltWQ4wQACC1YxrGIE0n9X_J_DmfDXRfjN7y0yL_7xaNj8t_hXwOvBeYQ7RPgN2xJZH84jGjZcPf94BA1Y74hf4Twi5sL4RTJF6ICggeQJgTPcO4Ri5JcIv1E6IvxGaoLQAQ0b_gV_V0jpsN6RTOE8In6FaQ9IVFRC6otoDdcH0QfKH6R0lD-IF2jYSEf8u6KxgHeN-g3JFM0MlRD1G5pnNGx4Od79-M9x9fV_jrdf_zO8f_G_GESEcDDYeXAweEZzMPhFMzDy8HxnYBQVBRJyckDC0PA7B1NwENhfjEzMzMwsLKwsLGzsHBwcnFzcPLwcax__4jj1-A0AyjY''',
   ),
   (
     name: 'a mesh with colors with different color spaces',
@@ -272,7 +272,7 @@ OM:wmNltWQAgQWrGFYxAum_K_7P4Uz46yL85vcWmRf_eDRs_lv8K-D14DzCHSL8hm2JrA_nEQ0brp5_P
     v1Hash: '''
 OM:eAFjNGaAgv1bqh66rxOpZrB_1B-j8fVQ__6VM0FgFoM9kAMUOWy_BKoCBuwvX-eyLVh8ncH-DkhDjKb9EwjNYP8RquUm1Ay4lg8wFR9gAgyoDPvnYNtjGFgZlmpn_GeCGWH_CGR51UP7J2dA4Cxco9vklf-BShf8Z5guuvI_IxMzCwMTKwNTBAMfH99_AKdAU24''',
     v2Hash: '''
-OM:wmNmlmKAgD8PxFb84zFVYJzAwMAjI2ggMUc7hn8BA4N6iboACMq0sHIs1c4Q4l8gziOZoi7A4TZ5JVBgAcd00ZWMTMwsDEysDEwcfHx8AJis''',
+OM:wmNmlmI4wQABfx6IrfjHY6rAOIGBgUdG0EBijnYM_wIGBvUSdQEQlGlh5ViqnSHEv0CcRzJFXYDDbfJKoMACjumiKxmZmFkYmFgZmDj4-PgA53k''',
   ),
 ];
 
@@ -306,8 +306,61 @@ OMeshRect _grid(
   );
 }
 
+/// A mesh with any [opacity], as the asserts of [OMeshRect] let through in a
+/// release build.
+class _OpacityOMesh(@override final double opacity)
+    extends Fake
+    implements OMeshRect {
+  final OMeshRect _mesh = _grid(2, 2);
+
+  @override
+  int get width => _mesh.width;
+
+  @override
+  int get height => _mesh.height;
+
+  @override
+  List<OVertex> get vertices => _mesh.vertices;
+
+  @override
+  List<Color?> get colors => _mesh.colors;
+
+  @override
+  OMeshColorSpace get colorSpace => _mesh.colorSpace;
+
+  @override
+  bool get smoothColors => _mesh.smoothColors;
+
+  @override
+  Color? get fallbackColor => _mesh.fallbackColor;
+
+  @override
+  Color? get backgroundColor => _mesh.backgroundColor;
+
+  @override
+  OMeshBlendMode get blendMode => _mesh.blendMode;
+}
+
+/// The hash of a single [mesh].
+String _hashOf(
+  OMeshRect mesh, {
+  OMeshBinaryFormatCodec codec = OMeshBinaryFormatCodec.v2,
+}) {
+  return getHashFromMeshes([mesh], codec: codec);
+}
+
+/// The only mesh of [hash].
+OMeshRect _meshOf(String hash) => getMeshesFromHash(hash).single;
+
+/// The data of a single mesh.
+extension on OMeshBinaryFormatCodec {
+  Uint8List encodeMesh(OMeshRect mesh) => encode([mesh]);
+
+  OMeshRect decodeMesh(Uint8List data) => decode(data).single;
+}
+
 OMeshRect _roundTrip(OMeshRect mesh, OMeshBinaryFormatCodec codec) {
-  return codec.decode(codec.encode(mesh));
+  return codec.decodeMesh(codec.encodeMesh(mesh));
 }
 
 /// Applies [change] to the bytes encoded in [hash].
@@ -368,7 +421,7 @@ double _nextUp(double value) {
 /// The v2 data of a regular 2x2 mesh without colors, which is short enough
 /// to be listed byte by byte and to build invalid data from.
 Uint8List _plainV2Data() {
-  return OMeshBinaryFormatCodec.v2.encode(
+  return OMeshBinaryFormatCodec.v2.encodeMesh(
     _grid(2, 2, colors: List.filled(4, null)),
   );
 }
@@ -402,7 +455,7 @@ String _v2Hash(List<int> bytes) {
 /// Any other error is not caught.
 OMeshRect? _tryDecode(String hash) {
   try {
-    return getMeshFromHash(hash);
+    return _meshOf(hash);
   } on FormatException {
     return null;
   }
@@ -416,22 +469,22 @@ void main() {
     for (final fixture in _fixtures) {
       test('of ${fixture.name} are generated by the v1 codec', () {
         expect(
-          getHashFromMesh(fixture.mesh, codec: OMeshBinaryFormatCodec.v1),
+          _hashOf(fixture.mesh, codec: OMeshBinaryFormatCodec.v1),
           fixture.v1Hash,
         );
       });
 
       test('of ${fixture.name} still decode', () {
-        expect(getMeshFromHash(fixture.v1Hash), fixture.mesh);
+        expect(_meshOf(fixture.v1Hash), fixture.mesh);
       });
     }
 
     test('of large meshes are the same on every platform', () {
       final mesh = _largeMesh(15);
-      final hash = getHashFromMesh(mesh, codec: OMeshBinaryFormatCodec.v1);
+      final hash = _hashOf(mesh, codec: OMeshBinaryFormatCodec.v1);
 
       expect((hash.length, _digest(hash)), (5117, 532470858));
-      expect(getMeshFromHash(hash), mesh);
+      expect(_meshOf(hash), mesh);
     });
 
     test('of meshes that compress well are the same on every platform', () {
@@ -447,10 +500,10 @@ void main() {
           size,
           colors: List.filled(size * size, const Color(0xff4693a9)),
         );
-        final hash = getHashFromMesh(mesh, codec: OMeshBinaryFormatCodec.v1);
+        final hash = _hashOf(mesh, codec: OMeshBinaryFormatCodec.v1);
 
         expect((hash.length, _digest(hash)), expected, reason: 'size $size');
-        expect(getMeshFromHash(hash), mesh);
+        expect(_meshOf(hash), mesh);
       }
     });
 
@@ -459,15 +512,15 @@ void main() {
         final hash = fixture.v1Hash;
 
         expect(
-          () => getMeshFromHash(_corruptLastByte(hash)),
+          () => _meshOf(_corruptLastByte(hash)),
           throwsFormatException,
         );
         expect(
-          () => getMeshFromHash(_truncate(hash)),
+          () => _meshOf(_truncate(hash)),
           throwsFormatException,
         );
         expect(
-          () => getMeshFromHash(_removeMiddleByte(hash)),
+          () => _meshOf(_removeMiddleByte(hash)),
           throwsFormatException,
         );
       }
@@ -477,15 +530,15 @@ void main() {
   group('v2 hashes', () {
     for (final fixture in _fixtures) {
       test('encodes and decodes ${fixture.name}', () {
-        final hash = getHashFromMesh(fixture.mesh);
+        final hash = _hashOf(fixture.mesh);
 
         expect(hash, fixture.v2Hash);
-        expect(getMeshFromHash(hash), fixture.mesh);
+        expect(_meshOf(hash), fixture.mesh);
       });
 
       test('of ${fixture.name} are shorter than v1 hashes', () {
         expect(
-          getHashFromMesh(fixture.mesh).length,
+          _hashOf(fixture.mesh).length,
           lessThan(fixture.v1Hash.length),
         );
       });
@@ -493,10 +546,10 @@ void main() {
 
     test('of large meshes are the same on every platform', () {
       final mesh = _largeMesh(40);
-      final hash = getHashFromMesh(mesh);
+      final hash = _hashOf(mesh);
 
-      expect((hash.length, _digest(hash)), (33253, 715257114));
-      expect(getMeshFromHash(hash), mesh);
+      expect((hash.length, _digest(hash)), (33253, 513032023));
+      expect(_meshOf(hash), mesh);
     });
 
     test('of large fixed16 meshes are the same on every platform', () {
@@ -510,12 +563,12 @@ void main() {
             ).v,
         ],
       );
-      final hash = getHashFromMesh(mesh);
+      final hash = _hashOf(mesh);
 
       // Coordinate encoding bits 6-7 == 0 (fixed16).
-      expect(OMeshBinaryFormatCodec.v2.encode(mesh)[3] >> 6, 0);
-      expect((hash.length, _digest(hash)), (19465, 894036533));
-      expect(getMeshFromHash(hash), mesh);
+      expect(OMeshBinaryFormatCodec.v2.encodeMesh(mesh)[3] >> 6, 0);
+      expect((hash.length, _digest(hash)), (19467, 668851999));
+      expect(_meshOf(hash), mesh);
     });
 
     test('of meshes that compress well are the same on every platform', () {
@@ -524,10 +577,10 @@ void main() {
         15,
         colors: List.filled(15 * 15, const Color(0xff4693a9)),
       );
-      final hash = getHashFromMesh(mesh);
+      final hash = _hashOf(mesh);
 
-      expect((hash.length, _digest(hash)), (721, 735795787));
-      expect(getMeshFromHash(hash), mesh);
+      expect((hash.length, _digest(hash)), (725, 759800265));
+      expect(_meshOf(hash), mesh);
     });
 
     test('are not compressed when that would not make them shorter', () {
@@ -548,10 +601,10 @@ void main() {
         ],
       );
 
-      final hash = getHashFromMesh(mesh);
+      final hash = _hashOf(mesh);
       // Header byte has envelope bit set, deflated bit clear, spec version 2.
       expect(_hashBytes(hash).first, 0x80 | 2);
-      expect(getMeshFromHash(hash), mesh);
+      expect(_meshOf(hash), mesh);
     });
 
     test('end with the CRC-16 of the bytes before it', () {
@@ -622,7 +675,7 @@ void main() {
     test('throw a FormatException when empty', () {
       for (final hash in ['', 'OM:']) {
         expect(
-          () => getMeshFromHash(hash),
+          () => _meshOf(hash),
           throwsA(
             isA<FormatException>().having(
               (e) => e.message,
@@ -636,14 +689,14 @@ void main() {
 
     test('throw a FormatException on a part of the prefix', () {
       for (final hash in ['O', 'OM', ':']) {
-        expect(() => getMeshFromHash(hash), throwsFormatException);
+        expect(() => _meshOf(hash), throwsFormatException);
       }
     });
 
     test('throw a FormatException when too short for a checksum', () {
       for (final hash in ['OM:gg', 'OM:ggI', 'OM:__8']) {
         expect(
-          () => getMeshFromHash(hash),
+          () => _meshOf(hash),
           throwsA(
             isA<FormatException>().having(
               (e) => e.message,
@@ -660,12 +713,12 @@ void main() {
       final content = _plainV2Data().sublist(1);
 
       expect(
-        getMeshFromHash(_v2Hash([0x80 | 2, ...content])),
+        _meshOf(_v2Hash([0x80 | 2, ...content])),
         _grid(2, 2, colors: List.filled(4, null)),
       );
       for (var length = 0; length < content.length; length++) {
         expect(
-          () => getMeshFromHash(_v2Hash([0x80 | 2, ...content.take(length)])),
+          () => _meshOf(_v2Hash([0x80 | 2, ...content.take(length)])),
           throwsFormatException,
           reason: '$length of ${content.length} bytes',
         );
@@ -689,19 +742,19 @@ void main() {
 
       final plain = _plainV2Data().sublist(1);
       expect(
-        getMeshFromHash(_v2Hash([0xC2, ...storedBlock(plain, isFinal: true)])),
+        _meshOf(_v2Hash([0xC2, ...storedBlock(plain, isFinal: true)])),
         _grid(2, 2, colors: List.filled(4, null)),
       );
       // Valid mesh bytes, but the DEFLATE stream never reaches a final block.
       expect(
-        () => getMeshFromHash(
+        () => _meshOf(
           _v2Hash([0xC2, ...storedBlock(plain, isFinal: false)]),
         ),
         throwsFormatException,
       );
       // Valid mesh bytes followed by a reserved (invalid) block type (BTYPE=3).
       expect(
-        () => getMeshFromHash(
+        () => _meshOf(
           _v2Hash([0xC2, ...storedBlock(plain, isFinal: false), 0x07]),
         ),
         throwsFormatException,
@@ -711,7 +764,7 @@ void main() {
       final content = bytes.sublist(1, bytes.length - 2);
       for (var length = 0; length < content.length; length++) {
         expect(
-          () => getMeshFromHash(_v2Hash([0xC2, ...content.take(length)])),
+          () => _meshOf(_v2Hash([0xC2, ...content.take(length)])),
           throwsFormatException,
           reason: '$length of ${content.length} bytes',
         );
@@ -722,10 +775,10 @@ void main() {
       final bytes = _hashBytes(_fixtures.first.v2Hash);
       final content = bytes.sublist(1, bytes.length - 2);
 
-      expect(getMeshFromHash(_v2Hash([0xC2, ...content])), _verySimpleOMesh);
+      expect(_meshOf(_v2Hash([0xC2, ...content])), _verySimpleOMesh);
       for (final version in [0, 1, for (var i = 3; i < 64; i++) i]) {
         expect(
-          () => getMeshFromHash(_v2Hash([0xC0 | version, ...content])),
+          () => _meshOf(_v2Hash([0xC0 | version, ...content])),
           throwsA(
             isA<FormatException>().having(
               (e) => e.message,
@@ -738,7 +791,7 @@ void main() {
 
       // A valid v1 payload in the v2 envelope (raw or deflated) is rejected.
       final v1Body = OMeshBinaryFormatCodec.v1
-          .encode(_verySimpleOMesh)
+          .encodeMesh(_verySimpleOMesh)
           .sublist(1);
       final len = v1Body.length;
       final nlen = len ^ 0xFFFF;
@@ -752,7 +805,7 @@ void main() {
       ];
       for (final header in [0x81, 0xC1]) {
         expect(
-          () => getMeshFromHash(
+          () => _meshOf(
             _v2Hash([header, ...(header == 0x81 ? v1Body : v1Deflated)]),
           ),
           throwsA(
@@ -788,7 +841,7 @@ void main() {
 
       for (var header = 0; header < 0x80; header++) {
         expect(
-          () => getMeshFromHash(_v2Hash([header, ...content])),
+          () => _meshOf(_v2Hash([header, ...content])),
           throwsFormatException,
           reason: '$header',
         );
@@ -796,14 +849,14 @@ void main() {
     });
 
     test('are the default of OMeshRect.getHash', () {
-      expect(_complexOMesh.getHash(), getHashFromMesh(_complexOMesh));
+      expect(_complexOMesh.getHash(), _hashOf(_complexOMesh));
       expect(
         _complexOMesh.getHash(codec: OMeshBinaryFormatCodec.v1),
-        getHashFromMesh(_complexOMesh, codec: OMeshBinaryFormatCodec.v1),
+        _hashOf(_complexOMesh, codec: OMeshBinaryFormatCodec.v1),
       );
       expect(
         _complexOMesh.getHash(codec: OMeshBinaryFormatCodec.v2Compact),
-        getHashFromMesh(
+        _hashOf(
           _complexOMesh,
           codec: OMeshBinaryFormatCodec.v2Compact,
         ),
@@ -812,19 +865,25 @@ void main() {
         OMeshRect.fromHash(hash: _complexOMesh.getHash()),
         _complexOMesh,
       );
+      expect(
+        () => OMeshRect.fromHash(
+          hash: getHashFromMeshes([_simpleOMesh, _complexOMesh]),
+        ),
+        throwsFormatException,
+      );
     });
   });
 
-  group('getMeshFromHash', () {
+  group('getMeshesFromHash', () {
     test('decodes hashes without the prefix', () {
       for (final fixture in _fixtures) {
         expect(
-          getMeshFromHash(fixture.v1Hash.substring(3)),
+          _meshOf(fixture.v1Hash.substring(3)),
           fixture.mesh,
           reason: fixture.name,
         );
         expect(
-          getMeshFromHash(fixture.v2Hash.substring(3)),
+          _meshOf(fixture.v2Hash.substring(3)),
           fixture.mesh,
           reason: fixture.name,
         );
@@ -835,12 +894,12 @@ void main() {
       for (final prefix in ['om:', 'Om:', 'oM:', 'XX:']) {
         for (final fixture in _fixtures) {
           expect(
-            () => getMeshFromHash('$prefix${fixture.v1Hash.substring(3)}'),
+            () => _meshOf('$prefix${fixture.v1Hash.substring(3)}'),
             throwsFormatException,
             reason: 'v1 $prefix ${fixture.name}',
           );
           expect(
-            () => getMeshFromHash('$prefix${fixture.v2Hash.substring(3)}'),
+            () => _meshOf('$prefix${fixture.v2Hash.substring(3)}'),
             throwsFormatException,
             reason: 'v2 $prefix ${fixture.name}',
           );
@@ -851,8 +910,8 @@ void main() {
 
   group('OMeshBinaryFormatCodec', () {
     test('every codec decodes every spec version', () {
-      final v1Bytes = OMeshBinaryFormatCodec.v1.encode(_complexOMesh);
-      final v2Bytes = OMeshBinaryFormatCodec.v2.encode(_complexOMesh);
+      final v1Bytes = OMeshBinaryFormatCodec.v1.encodeMesh(_complexOMesh);
+      final v2Bytes = OMeshBinaryFormatCodec.v2.encodeMesh(_complexOMesh);
 
       expect(v1Bytes.first, 1);
       expect(v2Bytes.first, 2);
@@ -861,16 +920,17 @@ void main() {
         OMeshBinaryFormatCodec.v2,
         OMeshBinaryFormatCodec.v2Compact,
       ]) {
-        expect(codec.decode(v1Bytes), _complexOMesh);
-        expect(codec.decode(v2Bytes), _complexOMesh);
+        expect(codec.decodeMesh(v1Bytes), _complexOMesh);
+        expect(codec.decodeMesh(v2Bytes), _complexOMesh);
       }
     });
 
     test('throws on unknown spec versions', () {
-      final bytes = OMeshBinaryFormatCodec.v2.encode(_simpleOMesh)..[0] = 99;
+      final bytes = OMeshBinaryFormatCodec.v2.encodeMesh(_simpleOMesh)
+        ..[0] = 99;
 
       expect(
-        () => OMeshBinaryFormatCodec.v2.decode(bytes),
+        () => OMeshBinaryFormatCodec.v2.decodeMesh(bytes),
         throwsA(
           isA<FormatException>().having(
             (e) => e.message,
@@ -884,13 +944,28 @@ void main() {
     group('v1', () {
       test('refuses meshes over 15 vertices in a dimension', () {
         expect(
-          () => OMeshBinaryFormatCodec.v1.encode(_grid(16, 3)),
+          () => OMeshBinaryFormatCodec.v1.encodeMesh(_grid(16, 3)),
           throwsArgumentError,
         );
         expect(
-          () => OMeshBinaryFormatCodec.v1.encode(_grid(3, 16)),
+          () => OMeshBinaryFormatCodec.v1.encodeMesh(_grid(3, 16)),
           throwsArgumentError,
         );
+      });
+
+      test('refuses what it has no field for', () {
+        final mesh = _grid(2, 2);
+        for (final meshes in [
+          <OMeshRect>[],
+          [mesh, mesh],
+          [mesh.setBlendMode(OMeshBlendMode.multiply)],
+          [mesh.setOpacity(0.5)],
+        ]) {
+          expect(
+            () => OMeshBinaryFormatCodec.v1.encode(meshes),
+            throwsArgumentError,
+          );
+        }
       });
 
       test('clamps color components that do not fit in 8 bits', () {
@@ -934,7 +1009,7 @@ void main() {
           (0x21, '2x1'),
         ]) {
           expect(
-            () => OMeshBinaryFormatCodec.v1.decode(
+            () => OMeshBinaryFormatCodec.v1.decodeMesh(
               Uint8List.fromList([1, size]),
             ),
             throwsA(
@@ -947,7 +1022,7 @@ void main() {
           );
         }
         expect(
-          () => getMeshFromHash('OM:eAEBBAD7_wEAACAAKAAi'),
+          () => _meshOf('OM:eAEBBAD7_wEAACAAKAAi'),
           throwsFormatException,
         );
       });
@@ -977,12 +1052,12 @@ void main() {
           );
 
           expect(
-            () => OMeshBinaryFormatCodec.v1.encode(mesh),
+            () => OMeshBinaryFormatCodec.v1.encodeMesh(mesh),
             throwsFormatException,
             reason: '$component',
           );
           expect(
-            () => getHashFromMesh(mesh, codec: OMeshBinaryFormatCodec.v1),
+            () => _hashOf(mesh, codec: OMeshBinaryFormatCodec.v1),
             throwsFormatException,
             reason: '$component',
           );
@@ -995,7 +1070,7 @@ void main() {
         final mesh = _grid(kMaxOMeshRectDimension, kMaxOMeshRectDimension);
 
         expect(_roundTrip(mesh, OMeshBinaryFormatCodec.v2), mesh);
-        expect(getMeshFromHash(getHashFromMesh(mesh)), mesh);
+        expect(_meshOf(_hashOf(mesh)), mesh);
       });
 
       test('supports wide palettes with more than 255 distinct colors', () {
@@ -1004,7 +1079,7 @@ void main() {
         final mesh = _grid(17, 17);
 
         expect(_roundTrip(mesh, OMeshBinaryFormatCodec.v2), mesh);
-        expect(getMeshFromHash(getHashFromMesh(mesh)), mesh);
+        expect(_meshOf(_hashOf(mesh)), mesh);
       });
 
       test('switches palette length and index widths at 255/256', () {
@@ -1028,9 +1103,9 @@ void main() {
         ]) {
           final mesh = flatMesh(width, height, distinct);
           final count = width * height;
-          final data = OMeshBinaryFormatCodec.v2.encode(mesh);
+          final data = OMeshBinaryFormatCodec.v2.encodeMesh(mesh);
           final expectedLength =
-              4 + // version, w, h, flags
+              6 + // version, w, h, flags, blend, opacity
               (count + 1) ~/ 2 + // control point presence nibbles
               count * 4 + // fixed16 (x, y)
               lenBytes + // palette length
@@ -1042,8 +1117,8 @@ void main() {
             expectedLength,
             reason: '${width}x$height with $distinct colors',
           );
-          expect(OMeshBinaryFormatCodec.v2.decode(data), mesh);
-          expect(getMeshFromHash(getHashFromMesh(mesh)), mesh);
+          expect(OMeshBinaryFormatCodec.v2.decodeMesh(data), mesh);
+          expect(_meshOf(_hashOf(mesh)), mesh);
         }
       });
 
@@ -1062,10 +1137,10 @@ void main() {
           ],
         );
 
-        final data = OMeshBinaryFormatCodec.v2.encode(mesh);
-        expect(data[4] & 0x0F, 0x0F);
-        expect(OMeshBinaryFormatCodec.v2.decode(data), mesh);
-        expect(getMeshFromHash(getHashFromMesh(mesh)), mesh);
+        final data = OMeshBinaryFormatCodec.v2.encodeMesh(mesh);
+        expect(data[6] & 0x0F, 0x0F);
+        expect(OMeshBinaryFormatCodec.v2.decodeMesh(data), mesh);
+        expect(_meshOf(_hashOf(mesh)), mesh);
       });
 
       test('decodes a BezierOVertex without control points as an OVertex', () {
@@ -1126,8 +1201,8 @@ void main() {
           OMeshBinaryFormatCodec.v2,
           OMeshBinaryFormatCodec.v2Compact,
         ]) {
-          final data = codec.encode(mesh);
-          final decoded = codec.decode(data);
+          final data = codec.encodeMesh(mesh);
+          final decoded = codec.decodeMesh(data);
 
           expect(data[3] >> 6, 2); // float64
           expect(decoded.vertices.first.x.isNaN, isTrue);
@@ -1174,14 +1249,14 @@ void main() {
         expect(decoded.colors[3], infColor);
 
         // Encoding headers: float64 (4) for NaN, float32 (3) for ±Infinity.
-        final nanData = OMeshBinaryFormatCodec.v2.encode(
+        final nanData = OMeshBinaryFormatCodec.v2.encodeMesh(
           _grid(2, 2, colors: [firstNan, null, null, null]),
         );
-        final infData = OMeshBinaryFormatCodec.v2.encode(
+        final infData = OMeshBinaryFormatCodec.v2.encodeMesh(
           _grid(2, 2, colors: [infColor, null, null, null]),
         );
-        expect(nanData[23], 4 << 3 | 1);
-        expect(infData[23], 3 << 3 | 1);
+        expect(nanData[25], 4 << 3 | 1);
+        expect(infData[25], 3 << 3 | 1);
       });
 
       test('supports odd vertex counts and negative coordinates', () {
@@ -1200,10 +1275,10 @@ void main() {
         expect(_roundTrip(withExtras, OMeshBinaryFormatCodec.v2), mesh);
         // An extra vertex that cannot fit fixed16 changes no byte.
         expect(
-          OMeshBinaryFormatCodec.v2.encode(
+          OMeshBinaryFormatCodec.v2.encodeMesh(
             mesh.copyWith(vertices: [...mesh.vertices, (1 / 3, 0.5).v]),
           ),
-          OMeshBinaryFormatCodec.v2.encode(mesh),
+          OMeshBinaryFormatCodec.v2.encodeMesh(mesh),
         );
       });
 
@@ -1216,7 +1291,7 @@ void main() {
         );
 
         expect(_roundTrip(dragged, OMeshBinaryFormatCodec.v2), dragged);
-        expect(getMeshFromHash(getHashFromMesh(dragged)), dragged);
+        expect(_meshOf(_hashOf(dragged)), dragged);
       });
 
       test('keeps extreme coordinates exactly', () {
@@ -1249,13 +1324,13 @@ void main() {
         // Irrational double needs float64 (mode 2).
         final f64 = withFirst((1 / 3, 0.0).v);
 
-        expect(OMeshBinaryFormatCodec.v2.encode(fixed)[3] >> 6, 0);
-        expect(OMeshBinaryFormatCodec.v2.encode(f32)[3] >> 6, 1);
-        expect(OMeshBinaryFormatCodec.v2.encode(f64)[3] >> 6, 2);
+        expect(OMeshBinaryFormatCodec.v2.encodeMesh(fixed)[3] >> 6, 0);
+        expect(OMeshBinaryFormatCodec.v2.encodeMesh(f32)[3] >> 6, 1);
+        expect(OMeshBinaryFormatCodec.v2.encodeMesh(f64)[3] >> 6, 2);
 
         for (final mesh in [fixed, f32, f64]) {
           expect(_roundTrip(mesh, OMeshBinaryFormatCodec.v2), mesh);
-          expect(getMeshFromHash(getHashFromMesh(mesh)), mesh);
+          expect(_meshOf(_hashOf(mesh)), mesh);
         }
       });
 
@@ -1270,9 +1345,9 @@ void main() {
         );
 
         expect(0.1 + 0.2, isNot(0.3));
-        expect(OMeshBinaryFormatCodec.v2.encode(mesh)[3] >> 6, 2);
+        expect(OMeshBinaryFormatCodec.v2.encodeMesh(mesh)[3] >> 6, 2);
         expect(_roundTrip(mesh, OMeshBinaryFormatCodec.v2), mesh);
-        expect(getMeshFromHash(getHashFromMesh(mesh)), mesh);
+        expect(_meshOf(_hashOf(mesh)), mesh);
       });
 
       test('considers control points when choosing coordinate encoding', () {
@@ -1293,9 +1368,9 @@ void main() {
           ],
         );
 
-        expect(OMeshBinaryFormatCodec.v2.encode(f32)[3] >> 6, 1);
+        expect(OMeshBinaryFormatCodec.v2.encodeMesh(f32)[3] >> 6, 1);
         expect(_roundTrip(f32, OMeshBinaryFormatCodec.v2), f32);
-        expect(OMeshBinaryFormatCodec.v2.encode(f64)[3] >> 6, 2);
+        expect(OMeshBinaryFormatCodec.v2.encodeMesh(f64)[3] >> 6, 2);
         expect(_roundTrip(f64, OMeshBinaryFormatCodec.v2), f64);
       });
 
@@ -1326,7 +1401,7 @@ void main() {
         );
 
         expect(_roundTrip(mesh, OMeshBinaryFormatCodec.v2), mesh);
-        expect(getMeshFromHash(getHashFromMesh(mesh)), mesh);
+        expect(_meshOf(_hashOf(mesh)), mesh);
       });
 
       test('keeps extended range colors exactly', () {
@@ -1355,7 +1430,7 @@ void main() {
         );
 
         expect(_roundTrip(mesh, OMeshBinaryFormatCodec.v2), mesh);
-        expect(getMeshFromHash(getHashFromMesh(mesh)), mesh);
+        expect(_meshOf(_hashOf(mesh)), mesh);
       });
 
       test('keeps colors next to an 8-bit color exactly', () {
@@ -1379,6 +1454,8 @@ void main() {
           2, // spec version
           2, 2, // width and height
           9, // flags: lab (1) | smooth (8) | fixed16 (0 << 6)
+          0, // no next mesh, normal blend mode
+          200, // opacity: 1
           0, 0, // no control points
           0x00, 0x00, 0x00, 0x00, // (0, 0)
           0x27, 0x10, 0x00, 0x00, // (1, 0)
@@ -1392,12 +1469,13 @@ void main() {
       test('writes each color with its shortest exact fixed-width '
           'encoding', () {
         List<int> colorData(Color color) {
-          final data = OMeshBinaryFormatCodec.v2.encode(
+          final data = OMeshBinaryFormatCodec.v2.encodeMesh(
             _grid(2, 2, colors: [color, null, null, null]),
           );
-          // 1 (version) + 2 (w,h) + 1 (flags) + 2 (presence) + 16 (4*4B) = 22.
-          expect(data[22], 1);
-          return data.sublist(23, data.length - 4);
+          // 1 (version) + 2 (w,h) + 1 (flags) + 1 (blend) + 1 (opacity) +
+          // 2 (presence) + 16 (4*4B) = 24.
+          expect(data[24], 1);
+          return data.sublist(25, data.length - 4);
         }
 
         List<int> int16(int value) =>
@@ -1499,7 +1577,7 @@ void main() {
                   fallbackColor: fallbackColor,
                   backgroundColor: backgroundColor,
                 );
-                final data = OMeshBinaryFormatCodec.v2.encode(mesh);
+                final data = OMeshBinaryFormatCodec.v2.encodeMesh(mesh);
 
                 expect(
                   data[3],
@@ -1508,11 +1586,156 @@ void main() {
                       (fallbackColor != null ? 0x10 : 0) |
                       (backgroundColor != null ? 0x20 : 0),
                 );
-                expect(OMeshBinaryFormatCodec.v2.decode(data), mesh);
+                expect(OMeshBinaryFormatCodec.v2.decodeMesh(data), mesh);
               }
             }
           }
         }
+      });
+
+      test('writes several meshes one after the other, bottom first', () {
+        final bottom = _grid(3, 3).setBlendMode(OMeshBlendMode.luminosity);
+        final middle = _grid(2, 4).copyWith(
+          blendMode: OMeshBlendMode.screen,
+          opacity: 0.6,
+        );
+        final top = _grid(2, 2);
+        final meshes = [bottom, middle, top];
+        final data = OMeshBinaryFormatCodec.v2.encode(meshes);
+
+        // The bytes of a mesh alone, without the spec version, and with
+        // [nextMeshBit] in its blend byte.
+        List<int> meshData(OMeshRect mesh, int nextMeshBit) {
+          final bytes = OMeshBinaryFormatCodec.v2.encodeMesh(mesh).sublist(1);
+          return bytes..[3] |= nextMeshBit;
+        }
+
+        expect(data, [
+          2, // spec version
+          ...meshData(bottom, 0x80),
+          ...meshData(middle, 0x80),
+          ...meshData(top, 0),
+        ]);
+        // Another mesh follows, screen, then 0.6 in steps of 0.5%.
+        expect(meshData(middle, 0x80).sublist(3, 5), [0x80 | 2, 120]);
+        expect(OMeshBinaryFormatCodec.v2.decode(data), meshes);
+        expect(getMeshesFromHash(getHashFromMeshes(meshes)), meshes);
+      });
+
+      test('rounds opacity to a byte in steps of 0.5%', () {
+        for (final (opacity, byte) in [
+          (0.0, 0),
+          (0.0024, 0),
+          (0.0025, 1), // halfway goes up
+          (0.005, 1),
+          (1 / 3, 67),
+          (0.5, 100),
+          (0.6373829104, 127),
+          (0.7, 140),
+          (0.9974, 199),
+          (0.9976, 200),
+          (1.0, 200),
+        ]) {
+          final mesh = _grid(2, 2).setOpacity(opacity);
+          for (final codec in [
+            OMeshBinaryFormatCodec.v2,
+            OMeshBinaryFormatCodec.v2Compact,
+          ]) {
+            final data = codec.encodeMesh(mesh);
+            final decoded = codec.decodeMesh(data);
+
+            expect(data[5], byte, reason: '$opacity');
+            expect(decoded, mesh.setOpacity(byte / 200), reason: '$opacity');
+            expect(codec.encodeMesh(decoded), data, reason: '$opacity');
+          }
+        }
+      });
+
+      test('throws an ArgumentError on an opacity outside 0 to 1', () {
+        for (final opacity in [1.001, 1.28, 2.0, -0.001, double.nan]) {
+          for (final codec in [
+            OMeshBinaryFormatCodec.v2,
+            OMeshBinaryFormatCodec.v2Compact,
+          ]) {
+            expect(
+              () => codec.encodeMesh(_OpacityOMesh(opacity)),
+              throwsArgumentError,
+              reason: '$opacity',
+            );
+          }
+        }
+        expect(OMeshBinaryFormatCodec.v2.encodeMesh(_OpacityOMesh(1))[5], 200);
+      });
+
+      test('keeps every whole and half percent of opacity exactly', () {
+        for (var i = 0; i <= 200; i++) {
+          final opacity = double.parse((i * 0.005).toStringAsFixed(3));
+          final mesh = _grid(2, 2).setOpacity(opacity);
+
+          expect(_roundTrip(mesh, OMeshBinaryFormatCodec.v2), mesh);
+        }
+      });
+
+      test('keeps every blend mode, in the order of the web', () {
+        const names = [
+          'normal', 'multiply', 'screen', 'overlay', //
+          'darken', 'lighten', 'colorDodge', 'colorBurn', //
+          'hardLight', 'softLight', 'difference', 'exclusion', //
+          'hue', 'saturation', 'color', 'luminosity', //
+        ];
+        expect([for (final mode in OMeshBlendMode.values) mode.name], names);
+
+        for (final mode in OMeshBlendMode.values) {
+          final mesh = _grid(2, 2).setBlendMode(mode);
+          final data = OMeshBinaryFormatCodec.v2.encodeMesh(mesh);
+
+          expect(data[4], mode.index);
+          expect(OMeshBinaryFormatCodec.v2.decodeMesh(data), mesh);
+        }
+      });
+
+      test('holds any number of meshes but zero', () {
+        final mesh = _grid(2, 2);
+
+        for (final count in [1, 2, 255, 256, 1000]) {
+          final meshes = List.filled(count, mesh);
+          expect(getMeshesFromHash(getHashFromMeshes(meshes)), meshes);
+        }
+        expect(
+          () => OMeshBinaryFormatCodec.v2.encode([]),
+          throwsArgumentError,
+        );
+      });
+
+      test('ends at the mesh without the next mesh bit', () {
+        final data = _plainV2Data();
+        final mesh = OMeshBinaryFormatCodec.v2.decodeMesh(data);
+
+        expect(
+          OMeshBinaryFormatCodec.v2.decode(
+            Uint8List.fromList([...data, ...data.skip(1)]),
+          ),
+          [mesh],
+        );
+      });
+
+      test('throws a FormatException when the next mesh is missing', () {
+        final data = _plainV2Data()..[4] |= 0x80;
+
+        expect(
+          () => OMeshBinaryFormatCodec.v2.decode(data),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'message',
+              startsWith("O'Mesh data is truncated or invalid: "),
+            ),
+          ),
+        );
+        expect(
+          () => getMeshesFromHash(_v2Hash([0x80 | 2, ...data.skip(1)])),
+          throwsFormatException,
+        );
       });
 
       test('throws a FormatException on invalid fields', () {
@@ -1520,10 +1743,10 @@ void main() {
           return _plainV2Data()..[index] = value;
         }
 
-        // The data up to the palette (22 bytes), then [palette] and indices.
+        // The data up to the palette (24 bytes), then [palette] and indices.
         Uint8List withPalette(List<int> palette, {int firstIndex = 0}) {
           return Uint8List.fromList(
-            [..._plainV2Data().take(22), ...palette, firstIndex, 0, 0, 0],
+            [..._plainV2Data().take(24), ...palette, firstIndex, 0, 0, 0],
           );
         }
 
@@ -1533,8 +1756,13 @@ void main() {
           'Unknown mesh color space 4': withByte(3, 0x08 | 4),
           'Unknown mesh color space 7': withByte(3, 0x08 | 7),
           'Unknown coordinate encoding 3': withByte(3, (3 << 6) | 9),
-          'Palette length 5 out of range': withByte(22, 5),
-          'Color index 1 out of range': withByte(23, 1),
+          'Unknown blend mode 16': withByte(4, 16),
+          'Unknown blend mode 17': withByte(4, 0x80 | 17),
+          'Unknown blend mode 127': withByte(4, 127),
+          'Opacity 1.005 out of range': withByte(5, 201),
+          'Opacity 1.275 out of range': withByte(5, 255),
+          'Palette length 5 out of range': withByte(24, 5),
+          'Color index 1 out of range': withByte(25, 1),
           'Color index 2 out of range': withPalette([
             1,
             1 << 3,
@@ -1551,14 +1779,14 @@ void main() {
         };
 
         expect(
-          OMeshBinaryFormatCodec.v2.decode(
+          OMeshBinaryFormatCodec.v2.decodeMesh(
             withPalette([1, 1 << 3, 0, 0, 0], firstIndex: 1),
           ),
           _grid(2, 2, colors: const [Color(0xff000000), null, null, null]),
         );
         for (final MapEntry(key: message, value: data) in invalid.entries) {
           expect(
-            () => OMeshBinaryFormatCodec.v2.decode(data),
+            () => OMeshBinaryFormatCodec.v2.decodeMesh(data),
             throwsA(
               isA<FormatException>().having(
                 (e) => e.message,
@@ -1575,7 +1803,8 @@ void main() {
         Uint8List data(int width, int height) {
           final count = width * height;
           return Uint8List.fromList([
-            2, width, height, 9, // version, w, h, flags (fixed16)
+            2, width, height, // version, w, h
+            9, 0, 200, // flags (fixed16), blend, opacity
             ...List.filled((count + 1) ~/ 2, 0), // no control points
             ...List.filled(count * 4, 0), // all (0, 0) in fixed16
             if (count <= 0xFF) 0 else ...[0, 0], // empty palette
@@ -1584,16 +1813,16 @@ void main() {
         }
 
         const max = kMaxOMeshRectDimension;
-        final largest = OMeshBinaryFormatCodec.v2.decode(data(max, 2));
+        final largest = OMeshBinaryFormatCodec.v2.decodeMesh(data(max, 2));
 
         expect((largest.width, largest.height), (max, 2));
         expect(largest.vertices.first, (0.0, 0.0).v);
         expect(
-          () => OMeshBinaryFormatCodec.v2.decode(data(max + 1, 2)),
+          () => OMeshBinaryFormatCodec.v2.decodeMesh(data(max + 1, 2)),
           throwsAssertionError,
         );
         expect(
-          () => OMeshBinaryFormatCodec.v2.decode(data(255, 255)),
+          () => OMeshBinaryFormatCodec.v2.decodeMesh(data(255, 255)),
           throwsAssertionError,
         );
       });
@@ -1603,11 +1832,11 @@ void main() {
           OMeshBinaryFormatCodec.v1,
           OMeshBinaryFormatCodec.v2,
         ]) {
-          final bytes = codec.encode(_complexOMesh);
+          final bytes = codec.encodeMesh(_complexOMesh);
 
           for (var length = 0; length < bytes.length; length++) {
             expect(
-              () => codec.decode(Uint8List.sublistView(bytes, 0, length)),
+              () => codec.decodeMesh(Uint8List.sublistView(bytes, 0, length)),
               throwsA(
                 isA<FormatException>().having(
                   (e) => e.message,
@@ -1630,8 +1859,8 @@ void main() {
             fixture.mesh,
           );
           expect(
-            OMeshBinaryFormatCodec.v2Compact.encode(fixture.mesh),
-            OMeshBinaryFormatCodec.v2.encode(fixture.mesh),
+            OMeshBinaryFormatCodec.v2Compact.encodeMesh(fixture.mesh),
+            OMeshBinaryFormatCodec.v2.encodeMesh(fixture.mesh),
           );
         }
       });
@@ -1647,8 +1876,8 @@ void main() {
           );
 
           const codec = OMeshBinaryFormatCodec.v2Compact;
-          final encoded = codec.encode(mesh);
-          final decoded = codec.decode(encoded);
+          final encoded = codec.encodeMesh(mesh);
+          final decoded = codec.decodeMesh(encoded);
 
           expect(encoded[3] >> 6, 0); // fixed16
           expect(decoded, isNot(mesh));
@@ -1662,8 +1891,8 @@ void main() {
             expect(quantized.y, (original.y * 10000).round() / 10000);
           }
           expect(
-            getHashFromMesh(mesh, codec: codec).length,
-            lessThan(getHashFromMesh(mesh).length),
+            _hashOf(mesh, codec: codec).length,
+            lessThan(_hashOf(mesh).length),
           );
         },
       );
@@ -1678,8 +1907,8 @@ void main() {
           ],
         );
 
-        final encoded = OMeshBinaryFormatCodec.v2Compact.encode(mesh);
-        final decoded = OMeshBinaryFormatCodec.v2Compact.decode(encoded);
+        final encoded = OMeshBinaryFormatCodec.v2Compact.encodeMesh(mesh);
+        final decoded = OMeshBinaryFormatCodec.v2Compact.decodeMesh(encoded);
 
         expect(encoded[3] >> 6, 1); // float32
         expect(decoded.colors, mesh.colors);
@@ -1687,7 +1916,7 @@ void main() {
         expect(decoded.vertices.first.y, closeTo(-5.123456789, 1e-6));
         expect(
           encoded.length,
-          lessThan(OMeshBinaryFormatCodec.v2.encode(mesh).length),
+          lessThan(OMeshBinaryFormatCodec.v2.encodeMesh(mesh).length),
         );
       });
 
@@ -1724,9 +1953,9 @@ void main() {
           ],
         );
 
-        final encoded = OMeshBinaryFormatCodec.v2Compact.encode(mesh);
+        final encoded = OMeshBinaryFormatCodec.v2Compact.encodeMesh(mesh);
         expect(encoded[3] >> 6, 2); // float64
-        expect(OMeshBinaryFormatCodec.v2Compact.decode(encoded), mesh);
+        expect(OMeshBinaryFormatCodec.v2Compact.decodeMesh(encoded), mesh);
       });
 
       test(
@@ -1741,9 +1970,9 @@ void main() {
             ],
           );
 
-          final encoded = OMeshBinaryFormatCodec.v2Compact.encode(mesh);
+          final encoded = OMeshBinaryFormatCodec.v2Compact.encodeMesh(mesh);
           expect(encoded[3] >> 6, 2); // float64
-          expect(OMeshBinaryFormatCodec.v2Compact.decode(encoded), mesh);
+          expect(OMeshBinaryFormatCodec.v2Compact.decodeMesh(encoded), mesh);
         },
       );
 
@@ -1767,13 +1996,23 @@ void main() {
             ],
           );
 
-          final f32Encoded = OMeshBinaryFormatCodec.v2Compact.encode(exactF32);
-          final f64Encoded = OMeshBinaryFormatCodec.v2Compact.encode(needsF64);
+          final f32Encoded = OMeshBinaryFormatCodec.v2Compact.encodeMesh(
+            exactF32,
+          );
+          final f64Encoded = OMeshBinaryFormatCodec.v2Compact.encodeMesh(
+            needsF64,
+          );
 
           expect(f32Encoded[3] >> 6, 1); // float32 (lossless)
-          expect(OMeshBinaryFormatCodec.v2Compact.decode(f32Encoded), exactF32);
+          expect(
+            OMeshBinaryFormatCodec.v2Compact.decodeMesh(f32Encoded),
+            exactF32,
+          );
           expect(f64Encoded[3] >> 6, 2); // float64 (lossless)
-          expect(OMeshBinaryFormatCodec.v2Compact.decode(f64Encoded), needsF64);
+          expect(
+            OMeshBinaryFormatCodec.v2Compact.decodeMesh(f64Encoded),
+            needsF64,
+          );
         },
       );
     });
@@ -1787,7 +2026,7 @@ void main() {
 
     for (final colorSpace in OMeshColorSpace.values) {
       final mesh = _grid(2, 2, colorSpace: colorSpace);
-      final decoded = getMeshFromHash(getHashFromMesh(mesh));
+      final decoded = _meshOf(_hashOf(mesh));
       expect(decoded, mesh);
       expect(decoded.colorSpace, colorSpace);
     }
