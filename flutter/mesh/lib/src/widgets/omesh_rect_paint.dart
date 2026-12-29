@@ -5,7 +5,7 @@ import 'dart:ui';
 import 'package:cached_value/cached_value.dart';
 
 import 'package:flutter/foundation.dart'
-    show debugPrint, internal, kDebugMode, visibleForTesting;
+    show debugPrint, internal, kDebugMode, kIsWeb, visibleForTesting;
 
 import 'package:flutter_shaders/flutter_shaders.dart';
 import 'package:mesh/internal_stuff.dart';
@@ -590,7 +590,7 @@ class OMeshRectPaint({
       }
     }
     if (!alone && (debugMode?.enableDots ?? false)) {
-      _paintDebugDots(canvas, verticesMesh);
+      _paintDebugDots(canvas, rect, verticesMesh);
     }
     canvas.restore();
   }
@@ -754,12 +754,20 @@ class OMeshRectPaint({
   /// Paints the debug dots of the mesh, whatever [debugMode] is.
   @internal
   void paintDebugDots(Canvas canvas, Rect rect) {
-    _paintDebugDots(canvas, RenderedOMeshRect(mesh: meshRect, rect: rect));
+    _paintDebugDots(
+      canvas,
+      rect,
+      RenderedOMeshRect(mesh: meshRect, rect: rect),
+    );
   }
 
   /// Paints a dot on each vertex of the tessellated mesh, with the inverse
   /// of the color under it.
-  void _paintDebugDots(Canvas canvas, RenderedOMeshRect verticesMesh) {
+  void _paintDebugDots(
+    Canvas canvas,
+    Rect rect,
+    RenderedOMeshRect verticesMesh,
+  ) {
     final tessellated = _tessellatedMeshCache.value;
     final patches = _patchesCache.value;
     final patchesPerRow = meshRect.width - 1;
@@ -797,15 +805,27 @@ class OMeshRectPaint({
       }
     }
 
-    canvas.drawRawPoints(
-      PointMode.points,
-      dots,
-      Paint()
-        ..color = const Color(0xffffffff)
-        ..blendMode = BlendMode.difference
-        ..strokeCap = StrokeCap.round
-        ..strokeWidth = _debugDotRadius * 2,
-    );
+    // The layer inverts the colors under all the dots in one blend.
+    canvas.saveLayer(rect, Paint()..blendMode = BlendMode.difference);
+    if (kIsWeb) {
+      // Skia draws round points one by one.
+      paintDotsAsTriangles(
+        canvas,
+        dots,
+        radius: _debugDotRadius,
+        devicePixelRatio: devicePixelRatio,
+      );
+    } else {
+      canvas.drawRawPoints(
+        PointMode.points,
+        dots,
+        Paint()
+          ..color = const Color(0xffffffff)
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = _debugDotRadius * 2,
+      );
+    }
+    canvas.restore();
   }
 
   Paint _getShaderPaint({
