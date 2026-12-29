@@ -1,3 +1,18 @@
+# v0.6.0-pre2
+
+- feat: add OMeshGrain for film grain and scatter, drawn in two passes [#95](https://github.com/renancaraujo/omesh/pull/95)
+- docs: add mesh-gradient skill, update metadata, and fix examples [#91](https://github.com/renancaraujo/omesh/pull/91)
+- fix: paint debug dots on the canvas so the mesh does not distort them [#89](https://github.com/renancaraujo/omesh/pull/89)
+- feat!: add the oklab color space as the default and make lab CIELAB again [#83](https://github.com/renancaraujo/omesh/pull/83)
+- perf: convert colors and slopes once per mesh instead of per pixel [#82](https://github.com/renancaraujo/omesh/pull/82)
+- fix: clamp Coons alpha and cut off near-zero alpha in Oklab [#81](https://github.com/renancaraujo/omesh/pull/81)
+
+# v0.6.0-pre1
+
+- feat(hash)!: make binary format shorter on v2 [#44](https://github.com/renancaraujo/omesh/pull/44)
+- feat!: mix lab colors in Oklab and smooth colors with cubic curves [#79](https://github.com/renancaraujo/omesh/pull/79)
+- feat!: dither mesh gradients by default to remove banding [#65](https://github.com/renancaraujo/omesh/pull/65)
+
 # v0.5.4
 
 - perf: key texture grid cache on paint size instead of rect origin [#75](https://github.com/renancaraujo/omesh/pull/75)
