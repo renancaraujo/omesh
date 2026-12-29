@@ -1,3 +1,9 @@
+# v0.6.0-pre1
+
+- feat(hash)!: make binary format shorter on v2 [#44](https://github.com/renancaraujo/omesh/pull/44)
+- feat!: mix lab colors in Oklab and smooth colors with cubic curves [#79](https://github.com/renancaraujo/omesh/pull/79)
+- feat!: dither mesh gradients by default to remove banding [#65](https://github.com/renancaraujo/omesh/pull/65)
+
 # v0.5.4
 
 - perf: key texture grid cache on paint size instead of rect origin [#75](https://github.com/renancaraujo/omesh/pull/75)
