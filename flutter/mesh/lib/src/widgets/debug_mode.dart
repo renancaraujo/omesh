@@ -1,35 +1,18 @@
-import 'package:flutter/foundation.dart';
-
-/// A class to describe visual cues to assist
-/// the visualization of a mesh gradient.
+/// The visual cue to draw on a mesh gradient to assist its visualization.
 ///
-/// Beware that some of these features may cause
-/// significant performance issues and it should not
-/// be used in production code.
-@immutable
-class const DebugMode({
-  /// Enable dots to be drawn on the mesh gradient.
+/// This should not be used in production code.
+enum DebugMode() {
+  /// No visual cue.
+  none,
+
+  /// A dot on each vertex of the tessellated mesh.
+  dots,
+
+  /// A line on each edge of the patches.
   ///
-  /// Each dot represents a vertex on the tessellated mesh.
-  ///
-  /// This has a low performance cost.
-  final bool enableDots = false,
-}) {
-  /// Creates a new [DebugMode] with the given [enableDots] value.
-  this;
+  /// A patch is the area between four neighboring vertices of the mesh.
+  patchEdges,
 
-  /// Disable all debug features.
-  static const none = DebugMode();
-
-  /// Only [enableDots] is set to true.
-  static const dots = DebugMode(enableDots: true);
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    return other is DebugMode && other.enableDots == enableDots;
-  }
-
-  @override
-  int get hashCode => enableDots.hashCode;
+  /// A line on each edge of the triangles of the tessellated mesh.
+  triangles,
 }

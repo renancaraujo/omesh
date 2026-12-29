@@ -137,7 +137,7 @@ class OMeshRectPaint({
 
   int get _paintedTessellation => clampTessellation(_tessellation);
 
-  /// The enabled debug features.
+  /// The visual cue drawn on the mesh.
   DebugMode? get debugMode => _debugMode;
   set debugMode(DebugMode? value) {
     if (value == _debugMode) return;
@@ -344,6 +344,12 @@ class OMeshRectPaint({
     if (!_paintScattered(canvas, rect)) {
       _paintGrained(canvas, rect);
     }
+    switch (debugMode) {
+      case null || DebugMode.none || DebugMode.dots:
+        break;
+      case final mode:
+        paintDebug(canvas, rect, mode);
+    }
   }
 
   /// Paints the mesh with its grain, scattered, and returns whether it did.
@@ -381,8 +387,8 @@ class OMeshRectPaint({
         paintStack: (canvas, rect) => _paintMesh(canvas, rect, alone: true),
       );
     }
-    if (debugMode?.enableDots ?? false) {
-      paintDebugDots(canvas, rect);
+    if (debugMode == DebugMode.dots) {
+      paintDebug(canvas, rect, DebugMode.dots);
     }
     return true;
   }
@@ -589,8 +595,8 @@ class OMeshRectPaint({
         kept.clear();
       }
     }
-    if (!alone && (debugMode?.enableDots ?? false)) {
-      _paintDebugDots(canvas, rect, verticesMesh);
+    if (!alone && debugMode == DebugMode.dots) {
+      _paintDots(canvas, rect, verticesMesh);
     }
     canvas.restore();
   }
@@ -751,59 +757,84 @@ class OMeshRectPaint({
   /// The radius of a debug dot, in logical pixels.
   static const _debugDotRadius = 0.8;
 
-  /// Paints the debug dots of the mesh, whatever [debugMode] is.
+  /// The color of a debug line on an edge of a patch.
+  static const _patchEdgeColor = Color(0xccffffff);
+
+  /// The color of a debug line on an edge of a triangle.
+  static const _triangleEdgeColor = Color(0x99ffffff);
+
+  /// The width of a debug line: one physical pixel, at any scale. Skia draws
+  /// lines of this width the fastest.
+  static const _debugLineWidth = 0.0;
+
+  /// Paints the visual cue of [mode] for the mesh, whatever [debugMode] is.
+  ///
+  /// A mesh with an opacity of 0 has none.
   @internal
-  void paintDebugDots(Canvas canvas, Rect rect) {
-    _paintDebugDots(
-      canvas,
-      rect,
-      RenderedOMeshRect(mesh: meshRect, rect: rect),
-    );
+  void paintDebug(Canvas canvas, Rect rect, DebugMode mode) {
+    if (mode == DebugMode.none || meshRect.opacity <= 0) return;
+    final rendered = RenderedOMeshRect(mesh: meshRect, rect: rect);
+    canvas
+      ..save()
+      ..clipRect(rect);
+    switch (mode) {
+      case DebugMode.none:
+        break;
+      case DebugMode.dots:
+        _paintDots(canvas, rect, rendered);
+      case DebugMode.patchEdges:
+        canvas.drawPath(
+          patchEdges(rendered),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..color = _patchEdgeColor
+            ..strokeWidth = _debugLineWidth,
+        );
+      case DebugMode.triangles:
+        _paintTriangles(canvas, rendered);
+    }
+    canvas.restore();
+  }
+
+  /// The vertices of the tessellated mesh, row by row, as x and y pairs.
+  ({Float32List points, int columns, int rows}) _tessellatedGrid(
+    RenderedOMeshRect rendered,
+  ) {
+    final tessellated = _tessellatedMeshCache.value;
+    final tessellation = _paintedTessellation;
+    final patchesPerRow = meshRect.width - 1;
+    final columns = patchesPerRow * tessellation + 1;
+    final rows = (meshRect.height - 1) * tessellation + 1;
+    final points = Float32List(columns * rows * 2);
+
+    final patchGrid = Float32List(tessellated.floatsPerPatch);
+    final patchRowLength = (tessellation + 1) * 2;
+    for (final (index, cornerIndices) in _patchesCache.value.indexed) {
+      tessellated.writePatchGrid(
+        cornerIndices: cornerIndices,
+        mesh: rendered,
+        output: patchGrid,
+      );
+      // Neighboring patches share the vertices on the edge between them.
+      final firstRow = index ~/ patchesPerRow * tessellation;
+      final firstColumn = index % patchesPerRow * tessellation;
+      for (var row = 0; row <= tessellation; row++) {
+        final start = ((firstRow + row) * columns + firstColumn) * 2;
+        points.setRange(
+          start,
+          start + patchRowLength,
+          patchGrid,
+          row * patchRowLength,
+        );
+      }
+    }
+    return (points: points, columns: columns, rows: rows);
   }
 
   /// Paints a dot on each vertex of the tessellated mesh, with the inverse
   /// of the color under it.
-  void _paintDebugDots(
-    Canvas canvas,
-    Rect rect,
-    RenderedOMeshRect verticesMesh,
-  ) {
-    final tessellated = _tessellatedMeshCache.value;
-    final patches = _patchesCache.value;
-    final patchesPerRow = meshRect.width - 1;
-    final patchesPerColumn = meshRect.height - 1;
-    final tessellation = _paintedTessellation;
-    final side = tessellation + 1;
-
-    final patchGrid = Float32List(tessellated.floatsPerPatch);
-    final dots = Float32List(
-      (patchesPerRow * tessellation + 1) *
-          (patchesPerColumn * tessellation + 1) *
-          2,
-    );
-    var length = 0;
-    for (final (index, cornerIndices) in patches.indexed) {
-      tessellated.writePatchGrid(
-        cornerIndices: cornerIndices,
-        mesh: verticesMesh,
-        output: patchGrid,
-      );
-
-      // Neighboring patches share the vertices on the edge between them.
-      // Each one is taken from the patch on its east and south, so that it
-      // is painted once.
-      final isLastInRow = index % patchesPerRow == patchesPerRow - 1;
-      final isLastInColumn = index ~/ patchesPerRow == patchesPerColumn - 1;
-      final columns = isLastInRow ? side : tessellation;
-      final rows = isLastInColumn ? side : tessellation;
-      for (var row = 0; row < rows; row++) {
-        for (var column = 0; column < columns; column++) {
-          final i = (row * side + column) * 2;
-          dots[length++] = patchGrid[i];
-          dots[length++] = patchGrid[i + 1];
-        }
-      }
-    }
+  void _paintDots(Canvas canvas, Rect rect, RenderedOMeshRect rendered) {
+    final dots = _tessellatedGrid(rendered).points;
 
     // The layer inverts the colors under all the dots in one blend.
     canvas.saveLayer(rect, Paint()..blendMode = BlendMode.difference);
@@ -826,6 +857,28 @@ class OMeshRectPaint({
       );
     }
     canvas.restore();
+  }
+
+  /// Paints a line on each edge of the triangles of the tessellated mesh.
+  void _paintTriangles(Canvas canvas, RenderedOMeshRect rendered) {
+    final (:points, :columns, :rows) = _tessellatedGrid(rendered);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..color = _triangleEdgeColor
+      ..strokeWidth = _debugLineWidth;
+    if (kIsWeb) {
+      // Skia draws separate lines in one go when their edges are not smooth.
+      canvas.drawRawPoints(
+        PointMode.lines,
+        triangleEdgeLines(points, columns: columns, rows: rows),
+        paint..isAntiAlias = false,
+      );
+    } else {
+      canvas.drawPath(
+        triangleEdgePath(points, columns: columns, rows: rows),
+        paint,
+      );
+    }
   }
 
   Paint _getShaderPaint({

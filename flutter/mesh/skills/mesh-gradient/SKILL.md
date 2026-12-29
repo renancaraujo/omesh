@@ -63,7 +63,9 @@ import 'package:mesh/mesh.dart';
   - `OMeshGrain? grain` — film grain and scatter over the finished picture of
     all the meshes; `null` draws none.
   - `bool? addRepaintBoundary` — defaults to `true`.
-  - `DebugMode? debugMode` — `DebugMode.none` or `DebugMode.dots` (debug only).
+  - `DebugMode? debugMode` — `DebugMode.none`, `DebugMode.dots` (vertices of
+    the tessellated mesh), `DebugMode.patchEdges` or `DebugMode.triangles`
+    (debug only).
 - **`AnimatedOMeshGradient`**: Implicitly animates `meshes` changes. Meshes are
   paired by position; added ones fade in and removed ones fade out.
   - `required List<OMeshRect> meshes`, `required Duration duration`

@@ -780,7 +780,6 @@ class _OMeshGradientState() extends State<_OMeshGradient> {
       shader: _stackGrainShader,
       grain: grain,
       devicePixelRatio: devicePixelRatio,
-      debugDots: grain.scatter > 0 && (widget.debugMode?.enableDots ?? false),
     );
   }
 
@@ -805,8 +804,11 @@ class _OMeshGradientState() extends State<_OMeshGradient> {
         1.0;
     final stackGrain = _getStackGrain(devicePixelRatio);
     final meshGrain = _meshGrain;
-    // Scatter would take the dots apart, so they are drawn over it.
-    final debugMode = stackGrain?.debugDots ?? false ? null : widget.debugMode;
+    // Each mesh draws its own dots, unless scatter over all the meshes would
+    // take them apart. The other visual cues are drawn over the meshes.
+    final debugMode = widget.debugMode ?? DebugMode.none;
+    final meshesDrawDots =
+        debugMode == DebugMode.dots && (stackGrain?.grain.scatter ?? 0) <= 0;
     // Under grain or scatter, several meshes are blended with each other
     // first, and what they make goes onto the page with the blend mode of the
     // first one. That mesh has nothing under it then, so it is drawn without
@@ -825,7 +827,7 @@ class _OMeshGradientState() extends State<_OMeshGradient> {
       paint
         ..meshRect = mesh
         ..tessellation = widget.tessellation
-        ..debugMode = debugMode
+        ..debugMode = meshesDrawDots ? DebugMode.dots : DebugMode.none
         ..dither = widget.dither
         ..grain = meshGrain
         ..devicePixelRatio = devicePixelRatio;
@@ -839,6 +841,7 @@ class _OMeshGradientState() extends State<_OMeshGradient> {
           paints: List.of(paints),
           groupBlendMode: groupBlendMode,
           stackGrain: stackGrain,
+          debugMode: meshesDrawDots ? DebugMode.none : debugMode,
         ),
         isComplex: widget.tessellation > 2,
         // Flutter can keep a complex picture that does not change as a
@@ -857,9 +860,6 @@ typedef _StackGrain = ({
   FragmentShader? shader,
   OMeshGrain grain,
   double devicePixelRatio,
-
-  /// Whether to draw the debug dots of the meshes on top.
-  bool debugDots,
 });
 
 class _OMeshRectsPainter({
@@ -871,10 +871,20 @@ class _OMeshRectsPainter({
 
   /// Null when nothing is laid over the meshes together.
   required final _StackGrain? stackGrain,
+
+  /// What is drawn for each mesh over the finished picture.
+  required final DebugMode debugMode,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
+    _paintPicture(canvas, rect);
+    for (final paint in paints) {
+      paint.paintDebug(canvas, rect, debugMode);
+    }
+  }
+
+  void _paintPicture(Canvas canvas, Rect rect) {
     final stackGrain = this.stackGrain;
     final groupBlendMode = this.groupBlendMode;
     if (paints.every((paint) => paint.meshRect.opacity <= 0)) {
@@ -919,11 +929,6 @@ class _OMeshRectsPainter({
         paintStack: _paintMeshes,
       );
     }
-    if (stackGrain.debugDots) {
-      for (final paint in paints) {
-        paint.paintDebugDots(canvas, rect);
-      }
-    }
   }
 
   void _paintMeshes(Canvas canvas, Rect rect) {
@@ -937,6 +942,7 @@ class _OMeshRectsPainter({
     return paints.length != oldDelegate.paints.length ||
         groupBlendMode != oldDelegate.groupBlendMode ||
         stackGrain != oldDelegate.stackGrain ||
+        debugMode != oldDelegate.debugMode ||
         paints.any((paint) => paint.needsRepaint);
   }
 }
