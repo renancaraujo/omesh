@@ -115,13 +115,16 @@ import 'package:mesh/mesh.dart';
 - **Serialization (`OM:` hashes)**:
   - `getHashFromMeshes(meshes)` and `getMeshesFromHash('OM:...')`, from
     `package:mesh/hash.dart` (`OM:` prefix is optional when decoding).
-  - A hash holds the meshes only, not grain, tessellation or dither. It rounds
-    `opacity` to steps of 0.5%.
+  - A hash rounds `opacity` to steps of 0.5%.
+  - `getHashFromMeshes(meshes, settings: OMeshRenderSettings(...))` also stores
+    `tessellation`, `dither` and `grain`, each one optional. Read them with
+    `getRenderSettingsFromHash('OM:...')`, null when the hash holds only
+    meshes, and pass them to the widget yourself.
   - For a single mesh: `mesh.getHash()` and `OMeshRect.fromHash(hash: 'OM:...')`,
     which throws if the hash holds more than one mesh.
   - Codecs, also from `package:mesh/hash.dart`: `OMeshBinaryFormatCodec.v2`,
-    `.v2Compact`, `.v1`. `v1` holds a single mesh without a blend mode or
-    opacity.
+    `.v2Compact`, `.v1`. `v1` holds a single mesh without a blend mode,
+    opacity or render settings.
 
 ## Recipes
 

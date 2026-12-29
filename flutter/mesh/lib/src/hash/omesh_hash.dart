@@ -26,8 +26,13 @@ const _kSpecVersionMask = 0x3F;
 /// indicate that it is an O'Mesh hash.
 ///
 /// By default the meshes are encoded with [OMeshBinaryFormatCodec.v2], which is
-/// lossless except for [OMeshRect.opacity], rounded to steps of 0.5%. Pass
-/// [codec] to choose another format:
+/// lossless except for [OMeshRect.opacity], rounded to steps of 0.5%.
+///
+/// Pass [settings] to put how the meshes are drawn in the hash. They are
+/// rounded as in [OMeshBinaryFormatCodec.encodeWithSettings], and read with
+/// [getRenderSettingsFromHash].
+///
+/// Pass [codec] to choose another format:
 /// * [OMeshBinaryFormatCodec.v2Compact] for shorter hashes of meshes with
 ///   very precise coordinates, at the cost of rounding them.
 /// * [OMeshBinaryFormatCodec.v1] for hashes that can be read by versions of
@@ -39,10 +44,11 @@ const _kSpecVersionMask = 0x3F;
 /// Throws an [ArgumentError] when:
 /// * [codec] is [OMeshBinaryFormatCodec.v1] and there is more than one mesh, or
 ///   the mesh has more than 15 vertices in a dimension, a blend mode or an
-///   opacity.
+///   opacity, or there are [settings].
 /// * [codec] writes the v2 format and a mesh has a width or height outside
 ///   2 to 255, fewer vertices or colors than its width times its height, or an
 ///   opacity outside 0 to 1.
+/// * [settings] holds a number that does not fit the format.
 /// * [meshes] is empty.
 ///
 /// Throws a [FormatException] when [codec] is [OMeshBinaryFormatCodec.v1] and
@@ -50,9 +56,10 @@ const _kSpecVersionMask = 0x3F;
 /// finite once multiplied by 255.
 String getHashFromMeshes(
   List<OMeshRect> meshes, {
+  OMeshRenderSettings? settings,
   OMeshBinaryFormatCodec codec = OMeshBinaryFormatCodec.v2,
 }) {
-  final bytes = codec.encoder.convert(meshes);
+  final bytes = codec.encodeWithSettings(meshes, settings);
   final packed = codec.specVersion == 1 ? _packV1(bytes) : _pack(bytes);
   final hash = base64Url.encode(packed);
   final unpaded = _removePadding(hash);
@@ -78,7 +85,33 @@ String getHashFromMeshes(
 ///
 /// Throws a [FormatException] when the hash is empty, when its checksum does
 /// not match or when its data is truncated or invalid.
-List<OMeshRect> getMeshesFromHash(String hash) {
+///
+/// See also:
+/// * [getRenderSettingsFromHash], to get how the meshes are drawn.
+List<OMeshRect> getMeshesFromHash(String hash) =>
+    OMeshBinaryFormatCodec.v2.decode(_bytesOf(hash));
+
+/// The settings that the meshes of [hash] are drawn with.
+///
+/// Null when the hash holds only meshes.
+///
+/// ```dart
+/// final settings = getRenderSettingsFromHash(hash);
+///
+/// OMeshGradient(
+///   meshes: getMeshesFromHash(hash),
+///   tessellation: settings?.tessellation,
+///   dither: settings?.dither ?? true,
+///   grain: settings?.grain,
+/// )
+/// ```
+///
+/// Throws a [FormatException] for the same hashes as [getMeshesFromHash].
+OMeshRenderSettings? getRenderSettingsFromHash(String hash) =>
+    OMeshBinaryFormatCodec.v2.decodeWithSettings(_bytesOf(hash)).settings;
+
+/// The data in the binary format that [hash] holds.
+Uint8List _bytesOf(String hash) {
   var unprefixed = hash;
   if (hash.startsWith(_kPrefix)) {
     unprefixed = hash.substring(_kPrefix.length);
@@ -88,8 +121,7 @@ List<OMeshRect> getMeshesFromHash(String hash) {
   }
   final paddedHash = _addPadding(unprefixed);
   final packed = base64Url.decode(paddedHash);
-  final bytes = _isV1(packed) ? _unpackV1(packed) : _unpack(packed);
-  return OMeshBinaryFormatCodec.v2.decoder.convert(bytes);
+  return _isV1(packed) ? _unpackV1(packed) : _unpack(packed);
 }
 
 /// The zlib compression level of v1 hashes.
