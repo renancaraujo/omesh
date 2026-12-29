@@ -1,3 +1,7 @@
+# v0.6.0-pre4
+
+- fix: infer control points without pinched folds, jumps or bare edges [#98](https://github.com/renancaraujo/omesh/pull/98)
+
 # v0.6.0-pre3
 
 - perf: draw the debug dots in one draw and one blend [#101](https://github.com/renancaraujo/omesh/pull/101)
