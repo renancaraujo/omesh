@@ -1,3 +1,9 @@
+# v0.6.0-pre3
+
+- perf: draw the debug dots in one draw and one blend [#101](https://github.com/renancaraujo/omesh/pull/101)
+- docs: fill the gaps about several meshes [#100](https://github.com/renancaraujo/omesh/pull/100)
+- feat!: draw several meshes with OMeshGradient [#97](https://github.com/renancaraujo/omesh/pull/97)
+
 # v0.6.0-pre2
 
 - feat: add OMeshGrain for film grain and scatter, drawn in two passes [#95](https://github.com/renancaraujo/omesh/pull/95)
