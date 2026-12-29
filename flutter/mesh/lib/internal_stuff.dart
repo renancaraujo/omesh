@@ -8,6 +8,7 @@
 library;
 
 export 'src/internal_stuff/color_mixer.dart';
+export 'src/internal_stuff/debug_dots.dart';
 export 'src/internal_stuff/rendered_omesh_rect.dart';
 export 'src/internal_stuff/shader_colors.dart';
 export 'src/internal_stuff/stack_grain.dart';

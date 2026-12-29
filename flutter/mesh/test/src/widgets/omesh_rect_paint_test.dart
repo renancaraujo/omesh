@@ -57,11 +57,24 @@ final OMeshRect _bentMesh = OMeshRect(
 class _RecordingCanvas() implements Canvas {
   final vertices = <Vertices>[];
   final points = <Float32List>[];
+  final pointPaints = <Paint>[];
+
+  /// The paints of the open layers when the last points were drawn.
+  List<Paint> layersOfPoints = const [];
+  final _layers = <Paint>[];
   Error? errorOnDraw;
+
+  @override
+  void saveLayer(Rect? bounds, Paint paint) => _layers.add(paint);
+
+  @override
+  void restore() => _layers.removeLast();
 
   @override
   void drawRawPoints(PointMode pointMode, Float32List points, Paint paint) {
     this.points.add(points);
+    pointPaints.add(paint);
+    layersOfPoints = [..._layers];
   }
 
   @override
@@ -275,6 +288,13 @@ void main() {
         painter(_mesh3x3, debugMode: debugMode).paint(canvas, rect);
         expect(canvas.points, isEmpty);
       }
+    });
+
+    test('inverts the colors under all the dots in one layer', () {
+      final canvas = _RecordingCanvas();
+      painter(_mesh3x3, debugMode: DebugMode.dots).paint(canvas, rect);
+      expect(canvas.pointPaints.single.blendMode, BlendMode.srcOver);
+      expect(canvas.layersOfPoints.last.blendMode, BlendMode.difference);
     });
 
     for (final (name, mesh) in [('flat', _mesh3x3), ('bent', _bentMesh)]) {
