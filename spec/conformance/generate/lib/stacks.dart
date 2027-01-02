@@ -1,0 +1,70 @@
+import 'package:mesh/mesh.dart';
+
+/// The stacks of the test suite by id: the ids of their meshes, bottom first.
+final Map<String, List<String>> stacks = {
+  for (final id in _single) id: [id],
+  for (final mode in OMeshBlendMode.values)
+    'trio_${mode.name}': ['base', 'middle', 'top_${mode.name}'],
+  for (final mode in OMeshBlendMode.values)
+    'over_clear_${mode.name}': ['clear_oklab', 'top_${mode.name}'],
+  'trio_normal_faded': ['base', 'middle', 'top_normal_faded'],
+  'trio_multiply_faded': ['base', 'middle', 'top_multiply_faded'],
+  'trio_background': ['base', 'middle', 'top_background'],
+  'bottom_multiply': ['bottom_multiply', 'glow_right'],
+  'clear_stack': ['clear_oklab', 'middle', 'glow_right'],
+  'clear_stack_reversed': ['glow_right', 'middle', 'clear_oklab'],
+  'duo': ['base', 'glow_left'],
+  'octet': [for (var i = 0; i < 8; i++) 'veil_$i'],
+  'extremes_glow': ['extremes', 'glow_left'],
+  'one_multiply': ['bottom_multiply'],
+  'mixed': ['custom', 'mixed_wide', 'mixed_tall'],
+
+  // Hashes only.
+  'hash_colors': ['hash_colors'],
+  'hash_example': ['hash_example'],
+  'hash_float32': ['hash_float32'],
+  'hash_float64': ['hash_float64'],
+  'hash_opacity': [
+    'very_simple',
+    'hash_opacity_zero',
+    'hash_opacity_step',
+    'hash_opacity_third',
+    'hash_opacity_halfway',
+    'hash_opacity_halfway_product',
+    'hash_opacity_below_halfway',
+    'hash_opacity_float64',
+  ],
+  'hash_wide_palette': ['hash_wide_palette'],
+  'hash_wide_count': ['hash_wide_count', 'very_simple'],
+  'hash_many_meshes': [for (var i = 0; i < 300; i++) 'very_simple'],
+};
+
+const _single = [
+  'very_simple',
+  'simple',
+  'simple_linear',
+  'simple_lab',
+  'simple_xyy',
+  'simple_sharp',
+  'custom',
+  'complex',
+  'color_spaces',
+  'translucent',
+  'clear_linear',
+  'clear_lab',
+  'clear_xyy',
+  'clear_oklab',
+  'bezier',
+  'nulls_fallback',
+  'nulls_clear',
+  'wide_colors',
+  'folded',
+  'folded_clear',
+  'inset',
+  'half',
+  'clear_background',
+  'self_folded',
+  'black_xyy',
+  'contrast',
+  'extremes',
+];
