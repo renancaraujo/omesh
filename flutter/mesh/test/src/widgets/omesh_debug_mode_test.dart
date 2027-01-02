@@ -54,7 +54,7 @@ Future<Uint8List> _render(
           child: OMeshGradient(
             meshes: meshes,
             debugMode: debugMode,
-            grain: grain,
+            shader: grain,
             dither: false,
             tessellation: 1,
           ),
@@ -92,9 +92,8 @@ void main() {
   Future<void> load(WidgetTester tester) async {
     await tester.runAsync(() async {
       final provider = await OMeshShaderProvider.load();
-      await provider.loadGrainShader();
+      await const OMeshGrain().load();
       provider.dispose();
-      await OMeshShaderProvider.debugLoadStackGrainShader();
     });
   }
 

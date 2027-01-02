@@ -187,8 +187,8 @@ void main() {
       const grain = OMeshGrain(scatter: 0);
 
       Future<void> pump(List<OMeshRect> meshes, OMeshGrain grain) => tester
-          .pumpWidget(OMeshGradient(meshes: List.of(meshes), grain: grain));
-      await tester.runAsync(OMeshShaderProvider.debugLoadStackGrainShader);
+          .pumpWidget(OMeshGradient(meshes: List.of(meshes), shader: grain));
+      await tester.runAsync<void>(grain.load);
       await pump(meshes, grain);
       await tester.pump();
       await pump(meshes, grain);
@@ -216,7 +216,7 @@ void main() {
             Center(
               child: SizedBox.square(
                 dimension: side,
-                child: OMeshGradient(meshes: meshes, grain: grain),
+                child: OMeshGradient(meshes: meshes, shader: grain),
               ),
             ),
           );

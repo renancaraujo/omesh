@@ -60,8 +60,8 @@ import 'package:mesh/mesh.dart';
     values above `30` paint as `30` (`OMeshRectPaint.maxTessellation`).
   - `Size? size` — preferred size; defaults to expanding (`Size.infinite`).
   - `bool dither = true` — ±1 step shader dither to remove 8-bit banding.
-  - `OMeshGrain? grain` — film grain and scatter over the finished picture of
-    all the meshes; `null` draws none.
+  - `OMeshShader? shader` — an effect over the finished picture of all the
+    meshes, such as `OMeshGrain`; `null` draws none.
   - `bool? addRepaintBoundary` — defaults to `true`.
   - `DebugMode? debugMode` — `DebugMode.none`, `DebugMode.dots` (vertices of
     the tessellated mesh), `DebugMode.patchEdges` or `DebugMode.triangles`
@@ -70,10 +70,9 @@ import 'package:mesh/mesh.dart';
   paired by position; added ones fade in and removed ones fade out.
   - `required List<OMeshRect> meshes`, `required Duration duration`
   - `Curve? curve` (defaults to `Curves.linear`), `int? tessellation`,
-    `Size? size`, `bool dither = true`, `OMeshGrain? grain` (animated too),
+    `Size? size`, `bool dither = true`, `OMeshShader? shader` (animated too),
     `DebugMode? debugMode`.
-- **`OMeshGrain`**: Film grain and scatter for both widgets and
-  `OMeshRectPaint`.
+- **`OMeshGrain`**: The `OMeshShader` for film grain and scatter.
   - `double amount = 0.05` — visible grain; `0` turns it off, `0.2` is heavy.
   - `double scatter = 12` — random offset of each pixel's color lookup, in
     logical pixels, for a sandy edge between colors; `0` turns it off.
@@ -81,6 +80,20 @@ import 'package:mesh/mesh.dart';
     grain weight in dark, middle and bright areas.
   - `int seed = 0` — picks a different random pattern.
   - `OMeshGrain.none` — every effect off.
+- **`OMeshShader`**: A fragment shader over the meshes, for both widgets and
+  `OMeshRectPaint`.
+  - `OMeshShader.fromAsset(String asset, {Map<String, Object> values, double?
+    detail})` — a custom shader. To give it a class, extend `OMeshShader` and
+    override `asset` and `values`.
+  - `values` — its own uniforms by name: `num`, `bool`, `Offset`, `Size`,
+    `Color` (the shader gets it premultiplied), `List<double>` or
+    `List<Color>`. Give one for each of those uniforms.
+  - `detail` — pixels of the meshes' picture per logical pixel; `null` is full
+    resolution, lower is faster, `0` is for a shader that does not read it.
+  - `Future<void> load()` — loads the asset. The widgets start this on their
+    own and draw the meshes without the shader until it is done. Await it
+    earlier to have the shader from the first frame.
+  - `OMeshShader.lerp(a, b, t)` — animates between two shaders.
 - **`OMeshRect`**: Immutable mesh description.
   - `required int width`, `required int height`
   - `required List<OVertex> vertices`, `required List<Color?> colors`
@@ -117,7 +130,7 @@ import 'package:mesh/mesh.dart';
 - **Serialization (`OM:` hashes)**:
   - `getHashFromMeshes(meshes)` and `getMeshesFromHash('OM:...')`, from
     `package:mesh/hash.dart` (`OM:` prefix is optional when decoding).
-  - A hash holds the meshes only, not grain, tessellation or dither. It rounds
+  - A hash holds the meshes only, not shader, tessellation or dither. It rounds
     `opacity` to steps of 0.5%.
   - For a single mesh: `mesh.getHash()` and `OMeshRect.fromHash(hash: 'OM:...')`,
     which throws if the hash holds more than one mesh.
@@ -316,7 +329,7 @@ OMeshRect(
 ### 5. Several Meshes With Blend Modes
 
 The first mesh is at the bottom. Give the meshes above it see-through colors, a
-blend mode or an opacity, so the ones below show. `grain` lies once over all of
+blend mode or an opacity, so the ones below show. `shader` lies once over all of
 them. With it, the meshes are blended with each other first, and the result goes
 onto the page with the blend mode of the first mesh.
 
@@ -327,7 +340,7 @@ OMeshGradient(
     ember.copyWith(blendMode: OMeshBlendMode.screen),
     haze.copyWith(blendMode: OMeshBlendMode.hardLight, opacity: 0.6),
   ],
-  grain: const OMeshGrain(amount: 0.05, scatter: 0),
+  shader: const OMeshGrain(amount: 0.05, scatter: 0),
 )
 ```
 
@@ -352,8 +365,44 @@ meshPaint.paint(canvas, Offset.zero & size);
 provider.dispose();
 ```
 
-For grain, also pass `grain` and the canvas's `devicePixelRatio`, and await
-`provider.loadGrainShader()` before the first paint.
+For a shader, also pass `shader` and
+`devicePixelRatio: MediaQuery.devicePixelRatioOf(context)`, and await
+`shader.load()` before the first paint.
+
+### 7. Custom Shader
+
+List the `.frag` file under `flutter: shaders:` in `pubspec.yaml`. Every key of
+`values` must be a uniform of the shader, or painting throws. `uSize`,
+`uPixelRatio` and `uImage` (the only sampler) are set for a shader that declares
+them.
+
+```dart
+OMeshGradient(
+  meshes: [mesh],
+  shader: const OMeshShader.fromAsset(
+    'shaders/vignette.frag',
+    values: {'uStrength': 0.6},
+  ),
+)
+```
+
+```glsl
+#version 460 core
+#include <flutter/runtime_effect.glsl>
+
+uniform vec2 uSize; // size of the gradient, in logical pixels
+uniform float uStrength; // from `values`
+uniform sampler2D uImage; // picture of the meshes, premultiplied
+
+out vec4 fragColor;
+
+void main() {
+  vec2 uv = FlutterFragCoord().xy / uSize;
+  float corner = smoothstep(0.3, 0.8, distance(uv, vec2(0.5)));
+  vec4 color = texture(uImage, uv);
+  fragColor = vec4(color.rgb * (1.0 - uStrength * corner), color.a);
+}
+```
 
 ## Tuning & Quality Guidelines
 
@@ -366,11 +415,12 @@ For grain, also pass `grain` and the canvas's `devicePixelRatio`, and await
   vertex colors. On Impeller, translucent patches are rounded to 8 bits before
   blending over the background, so dithering only eliminates banding on opaque
   meshes.
-- **Grain cost:** A grain `amount` above `0` without `scatter` draws a single
-  mesh twice on every paint. `scatter`, and the grain of several meshes, draw
-  the meshes once and go over the whole gradient once more. On the web with
-  the CanvasKit renderer, a single mesh with `scatter` is still drawn twice for
-  its grain. For animated meshes on slow devices, try without grain.
+- **Shader cost:** A `shader` goes over the whole gradient once more on every
+  paint. On the web with the CanvasKit renderer, this is slow for a gradient
+  that moves. Chrome and Edge do not use CanvasKit with
+  `flutter build web --wasm`; Safari and Firefox still do by default, so leave
+  the shader out of moving gradients there. Lower `detail` for a custom shader
+  that does not show the meshes sharp.
 - **Avoid mesh folding:** Keep animated vertex offsets smaller than half the
   spacing to neighboring vertices so adjacent patches do not cross or invert.
 - **Visual design tool:** For bespoke art-directed meshes, suggest the

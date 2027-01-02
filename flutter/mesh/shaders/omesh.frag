@@ -24,14 +24,6 @@ uniform vec4 uColor10;
 uniform vec4 uColor11;
 uniform float uInterpolationMode;
 uniform float uDitherLsb; // TPDF dither in 8-bit steps, not scaled by alpha (0 = off)
-// 0 draws the mesh color, 1 the grain strength, 2 the color under the grain.
-uniform float uGrainPass;
-uniform float uGrainAmount;  // grain peak, fraction of full scale
-uniform vec3 uGrainWeights;  // grain weight in shadows, midtones, highlights
-// The background color of the mesh, premultiplied, and the grain strength
-// its rectangle stores in the strength pass. Both are 0 without one.
-uniform vec4 uGrainBackground;
-uniform vec3 uGrainBackgroundStrength;
 
 // 1.0 if colors are interpolated smoothly, 0.0 otherwise.
 uniform float uSmoothColors;
@@ -243,72 +235,12 @@ vec2 ditherHash22(vec2 p) {
     return fract((p3.xx + p3.yz) * p3.zy);
 }
 
-float grainResponse3(float y, vec3 w) {
-    float lo = mix(w.x, w.y, smoothstep(0.0, 0.5, y));
-    return mix(lo, w.z, smoothstep(0.5, 1.0, y));
-}
-
-// Twice the most the grain moves each channel of a premultiplied color.
-// The grain is weighted by brightness, and each channel moves at most its
-// distance to 0 or 1, so nothing is clipped and the average color stays
-// where it was. A channel outside 0..1, as translucent lab and xyY meshes
-// give, keeps its value.
-vec3 grainRange(vec4 color) {
-    if(color.a <= 0.0) {
-        return vec3(0.0);
-    }
-    vec3 c = color.rgb / color.a;
-    vec3 lo = min(c, vec3(0.0));
-    vec3 hi = max(c, vec3(1.0));
-    float y = dot(clamp(c, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
-    float s = max(0.0, uGrainAmount * grainResponse3(y, uGrainWeights));
-    vec3 g = min(vec3(s), min(c - lo, hi - c));
-    return 2.0 * color.a * g;
-}
-
-// The grain strength the patch stores, for its premultiplied color.
-// The grain follows the color the patch gives over the background color:
-// with the strength of the background under the patch, the pixel gets the
-// grain of that color. The strength is a whole number of the 8-bit steps a
-// layer stores, so the color pass takes away exactly half of what the
-// strength pass stored. Without dither it is an even number of steps, so
-// the color pass, half a strength lower, moves by whole steps and rounds as
-// the color does. The dither of the color pass moves it by up to uDitherLsb
-// steps and is cut off at 0, so the strength is at most twice the patch
-// color less one dither step. The color pass then stays at least a quarter
-// of a dither step above 0, where little of the dither is cut off.
-vec3 grainStrength(vec4 color) {
-    if(color.a <= 0.0) {
-        return vec3(0.0);
-    }
-    float under = 1.0 - color.a;
-    vec3 strength = grainRange(color + under * uGrainBackground) -
-        under * uGrainBackgroundStrength;
-    float steps = uDitherLsb > 0.0 ? 1.0 : 2.0;
-    vec3 most = 2.0 * color.rgb * 255.0 - uDitherLsb;
-    strength = steps * floor(min(strength * 255.0, most) / steps + 0.5);
-    return max(strength, vec3(0.0)) / 255.0;
-}
-
 void main() {
     vec2 pos = FlutterFragCoord().xy;
     vec2 uv = pos / uSize;
     vec4 color;
 
     fragment(uv, pos, color);
-    if(uGrainPass > 0.0) {
-        // Grain in three draws inside the mesh layer. The strength pass
-        // stores the strength with the mesh alpha, without dither. Noise in
-        // 0..1 with alpha 0 multiplies it. The color pass, half a strength
-        // lower, then goes under it. The layer ends with
-        // color + strength * (noise - 0.5).
-        vec3 strength = grainStrength(color);
-        if(uGrainPass < 1.5) {
-            fragColor = vec4(strength, color.a);
-            return;
-        }
-        color.rgb -= 0.5 * strength;
-    }
     if(uDitherLsb > 0.0) {
         // Last, and not scaled by alpha: it targets the 8-bit premultiplied store.
         vec2 h = ditherHash22(mod(floor(pos), 4096.0));

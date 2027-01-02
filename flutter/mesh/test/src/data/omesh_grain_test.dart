@@ -87,34 +87,38 @@ void main() {
     });
 
     group('lerp', () {
-      const a = OMeshGrain.none;
-      const b = OMeshGrain(amount: 0.2, scatter: 10, seed: 5);
+      const grain = OMeshGrain(
+        amount: 0.2,
+        scatter: 10,
+        shadows: 1,
+        midtones: 0.25,
+        highlights: 0,
+        seed: 5,
+      );
+
+      OMeshGrain lerp(OMeshShader? a, OMeshShader? b, double t) =>
+          OMeshShader.lerp(a, b, t)! as OMeshGrain;
 
       test('interpolates amounts and switches the seed halfway', () {
         const from = OMeshGrain(amount: 0, scatter: 2, seed: 1);
-        final early = OMeshGrain.lerp(from, b, 0.25)!;
+        final early = lerp(from, grain, 0.25);
         expect(early.amount, closeTo(0.05, 1e-9));
         expect(early.scatter, closeTo(4, 1e-9));
         expect(early.seed, 1);
-
-        final late = OMeshGrain.lerp(from, b, 0.75)!;
-        expect(late.seed, 5);
+        expect(lerp(from, grain, 0.75).seed, 5);
       });
 
       test('fades from no grain with the weights and seed of the grain', () {
-        const grain = OMeshGrain(
-          amount: 0.2,
-          scatter: 10,
-          shadows: 1,
-          midtones: 0.25,
-          highlights: 0,
-          seed: 5,
-        );
-        for (final off in [null, a, a.copyWith(shadows: 0, seed: 9)]) {
-          for (final t in [0.0, 0.25, 0.75]) {
-            final fadeIn = OMeshGrain.lerp(off, grain, t)!;
-            final fadeOut = OMeshGrain.lerp(grain, off, 1 - t)!;
-            for (final mixed in [fadeIn, fadeOut]) {
+        for (final off in [
+          null,
+          OMeshGrain.none,
+          OMeshGrain.none.copyWith(shadows: 0, seed: 9),
+        ]) {
+          for (final t in [0.25, 0.75]) {
+            for (final mixed in [
+              lerp(off, grain, t),
+              lerp(grain, off, 1 - t),
+            ]) {
               expect(mixed.amount, closeTo(0.2 * t, 1e-9));
               expect(mixed.scatter, closeTo(10 * t, 1e-9));
               expect(
@@ -124,30 +128,34 @@ void main() {
             }
           }
         }
-        expect(OMeshGrain.lerp(a, null, 0.5), a);
       });
 
-      test('keeps both ends when neither has an effect on', () {
-        const from = OMeshGrain(amount: 0, scatter: 0, shadows: 0.2, seed: 3);
-        const to = OMeshGrain(amount: 0, scatter: 0, shadows: 0.8, seed: 7);
-        expect(OMeshGrain.lerp(from, to, 0), from);
-        expect(OMeshGrain.lerp(from, to, 1), to);
-        expect(OMeshGrain.lerp(from, to, 0.25)!.shadows, closeTo(0.35, 1e-9));
+      test('shrinks again when it is turned off while it grows', () {
+        final growing = lerp(null, grain, 0.5);
+        final shrinking = lerp(growing, null, 0.5);
+        expect(shrinking.amount, closeTo(0.05, 1e-9));
+        expect(shrinking.scatter, closeTo(2.5, 1e-9));
+        expect(shrinking.shadows, 1);
       });
 
-      test('takes null as no grain and never goes negative', () {
-        final fromNull = OMeshGrain.lerp(null, b, 0.5)!;
-        expect(fromNull.amount, closeTo(0.1, 1e-9));
-        final overshoot = OMeshGrain.lerp(b, a, 1.2)!;
-        expect(overshoot.amount, 0);
-        expect(overshoot.scatter, 0);
-        const weightless = OMeshGrain(shadows: 0, midtones: 0, highlights: 0);
-        final weights = OMeshGrain.lerp(b, weightless, 1.2)!;
-        expect(weights.shadows, 0);
-        expect(weights.midtones, 0);
-        expect(weights.highlights, 0);
-        expect(OMeshGrain.lerp(null, null, 0.5), isNull);
+      test('blends with a shader of the same asset', () {
+        final other = OMeshShader.fromAsset(
+          grain.asset,
+          values: {...grain.values, 'uAmount': 0.4},
+        );
+        final mixed = OMeshShader.lerp(grain, other, 0.5)!;
+        expect(mixed.values['uAmount'], closeTo(0.3, 1e-9));
       });
+    });
+
+    test('needs less detail the more it scatters, to a limit', () {
+      expect(const OMeshGrain(scatter: 0).detail, isNull);
+      final details = [
+        for (final scatter in [6.0, 24.0, 900.0])
+          OMeshGrain(scatter: scatter).detail!,
+      ];
+      expect(details[1], lessThan(details[0]));
+      expect(details[2], allOf(lessThan(details[1]), greaterThan(0.2)));
     });
   });
 }

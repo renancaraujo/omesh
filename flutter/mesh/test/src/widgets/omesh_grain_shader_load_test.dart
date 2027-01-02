@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mesh/mesh.dart';
+import 'package:mesh/src/internal_stuff/shader_program.dart';
 
 // Each test file runs in its own isolate, so the grain shader starts
 // unloaded here. The tests run in order and share that state.
@@ -41,15 +42,15 @@ Future<double> _redNoise(WidgetTester tester) async {
   return math.sqrt(variance);
 }
 
-Widget _gradient(OMeshGrain? grain, {int meshCount = 1}) => Center(
+Widget _gradient(OMeshShader? shader) => Center(
   child: RepaintBoundary(
     key: _boundaryKey,
     child: SizedBox.square(
       dimension: 32,
       // Dither off, so the noise measured is grain alone.
       child: OMeshGradient(
-        meshes: List.filled(meshCount, _grey),
-        grain: grain,
+        meshes: [_grey],
+        shader: shader,
         dither: false,
       ),
     ),
@@ -57,6 +58,8 @@ Widget _gradient(OMeshGrain? grain, {int meshCount = 1}) => Center(
 );
 
 void main() {
+  final program = OMeshShaderProgram.of(const OMeshGrain().asset);
+
   testWidgets('a gradient without grain does not load the grain shader', (
     tester,
   ) async {
@@ -69,31 +72,7 @@ void main() {
       _gradient(const OMeshGrain(amount: 0, scatter: 0, shadows: 1)),
     );
 
-    expect(OMeshShaderProvider.debugGrainShaderLoadStarted, isFalse);
-  });
-
-  testWidgets('several meshes load only the shader that covers them all', (
-    tester,
-  ) async {
-    const grain = OMeshGrain(amount: 0.1, scatter: 0, shadows: 1);
-    final provider = (await tester.runAsync(OMeshShaderProvider.load))!;
-    addTearDown(provider.dispose);
-
-    await tester.pumpWidget(_gradient(grain, meshCount: 2));
-    expect(await _redNoise(tester), 0);
-
-    await tester.runAsync(OMeshShaderProvider.debugLoadStackGrainShader);
-    await tester.pump();
-    expect(await _redNoise(tester), greaterThan(5));
-    expect(OMeshShaderProvider.debugGrainShaderLoadStarted, isFalse);
-  });
-
-  testWidgets('scatter does not load the grain shader', (tester) async {
-    await tester.pumpWidget(
-      _gradient(const OMeshGrain(amount: 0.1, shadows: 1)),
-    );
-    expect(await _redNoise(tester), greaterThan(5));
-    expect(OMeshShaderProvider.debugGrainShaderLoadStarted, isFalse);
+    expect(program.loadStarted, isFalse);
   });
 
   testWidgets('a gradient loads the grain shader for visible grain', (
@@ -101,14 +80,14 @@ void main() {
   ) async {
     const grain = OMeshGrain(amount: 0.1, scatter: 0, shadows: 1);
     await tester.pumpWidget(_gradient(grain));
-    expect(OMeshShaderProvider.debugGrainShaderLoadStarted, isTrue);
+    expect(program.loadStarted, isTrue);
 
     // Drawn without grain until the shader has loaded.
     expect(await _redNoise(tester), 0);
 
     final provider = (await tester.runAsync(OMeshShaderProvider.load))!;
     addTearDown(provider.dispose);
-    await tester.runAsync(provider.loadGrainShader);
+    await tester.runAsync<void>(grain.load);
     await tester.pump();
     expect(await _redNoise(tester), greaterThan(5));
   });

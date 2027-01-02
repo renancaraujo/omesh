@@ -426,9 +426,11 @@ OMeshGradient(
 
 On Impeller, dither removes bands on opaque meshes but not on translucent ones.
 
-### 6. Grain
+### 6. Shaders
 
-Add film grain with `OMeshGrain`. It works on `OMeshGradient`, `AnimatedOMeshGradient` and `OMeshRectPaint`.
+A shader draws an effect over the finished gradient. Pass one as `shader` to `OMeshGradient`, `AnimatedOMeshGradient` or `OMeshRectPaint`.
+
+`OMeshGrain` adds film grain and a soft, sandy scatter between colors.
 
 Result:
 
@@ -439,7 +441,7 @@ Code:
 ```dart
 OMeshGradient(
   meshes: [myMesh],
-  grain: const OMeshGrain(
+  shader: const OMeshGrain(
     amount: 0.05, // visible grain; 0 turns it off
     scatter: 12, // random lookup offset in logical pixels; 0 turns it off
   ),
@@ -448,16 +450,24 @@ OMeshGradient(
 
 | Parameter | Default | What it does |
 | --- | --- | --- |
-| `amount` | `0.05` | Visible grain, as a fraction of full scale. Around 0.05 is subtle, 0.2 is heavy. One mesh is drawn twice on every paint, with noise between the two draws. Several meshes, or one with `scatter`, are drawn once, and the grain is laid over the result. On the web with the CanvasKit renderer, one mesh with `scatter` is still drawn twice for its grain. |
-| `scatter` | `12` | Takes the color of each pixel from a random point up to this many logical pixels away, for a sandy edge between colors. The meshes are drawn once, and the scatter is laid over the result. |
+| `amount` | `0.05` | Visible grain, as a fraction of full scale. Around 0.05 is subtle, 0.2 is heavy. |
+| `scatter` | `12` | Takes the color of each pixel from a random point up to this many logical pixels away on each axis, for a sandy edge between colors. |
 | `shadows`, `midtones`, `highlights` | `0.6`, `1`, `0.5` | How strong the grain is in dark, middle and bright areas. Near black and white each color channel gets less grain, and none at pure black or white, so the grain keeps the average color. |
 | `seed` | `0` | Picks a different random pattern. |
 
-`OMeshGrain.none`, or a null `grain`, draws the mesh with no grain.
+You can also write your own. Give the asset of a fragment shader and the values of its uniforms, for example:
 
-In a gradient with one mesh and no `scatter`, a see-through color takes its grain from its own color: over a background color or another patch, a channel at 0 gets no grain. See the `OMeshRectPaint` docs for the cases.
+```dart
+OMeshGradient(
+  meshes: [myMesh],
+  shader: const OMeshShader.fromAsset(
+    'shaders/vignette.frag',
+    values: {'uStrength': 0.6},
+  ),
+)
+```
 
-With `scatter`, or with grain over several meshes, a gradient larger than 4096 physical pixels on a side is drawn smaller and scaled up. This does not happen on the web with the CanvasKit renderer.
+The [docs of `OMeshShader`](https://pub.dev/documentation/mesh/latest/mesh/OMeshShader-class.html) show this shader file and all the uniforms it can use.
 
 ### 7. Several meshes
 
@@ -481,7 +491,7 @@ OMeshGradient(
 
 `OMeshBlendMode` has the blend modes of the web. A mesh also blends with what is painted behind the widget where the meshes under it are see-through.
 
-`grain` lies once over the finished picture, like a sheet of glass on top of all the meshes. It stays in place while the meshes move. With grain or scatter, the meshes are blended with each other first, and what they make goes onto the page with the blend mode of the first mesh.
+`shader` lies once over the finished picture, like a sheet of glass on top of all the meshes. It stays in place while the meshes move. With a shader, the meshes are blended with each other first, and what they make goes onto the page with the blend mode of the first mesh.
 
 `tessellation` and `dither` apply to every mesh. With `AnimatedOMeshGradient`, an added mesh fades in and a removed one fades out.
 
@@ -493,7 +503,7 @@ final hash = getHashFromMeshes(meshes);
 OMeshGradient(meshes: getMeshesFromHash(hash))
 ```
 
-A hash holds the meshes, not the grain, tessellation or dither of the gradient. It rounds the `opacity` of a mesh to steps of 0.5%, and keeps coordinates and colors exactly.
+A hash holds the meshes, not the shader, tessellation or dither of the gradient. It rounds the `opacity` of a mesh to steps of 0.5%, and keeps coordinates and colors exactly.
 
 ## Troubleshooting
 
@@ -510,7 +520,7 @@ meshes with too many vertices. It must be at least 1, and values above 30 are pa
 
 Every mesh in `meshes` is drawn on every paint, so each one adds its own cost.
 
-A grain `amount` above 0 without `scatter` draws a single mesh twice on every paint. `scatter`, and the grain of several meshes, draw the meshes once and then go over the whole gradient once more. On the web with the CanvasKit renderer, a single mesh with `scatter` is still drawn twice for its grain. For animated meshes on slow devices, try without grain.
+A `shader` goes over the whole gradient once more on every paint. On the web with the CanvasKit renderer, this is slow for a gradient that moves. Chrome and Edge do not use CanvasKit when you build with `flutter build web --wasm`. Safari and Firefox still do by default, so leave the shader out of moving gradients there.
 
 ### I see some artifacts when the mesh is distorted
 
