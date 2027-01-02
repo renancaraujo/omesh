@@ -46,10 +46,13 @@ BLOCK = 8
 DETAIL_LIMIT = 4
 
 # kind -> the largest mad, p8 and block and the smallest detail that pass.
-# None skips a check.
+# None skips a check. In a stack of several meshes, each layer is rounded to 8
+# bits before the next one blends with it, so its dither differs more between
+# devices.
 THRESHOLDS = {
     "plain": (1.0, 0.02, 0.75, None),
     "dither": (1.0, 0.02, 0.75, 0.8),
+    "stacked dither": (1.0, 0.02, 0.75, 0.6),
     "scatter": (1.5, None, 0.75, 0.65),
     "grain": (0.7, None, 0.75, 0.85),
 }
@@ -187,10 +190,15 @@ def compare(reference, render):
     }
 
 
-def passes(kind, measured):
+def limits_of(render):
+    stacked = render["kind"] == "dither" and render["meshCount"] > 1
+    return THRESHOLDS["stacked dither" if stacked else render["kind"]]
+
+
+def passes(render, measured):
     if "error" in measured:
         return False
-    mad, p8, block, detail = THRESHOLDS[kind]
+    mad, p8, block, detail = limits_of(render)
     return (
         measured["mad"] <= mad
         and (p8 is None or measured["p8"] <= p8)
@@ -204,8 +212,14 @@ def name_of(render):
 
 
 def load_renders():
+    """Returns the renders, each with the number of meshes of its stack."""
     with open(FIXTURES) as file:
-        return json.load(file)["renders"]
+        fixtures = json.load(file)
+    counts = {stack["id"]: len(stack["meshes"]) for stack in fixtures["stacks"]}
+    return [
+        {**render, "meshCount": counts[render["stack"]]}
+        for render in fixtures["renders"]
+    ]
 
 
 def reference_path(render):
@@ -261,7 +275,7 @@ def check_folder(folder, only, skip, json_path):
             if measured is None:
                 result, text = "missing", ""
             else:
-                result = "ok" if passes(kind, measured) else "fail"
+                result = "ok" if passes(render, measured) else "fail"
                 text = measured.get("error") or describe(measured)
             counts[result] += 1
             print(f"{name:32} {kind:8} {text:33}  {result}", flush=True)
@@ -367,24 +381,26 @@ def self_test():
     cases += wrong_pairs(renders)
     results = {}
 
-    def record(mistake, name, other, kind, measured):
+    def record(mistake, render, other, measured):
         expected = mistake == "the reference"
-        right = passes(kind, measured) == expected
+        right = passes(render, measured) == expected
         count, bad = results.setdefault(mistake, (0, 0))
         results[mistake] = (count + 1, bad + (not right))
         if not right:
-            print(f"{mistake}: {name} against {other}: {describe(measured)}")
+            print(
+                f"{mistake}: {name_of(render)} against {name_of(other)}: "
+                f"{describe(measured)}"
+            )
 
     paths = [(reference_path(a), reference_path(b)) for _, a, b in cases]
     with concurrent.futures.ProcessPoolExecutor() as pool:
         for (mistake, a, b), measured in zip(cases, pool.map(compare_files, paths)):
-            record(mistake, name_of(a), name_of(b), a["kind"], measured)
+            record(mistake, a, b, measured)
     for render in renders:
         if render["kind"] == "grain" and render["devicePixelRatio"] == 2:
             image = read_png(reference_path(render))
             measured = compare(image, with_logical_cells(image))
-            name = name_of(render)
-            record("grain cells of logical size", name, name, "grain", measured)
+            record("grain cells of logical size", render, render, measured)
 
     for mistake, (count, bad) in results.items():
         verdict = "pass" if mistake == "the reference" else "fail"
