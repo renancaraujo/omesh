@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mesh/internal_stuff.dart';
 import 'package:mesh/mesh.dart';
 
 const _side = 48;
@@ -48,7 +47,7 @@ Future<Uint8List> _render(
         key: _boundaryKey,
         child: SizedBox.fromSize(
           size: size,
-          child: OMeshGradient(meshes: meshes, grain: grain, dither: false),
+          child: OMeshGradient(meshes: meshes, shader: grain, dither: false),
         ),
       ),
     ),
@@ -88,8 +87,7 @@ List<int> _alphas(Uint8List pixels) => [
 void main() {
   Future<void> load(WidgetTester tester) => tester.runAsync(() async {
     final provider = await OMeshShaderProvider.load();
-    await provider.loadGrainShader();
-    await OMeshShaderProvider.debugLoadStackGrainShader();
+    await const OMeshGrain().load();
     provider.dispose();
   });
 
@@ -102,22 +100,6 @@ void main() {
   tearDown(() {
     TestWidgetsFlutterBinding.instance.platformDispatcher.views.first.reset();
   });
-
-  Future<ui.FragmentShader> noiseShader(WidgetTester tester) async {
-    final program = await tester.runAsync(
-      () => ui.FragmentProgram.fromAsset('shaders/omesh_grain_noise.frag'),
-    );
-    final shader = program!.fragmentShader();
-    addTearDown(shader.dispose);
-    return shader;
-  }
-
-  /// A canvas whose picture is freed at the end of the test.
-  Canvas canvas() {
-    final recorder = ui.PictureRecorder();
-    addTearDown(() => recorder.endRecording().dispose());
-    return Canvas(recorder);
-  }
 
   group('the grain of several meshes', () {
     testWidgets('is the grain of the color they make together', (t) async {
@@ -181,7 +163,7 @@ void main() {
                   size: _size,
                   child: OMeshGradient(
                     meshes: meshes,
-                    grain: grain,
+                    shader: grain,
                     dither: false,
                   ),
                 ),
@@ -247,7 +229,7 @@ void main() {
                       _mesh(const [black, white, black, white]),
                       _flat(_clear),
                     ],
-                    grain: const OMeshGrain(
+                    shader: const OMeshGrain(
                       scatter: 0,
                       shadows: 0,
                       midtones: 0,
@@ -269,76 +251,6 @@ void main() {
       // The ramp climbs about 5 levels a pixel, so 4 times larger it still
       // climbs at almost every pixel.
       expect(steps, greaterThan(40));
-    });
-
-    testWidgets('frees the image when it cannot be drawn', (t) async {
-      // The noise shader has no image to set.
-      final shader = await noiseShader(t);
-      final alive = <ui.Image>{};
-      var created = 0;
-      ui.Image.onCreate = (image) {
-        created++;
-        alive.add(image);
-      };
-      ui.Image.onDispose = alive.remove;
-      addTearDown(() {
-        ui.Image.onCreate = null;
-        ui.Image.onDispose = null;
-      });
-      expect(
-        () => paintStackGrain(
-          canvas(),
-          Offset.zero & _size,
-          shader: shader,
-          grain: _grain,
-          devicePixelRatio: 1,
-          paintStack: (_, _) {},
-        ),
-        throwsA(anything),
-      );
-      expect(created, 1);
-      expect(alive, isEmpty);
-    });
-
-    testWidgets('blended, is not drawn where it has no size', (t) async {
-      final noise = await noiseShader(t);
-      final target = TestRecordingCanvas();
-      var painted = 0;
-      void paint(Rect rect, double devicePixelRatio) => paintStackGrainInLayers(
-        target,
-        rect,
-        noise: noise,
-        grain: _grain,
-        devicePixelRatio: devicePixelRatio,
-        paintStack: (_, _) => painted++,
-      );
-      for (final ratio in [0.0, -1.0, double.nan, double.infinity]) {
-        paint(Offset.zero & _size, ratio);
-      }
-      paint(Rect.zero, 1);
-      paint(const Rect.fromLTWH(0, 0, double.infinity, 4), 1);
-      expect(painted, 6);
-      expect(target.invocations, isEmpty);
-    });
-
-    testWidgets('blended, closes its layer when it cannot be drawn', (t) async {
-      final noise = await noiseShader(t);
-      final target = canvas();
-      expect(
-        () => paintStackGrainInLayers(
-          target,
-          Offset.zero & _size,
-          noise: noise,
-          grain: _grain,
-          devicePixelRatio: 1,
-          paintStack: (canvas, _) {
-            canvas.saveLayer(null, Paint());
-            throw StateError('no paint');
-          },
-        ),
-        throwsStateError,
-      );
-      expect(target.getSaveCount(), 1);
     });
 
     testWidgets('keeps the alpha, and see-through parts clear', (t) async {
@@ -431,7 +343,7 @@ void main() {
                 size: _size,
                 child: OMeshGradient(
                   meshes: stack,
-                  grain: grain,
+                  shader: grain,
                   dither: false,
                   tessellation: 4,
                   debugMode: DebugMode.dots,
@@ -469,7 +381,7 @@ void main() {
         await t.pumpWidget(
           OMeshGradient(
             meshes: [_flat(_blue), _flat(_orange).setOpacity(opacity)],
-            grain: _grain,
+            shader: _grain,
           ),
         );
       }
@@ -489,14 +401,14 @@ void main() {
       [hidden, hidden],
     ]) {
       await t.pumpWidget(
-        OMeshGradient(meshes: meshes, grain: const OMeshGrain()),
+        OMeshGradient(meshes: meshes, shader: const OMeshGrain()),
       );
       expect(created, 0, reason: '${meshes.length} meshes');
     }
     await t.pumpWidget(
       OMeshGradient(
         meshes: [hidden, hidden.setOpacity(0.5)],
-        grain: const OMeshGrain(),
+        shader: const OMeshGrain(),
       ),
     );
     expect(created, 1);

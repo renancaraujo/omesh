@@ -35,40 +35,42 @@ Future<Uint8List> _pixels(WidgetTester tester) async {
   return bytes!;
 }
 
-Widget _gradient(OMeshGrain grain) => Center(
+Widget _gradient(double amount) => Center(
   child: RepaintBoundary(
     key: _boundaryKey,
     child: SizedBox.square(
       dimension: 32,
-      child: OMeshGradient(meshes: [_grey], grain: grain, dither: false),
+      child: OMeshGradient(
+        meshes: [_grey],
+        shader: OMeshShader.fromAsset(
+          'missing.frag',
+          values: {'uAmount': amount},
+        ),
+        dither: false,
+      ),
     ),
   ),
 );
 
 void main() {
   testWidgets(
-    'a gradient whose grain shader cannot be loaded reports it once and '
-    'draws the mesh without grain',
+    'a gradient whose shader cannot be loaded reports it once and draws the '
+    'mesh without it',
     (tester) async {
-      OMeshShaderProvider.debugGrainShaderAssetKeys = const ['missing.frag'];
-      const grain = OMeshGrain(amount: 0.1, scatter: 0, shadows: 1);
-
-      await tester.pumpWidget(_gradient(grain));
-      // The grain shader starts loading along with the mesh shader.
-      expect(OMeshShaderProvider.debugGrainShaderLoadStarted, isTrue);
-
+      await tester.pumpWidget(_gradient(0.1));
       final provider = (await tester.runAsync(OMeshShaderProvider.load))!;
       addTearDown(provider.dispose);
-      await tester.runAsync(provider.loadGrainShader);
+      await tester.runAsync<void>(
+        const OMeshShader.fromAsset('missing.frag').load,
+      );
       await tester.pump();
-
-      final error = tester.takeException();
-      expect(error, isNotNull);
-      expect(provider.getGrainShader(), isNull);
+      expect(tester.takeException(), isNotNull);
       expect((await _pixels(tester)).toSet(), {0x80, 0xff});
 
-      await tester.pumpWidget(_gradient(grain.copyWith(amount: 0.2)));
-      await tester.runAsync(provider.loadGrainShader);
+      await tester.pumpWidget(_gradient(0.2));
+      await tester.runAsync<void>(
+        const OMeshShader.fromAsset('missing.frag').load,
+      );
       await tester.pump();
       expect(tester.takeException(), isNull);
       expect((await _pixels(tester)).toSet(), {0x80, 0xff});

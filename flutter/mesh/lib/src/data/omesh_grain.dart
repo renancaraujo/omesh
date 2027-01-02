@@ -1,11 +1,11 @@
-import 'dart:ui' show lerpDouble;
+import 'dart:math' as math;
+import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
-import 'package:mesh/src/widgets/omesh_gradient.dart';
-import 'package:mesh/src/widgets/omesh_rect_paint.dart';
+import 'package:mesh/mesh.dart';
 
-/// A description of how effects like film grain and scatter are applied to a
-/// mesh gradient.
+/// The shader that applies effects like film grain and scatter to a mesh
+/// gradient.
 ///
 /// Film grain is described by its [amount] and how it is weighted across
 /// [shadows], [midtones] and [highlights]. Zero values turn off the grain
@@ -27,39 +27,38 @@ import 'package:mesh/src/widgets/omesh_rect_paint.dart';
 /// This also means that one grain or scatter specification can be shared
 /// across multiple meshes when stacked working as a post effect.
 ///
-/// Pass it to the `grain` option of `OMeshGradient`,
+/// Pass it to the `shader` option of `OMeshGradient`,
 /// `AnimatedOMeshGradient` or `OMeshRectPaint`:
 ///
 /// ```dart
 /// // Both effects, with the default strength.
-/// OMeshGradient(meshes: [mesh], grain: const OMeshGrain());
+/// OMeshGradient(meshes: [mesh], shader: const OMeshGrain());
 ///
 /// // Heavy grain only.
 /// OMeshGradient(
 ///   meshes: [mesh],
-///   grain: const OMeshGrain(amount: 0.15, scatter: 0),
+///   shader: const OMeshGrain(amount: 0.15, scatter: 0),
 /// );
 ///
 /// // Scatter only.
 /// OMeshGradient(
 ///   meshes: [mesh],
-///   grain: const OMeshGrain(amount: 0, scatter: 24),
+///   shader: const OMeshGrain(amount: 0, scatter: 24),
 /// );
 ///
 /// // Grain mostly in the shadows.
 /// OMeshGradient(
 ///   meshes: [mesh],
-///   grain: const OMeshGrain(shadows: 1, midtones: 0.5, highlights: 0),
+///   shader: const OMeshGrain(shadows: 1, midtones: 0.5, highlights: 0),
 /// );
 /// ```
 ///
 /// See also:
 /// * [OMeshGrain.none], with every effect off.
-/// * [OMeshRectPaint.grain], which applies the grain and scatter to a single
+/// * [OMeshRectPaint.shader], which applies the grain and scatter to a single
 ///   mesh.
-/// * [OMeshGradient.grain], which applies the grain and scatter to one or more
+/// * [OMeshGradient.shader], which applies the grain and scatter to one or more
 ///   meshes.
-@immutable
 class const OMeshGrain({
   /// Strength of the visible grain, as a fraction of full scale.
   ///
@@ -88,7 +87,7 @@ class const OMeshGrain({
   /// Picks a different random pattern. Seeds 997 apart give the same
   /// pattern.
   final int seed = 0,
-}) {
+}) extends OMeshShader {
   /// Creates a grain setting. The defaults turn on both effects.
   this
     : assert(
@@ -116,8 +115,48 @@ class const OMeshGrain({
   /// Every effect off. Renders exactly like no grain at all.
   static const none = OMeshGrain(amount: 0, scatter: 0);
 
+  @override
+  String get asset => 'packages/mesh/shaders/omesh_grain.frag';
+
+  @override
+  Map<String, Object> get values => {
+    'uAmount': amount,
+    'uScatter': scatter,
+    'uWeights': [shadows, midtones, highlights],
+    'uSeed': seed % 997,
+  };
+
+  /// Lower with more [scatter], and full without it. On the web with
+  /// CanvasKit it is at most 0.5, so the edges of a mesh are softer there.
+  @override
+  double? get detail {
+    final detail = scatter > 0 ? math.max(9 / scatter, 0.25) : null;
+    if (!kIsWeb || !isCanvasKit) return detail;
+    return math.min(detail ?? double.infinity, 0.5);
+  }
+
   /// Whether any of the effects is on.
+  @override
   bool get isActive => amount > 0 || scatter > 0;
+
+  /// This grain with an [amount] and a [scatter] of 0, so it grows and shrinks
+  /// with its own weights and pattern.
+  @override
+  OMeshGrain get inactive => copyWith(amount: 0, scatter: 0);
+
+  /// Blends every field but the [seed], which switches at the halfway point.
+  @override
+  OMeshShader lerpTo(OMeshShader other, double t) {
+    if (other is! OMeshGrain) return super.lerpTo(other, t);
+    return OMeshGrain(
+      amount: lerpDouble(amount, other.amount, t)!,
+      scatter: lerpDouble(scatter, other.scatter, t)!,
+      shadows: lerpDouble(shadows, other.shadows, t)!,
+      midtones: lerpDouble(midtones, other.midtones, t)!,
+      highlights: lerpDouble(highlights, other.highlights, t)!,
+      seed: t < 0.5 ? seed : other.seed,
+    );
+  }
 
   /// Returns a copy of this grain with the given fields replaced.
   OMeshGrain copyWith({
@@ -137,60 +176,6 @@ class const OMeshGrain({
       seed: seed ?? this.seed,
     );
   }
-
-  /// Linearly interpolates between two grain settings.
-  ///
-  /// [amount], [scatter] and the brightness weights interpolate. [seed]
-  /// switches at the halfway point. An end that is null, or that has every
-  /// effect off while the other end has one on, counts as the other end with
-  /// an [amount] and a [scatter] of 0, so grain fades in and out with its own
-  /// weights and pattern.
-  static OMeshGrain? lerp(OMeshGrain? a, OMeshGrain? b, double t) {
-    if (identical(a, b)) {
-      return a;
-    }
-    OMeshGrain end(OMeshGrain? grain, OMeshGrain? other) {
-      if (grain != null &&
-          (grain.isActive || other == null || !other.isActive)) {
-        return grain;
-      }
-      return other!.copyWith(amount: 0, scatter: 0);
-    }
-
-    final from = end(a, b);
-    final to = end(b, a);
-    double mix(double x, double y) => lerpDouble(x, y, t)!;
-    return OMeshGrain(
-      amount: mix(from.amount, to.amount).clamp(0, double.infinity),
-      scatter: mix(from.scatter, to.scatter).clamp(0, double.infinity),
-      shadows: mix(from.shadows, to.shadows).clamp(0, double.infinity),
-      midtones: mix(from.midtones, to.midtones).clamp(0, double.infinity),
-      highlights: mix(from.highlights, to.highlights).clamp(0, double.infinity),
-      seed: t < 0.5 ? from.seed : to.seed,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    return other is OMeshGrain &&
-        other.amount == amount &&
-        other.scatter == scatter &&
-        other.shadows == shadows &&
-        other.midtones == midtones &&
-        other.highlights == highlights &&
-        other.seed == seed;
-  }
-
-  @override
-  int get hashCode => Object.hash(
-    amount,
-    scatter,
-    shadows,
-    midtones,
-    highlights,
-    seed,
-  );
 
   @override
   String toString() {

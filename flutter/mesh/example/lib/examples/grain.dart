@@ -4,7 +4,7 @@ import 'package:mesh/mesh.dart';
 class const GrainUsage({super.key}) extends StatefulWidget {
   static const String code = '''
 OMeshGradient(
-  grain: const OMeshGrain(
+  shader: const OMeshGrain(
     // Visible grain, weighted by brightness. 0 turns it off.
     amount: 0.05,
     // Random offset of each pixel's color lookup, in logical
@@ -57,7 +57,7 @@ class _GrainUsageState() extends State<GrainUsage> {
           Expanded(
             child: OMeshGradient(
               tessellation: 30,
-              grain: OMeshGrain(amount: amount, scatter: scatter),
+              shader: OMeshGrain(amount: amount, scatter: scatter),
               meshes: [grainExampleMesh],
             ),
           ),

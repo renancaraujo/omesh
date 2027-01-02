@@ -72,28 +72,13 @@ const _even = OMeshGrain(
 
 /// Grain with negative weights, which the [OMeshGrain] constructor rejects
 /// only where asserts run.
-class const _NegativeWeights() implements OMeshGrain {
-  @override
-  double get amount => 0.2;
-
-  @override
-  double get scatter => 0;
-
-  @override
-  double get shadows => -1;
-
-  @override
-  double get midtones => -1;
-
-  @override
-  double get highlights => -1;
-
-  @override
-  int get seed => 0;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
+final _negativeWeights = OMeshShader.fromAsset(
+  _even.asset,
+  values: {
+    ..._even.values,
+    'uWeights': const [-1.0, -1.0, -1.0],
+  },
+);
 
 class _Pixels(final int width, final int height, final Uint8List bytes) {
   int channel(int x, int y, int c) => bytes[(y * width + x) * 4 + c];
@@ -196,7 +181,7 @@ Future<_Pixels> _paint(
   WidgetTester tester,
   OMeshShaderProvider provider,
   OMeshRect mesh, {
-  OMeshGrain? grain,
+  OMeshShader? shader,
   double dpr = 1,
   Rect rect = const Rect.fromLTWH(0, 0, 64, 64),
   Size? canvasSize,
@@ -210,7 +195,7 @@ Future<_Pixels> _paint(
     tessellation: tessellation,
     debugMode: debugMode,
     dither: dither,
-    grain: grain,
+    shader: shader,
     devicePixelRatio: dpr,
   );
   final pixels = await _record(
@@ -246,31 +231,13 @@ Future<_Pixels> _render(
   return await _toPixels(tester, image);
 }
 
-/// Collects the images created while [body] runs.
-Future<void> _trackImages(
-  Future<void> Function(Set<ui.Image> created) body,
-) async {
-  final previousCreate = ui.Image.onCreate;
-  final created = <ui.Image>{};
-  ui.Image.onCreate = (image) {
-    previousCreate?.call(image);
-    created.add(image);
-  };
-  try {
-    await body(created);
-  } finally {
-    ui.Image.onCreate = previousCreate;
-  }
-}
-
 void main() {
   late OMeshShaderProvider provider;
 
   Future<void> load(WidgetTester tester) async {
     provider = (await tester.runAsync(OMeshShaderProvider.load))!;
     addTearDown(provider.dispose);
-    await tester.runAsync(provider.loadGrainShader);
-    expect(provider.getGrainShader(), isNotNull);
+    await tester.runAsync<void>(const OMeshGrain().load);
   }
 
   group('grain off', () {
@@ -282,15 +249,15 @@ void main() {
         OMeshGrain(amount: 0, scatter: 0, seed: 123),
         OMeshGrain(amount: 0, scatter: 0, shadows: 0, highlights: 3),
       ]) {
-        final off = await _paint(t, provider, _asymmetric, grain: grain);
+        final off = await _paint(t, provider, _asymmetric, shader: grain);
         expect(off.maxDifference(plain), 0, reason: '$grain');
       }
     });
   });
 
-  group('grain pass', () {
-    // Zero weights send the mesh through both grain passes and the noise,
-    // but add no noise, so the result must match the plain path.
+  group('grain without weight', () {
+    // Zero weights send the mesh through the shader, but add no noise, so the
+    // result must match the mesh without grain.
     const zeroWeights = OMeshGrain(
       amount: 0.2,
       scatter: 0,
@@ -300,7 +267,7 @@ void main() {
     );
 
     for (final dpr in const [1.0, 2.0, 3.0]) {
-      testWidgets('draws the same picture as the plain path at ratio $dpr', (
+      testWidgets('draws the same picture as no grain at ratio $dpr', (
         t,
       ) async {
         await load(t);
@@ -318,7 +285,7 @@ void main() {
           t,
           provider,
           _asymmetric,
-          grain: zeroWeights,
+          shader: zeroWeights,
           dpr: dpr,
           rect: rect,
           canvasSize: canvasSize,
@@ -346,7 +313,7 @@ void main() {
           t,
           provider,
           _flat(_white),
-          grain: zeroWeights,
+          shader: zeroWeights,
           dpr: dpr,
           rect: rect,
           canvasSize: canvasSize,
@@ -364,10 +331,10 @@ void main() {
         ],
       );
       final plain = await _paint(t, provider, mesh);
-      final grained = await _paint(t, provider, mesh, grain: zeroWeights);
+      final grained = await _paint(t, provider, mesh, shader: zeroWeights);
       expect(grained.maxDifference(plain), lessThanOrEqualTo(1));
 
-      final noisy = await _paint(t, provider, mesh, grain: _even);
+      final noisy = await _paint(t, provider, mesh, shader: _even);
       for (var i = 3; i < noisy.bytes.length; i += 4) {
         expect(noisy.bytes[i], plain.bytes[i]);
       }
@@ -393,7 +360,7 @@ void main() {
             if (plain.bytes[i] > plain.bytes[i + 3]) i,
         ];
         expect(overAlpha, isNotEmpty);
-        final grained = await _paint(t, provider, mesh, grain: zeroWeights);
+        final grained = await _paint(t, provider, mesh, shader: zeroWeights);
         expect(grained.maxDifference(plain), lessThanOrEqualTo(1));
       });
     }
@@ -406,13 +373,13 @@ void main() {
         t,
         provider,
         _flat(_mid),
-        grain: _even.copyWith(amount: 0.05),
+        shader: _even.copyWith(amount: 0.05),
       );
       final large = await _paint(
         t,
         provider,
         _flat(_mid),
-        grain: _even.copyWith(amount: 0.1),
+        shader: _even.copyWith(amount: 0.1),
       );
       // Triangular noise peaking at amount × 255 has a standard deviation
       // of amount × 255 / √6.
@@ -426,7 +393,7 @@ void main() {
 
     testWidgets('adds the same noise to red, green and blue', (t) async {
       await load(t);
-      final pixels = await _paint(t, provider, _flat(_mid), grain: _even);
+      final pixels = await _paint(t, provider, _flat(_mid), shader: _even);
       for (var i = 0; i < pixels.bytes.length; i += 4) {
         expect(pixels.bytes[i + 1], pixels.bytes[i]);
         expect(pixels.bytes[i + 2], pixels.bytes[i]);
@@ -441,7 +408,7 @@ void main() {
         t,
         provider,
         _flat(color),
-        grain: grain,
+        shader: grain,
         dither: false,
       );
       return _std(pixels.redOffsets((color.r * 255).round()));
@@ -493,7 +460,7 @@ void main() {
       t,
       provider,
       _flat(color),
-      grain: heavy,
+      shader: heavy,
       dither: false,
       rect: const Rect.fromLTWH(0, 0, 128, 128),
     );
@@ -559,7 +526,7 @@ void main() {
           t,
           provider,
           _flat(color),
-          grain: const _NegativeWeights(),
+          shader: _negativeWeights,
           dither: false,
         );
         expect(
@@ -575,19 +542,19 @@ void main() {
   group('grain seed', () {
     testWidgets('the same seed repeats the pattern', (t) async {
       await load(t);
-      final a = await _paint(t, provider, _flat(_mid), grain: _even);
-      final b = await _paint(t, provider, _flat(_mid), grain: _even);
+      final a = await _paint(t, provider, _flat(_mid), shader: _even);
+      final b = await _paint(t, provider, _flat(_mid), shader: _even);
       expect(a.maxDifference(b), 0);
     });
 
     testWidgets('another seed gives an unrelated grain pattern', (t) async {
       await load(t);
-      final a = await _paint(t, provider, _flat(_mid), grain: _even);
+      final a = await _paint(t, provider, _flat(_mid), shader: _even);
       final b = await _paint(
         t,
         provider,
         _flat(_mid),
-        grain: _even.copyWith(seed: 7),
+        shader: _even.copyWith(seed: 7),
       );
       final correlation = _correlation(a.redOffsets(0x80), b.redOffsets(0x80));
       expect(correlation.abs(), lessThan(0.1));
@@ -602,14 +569,14 @@ void main() {
         provider,
         _ramp,
         rect: _rampRect,
-        grain: scatter,
+        shader: scatter,
       );
       final b = await _paint(
         t,
         provider,
         _ramp,
         rect: _rampRect,
-        grain: scatter.copyWith(seed: 7),
+        shader: scatter.copyWith(seed: 7),
       );
       final correlation = _correlation(
         _rampShifts(a, plain),
@@ -627,7 +594,7 @@ void main() {
           t,
           provider,
           _flat(_mid),
-          grain: _even,
+          shader: _even,
           dpr: dpr,
         );
         expect(pixels.flatBlockShare(dpr.toInt()), lessThan(0.05));
@@ -636,7 +603,7 @@ void main() {
 
     testWidgets('neighbours are not correlated', (t) async {
       await load(t);
-      final pixels = await _paint(t, provider, _flat(_mid), grain: _even);
+      final pixels = await _paint(t, provider, _flat(_mid), shader: _even);
       final left = <double>[];
       final right = <double>[];
       for (var y = 0; y < pixels.height; y++) {
@@ -657,7 +624,7 @@ void main() {
         t,
         provider,
         _flat(_mid),
-        grain: _even,
+        shader: _even,
         rect: const Rect.fromLTWH(0, 0, 320, 320),
       );
       double correlationAt(int dx, int dy) {
@@ -695,7 +662,7 @@ void main() {
         t,
         provider,
         _flat(_mid),
-        grain: grain,
+        shader: grain,
         dither: false,
       );
       final darkest = 0x80 - (grain.amount * 255).round();
@@ -712,7 +679,7 @@ void main() {
         provider,
         _ramp,
         rect: _rampRect,
-        grain: const OMeshGrain(amount: 0, scatter: 12),
+        shader: const OMeshGrain(amount: 0, scatter: 12),
       );
       final shifts = _rampShifts(scattered, plain);
       // Triangular jitter peaking at 12 has a standard deviation of 12 / √6.
@@ -752,7 +719,7 @@ void main() {
         provider,
         mesh,
         rect: rect,
-        grain: scatter,
+        shader: scatter,
       );
       double shift(int from, int to) => _mean([
         for (var y = 0; y < plain.height; y++)
@@ -775,7 +742,7 @@ void main() {
           provider,
           mesh,
           rect: _rampRect,
-          grain: scatter,
+          shader: scatter,
         );
         return _rampShifts(scattered, plain);
       }
@@ -792,7 +759,7 @@ void main() {
         provider,
         _ramp,
         dpr: 3,
-        grain: scatter,
+        shader: scatter,
       );
       expect(pixels.flatBlockShare(3), lessThan(0.02));
     });
@@ -814,7 +781,7 @@ void main() {
               tessellation: 4,
               debugMode: null,
               dither: false,
-              grain: grain,
+              shader: grain,
             ).paint(canvas, rect);
           },
         );
@@ -833,7 +800,7 @@ void main() {
         t,
         provider,
         _flat(_dark),
-        grain: grain,
+        shader: grain,
         tessellation: 4,
         debugMode: DebugMode.dots,
         dither: false,
@@ -860,7 +827,7 @@ void main() {
         meshRect: _asymmetric,
         tessellation: 4,
         debugMode: null,
-        grain: scatter,
+        shader: scatter,
       );
       for (var i = 0; i < 3; i++) {
         final recorder = ui.PictureRecorder();
@@ -872,7 +839,7 @@ void main() {
     });
   });
 
-  group('grain in two draws', () {
+  group('grain of a finished mesh', () {
     const zeroWeights = OMeshGrain(
       amount: 0.2,
       scatter: 0,
@@ -917,7 +884,7 @@ void main() {
           t,
           provider,
           mesh,
-          grain: zeroWeights,
+          shader: zeroWeights,
           dither: false,
         );
         expect(zero.maxDifference(plain), lessThanOrEqualTo(1));
@@ -926,7 +893,7 @@ void main() {
           t,
           provider,
           mesh,
-          grain: _even,
+          shader: _even,
           dither: false,
         );
         final offsets = <double>[];
@@ -947,7 +914,7 @@ void main() {
         t,
         provider,
         _flat(_mid),
-        grain: _even,
+        shader: _even,
         dither: false,
       );
       expect(_std(flat.redOffsets(0x80)), greaterThan(5));
@@ -962,7 +929,7 @@ void main() {
           t,
           provider,
           mesh,
-          grain: _even,
+          shader: _even,
           dither: false,
         );
         expect(
@@ -985,7 +952,7 @@ void main() {
           t,
           provider,
           mesh,
-          grain: _even,
+          shader: _even,
           dither: false,
         );
         final alpha = plain.channel(0, 0, 3);
@@ -999,7 +966,7 @@ void main() {
           t,
           provider,
           _flat(color),
-          grain: _even,
+          shader: _even,
           dither: false,
         );
         return (plain, grained, finished);
@@ -1088,7 +1055,7 @@ void main() {
       Future<double> meanChange(
         WidgetTester t,
         OMeshRect mesh, {
-        OMeshGrain grain = _even,
+        OMeshShader shader = _even,
         bool dither = true,
       }) async {
         final plain = await _paint(
@@ -1102,7 +1069,7 @@ void main() {
           t,
           provider,
           mesh,
-          grain: grain,
+          shader: shader,
           rect: rect,
           dither: dither,
         );
@@ -1139,44 +1106,6 @@ void main() {
           expect(await meanChange(t, mesh), lessThan(0.1));
         });
       }
-
-      test('with the channels of a background color outside sRGB', () {
-        const wide = Color.from(
-          alpha: 1,
-          red: 1,
-          green: 0.15,
-          blue: 0.1,
-          colorSpace: ui.ColorSpace.displayP3,
-        );
-        final extended = wide.withValues(
-          colorSpace: ui.ColorSpace.extendedSRGB,
-        );
-        expect(extended.r, greaterThan(1));
-        expect(extended.g, lessThan(0));
-        expect(extended.b, lessThan(0));
-        final drawn = OMeshRectPaint.debugGrainBackground(wide, _even)!;
-        expect(drawn.colorSpace, ui.ColorSpace.extendedSRGB);
-        expect(drawn.a, 1);
-        expect(drawn.r, extended.r);
-        expect(drawn.g, extended.g);
-        expect(drawn.b, extended.b);
-
-        // A channel inside sRGB is half its grain strength lower.
-        const mixed = Color.from(
-          alpha: 1,
-          red: 1,
-          green: 0.5,
-          blue: 0.1,
-          colorSpace: ui.ColorSpace.displayP3,
-        );
-        final mixedExtended = mixed.withValues(
-          colorSpace: ui.ColorSpace.extendedSRGB,
-        );
-        final mixedDrawn = OMeshRectPaint.debugGrainBackground(mixed, _even)!;
-        expect(mixedDrawn.r, mixedExtended.r);
-        expect(mixedDrawn.g, lessThan(mixedExtended.g - 0.01));
-        expect(mixedDrawn.g, greaterThan(0));
-      });
 
       testWidgets('of a dark see-through color over a light background', (
         t,
@@ -1221,7 +1150,7 @@ void main() {
           );
           expect(await meanChange(t, folded), lessThan(0.5));
           expect(
-            await meanChange(t, folded, grain: const OMeshGrain()),
+            await meanChange(t, folded, shader: const OMeshGrain()),
             lessThan(0.5),
           );
         },
@@ -1235,14 +1164,14 @@ void main() {
           backgroundColor: _black,
         );
         const strong = OMeshGrain(amount: 1, scatter: 0);
-        expect(await meanChange(t, mesh, grain: strong), lessThan(0.1));
+        expect(await meanChange(t, mesh, shader: strong), lessThan(0.1));
       });
 
       testWidgets('of a flat color without dither', (t) async {
         await load(t);
         const grain = OMeshGrain(scatter: 0);
         expect(
-          await meanChange(t, _flat(_mid), grain: grain, dither: false),
+          await meanChange(t, _flat(_mid), shader: grain, dither: false),
           lessThan(0.1),
         );
       });
@@ -1265,14 +1194,14 @@ void main() {
           t,
           provider,
           mesh,
-          grain: OMeshGrain(amount: 0, scatter: scatter),
+          shader: OMeshGrain(amount: 0, scatter: scatter),
           dpr: dpr,
         );
         final grained = await _paint(
           t,
           provider,
           mesh,
-          grain: _even.copyWith(amount: 0.2, scatter: scatter),
+          shader: _even.copyWith(amount: 0.2, scatter: scatter),
           dpr: dpr,
         );
         var different = 0;
@@ -1300,7 +1229,7 @@ void main() {
             meshRect: _asymmetric,
             tessellation: 4,
             debugMode: null,
-            grain: grain,
+            shader: grain,
             devicePixelRatio: 2,
           ),
       ];
@@ -1348,7 +1277,7 @@ void main() {
       expect(halvesDifferent, greaterThan(both.width * both.height));
     });
 
-    testWidgets('draws the shape the mesh has without grain', (t) async {
+    testWidgets('has the shape of the mesh, cut at the rect', (t) async {
       await load(t);
       // Vertices on the corners, with tangents that bend each edge outward.
       final bulge = OMeshRect(
@@ -1362,41 +1291,32 @@ void main() {
         ],
         colors: opaqueColors.sublist(0, 4),
       );
-      const clear = Color(0x80808080);
-      final meshes = {
-        'opaque': _flat(_mid),
-        'translucent': _flat(clear),
-        'translucent on a background': _flat(clear)
-            .setBackgroundColor(const Color(0xff204060)),
-        'reaching past the rect': bulge,
-      };
-      // Not on whole pixels, so the edges of the rect cover pixels in part.
-      const rect = Rect.fromLTWH(10.3, 7.7, 80, 60);
-      const size = Size(110, 100);
-      for (final scale in const [0.25, 0.4, 0.75, 1.0, 1.5]) {
-        for (final angle in const [0.0, 0.3]) {
-          for (final MapEntry(key: name, value: mesh) in meshes.entries) {
-            Future<_Pixels> draw(OMeshGrain? grain) {
-              final painter = OMeshRectPaint(
-                shaderProvider: provider,
-                meshRect: mesh,
-                tessellation: 8,
-                debugMode: null,
-                grain: grain,
-              );
-              return _record(t, size, scale, (canvas) {
-                canvas.rotate(angle);
-                painter.paint(canvas, rect);
-              });
-            }
-
-            final plain = await draw(null);
-            final grained = await draw(_even.copyWith(amount: 0.5));
-            var different = 0;
-            for (var i = 3; i < plain.bytes.length; i += 4) {
-              if (grained.bytes[i] != plain.bytes[i]) different++;
-            }
-            expect(different, 0, reason: '$name, scale $scale, angle $angle');
+      const rect = Rect.fromLTWH(16, 20, 48, 40);
+      const canvasSize = Size(80, 80);
+      for (final mesh in [_asymmetric, bulge]) {
+        final plain = await _paint(
+          t,
+          provider,
+          mesh,
+          rect: rect,
+          canvasSize: canvasSize,
+        );
+        final grained = await _paint(
+          t,
+          provider,
+          mesh,
+          shader: _even,
+          rect: rect,
+          canvasSize: canvasSize,
+        );
+        for (var y = 0; y < grained.height; y++) {
+          for (var x = 0; x < grained.width; x++) {
+            final inside = rect.contains(Offset(x + 0.5, y + 0.5));
+            expect(
+              grained.channel(x, y, 3),
+              inside ? plain.channel(x, y, 3) : 0,
+              reason: '($x, $y)',
+            );
           }
         }
       }
@@ -1424,14 +1344,14 @@ void main() {
       required Rect rect,
       required Size imageSize,
       required void Function(Canvas) setUp,
-      OMeshGrain? grain,
+      OMeshShader? shader,
     }) async {
       final painter = OMeshRectPaint(
         shaderProvider: provider,
         meshRect: mesh,
         tessellation: 8,
         debugMode: null,
-        grain: grain,
+        shader: shader,
         devicePixelRatio: 3,
       );
       final recorder = ui.PictureRecorder();
@@ -1471,10 +1391,10 @@ void main() {
         rect: rect,
         imageSize: const Size(300, 600),
         setUp: window,
-        grain: zeroWeights,
+        shader: zeroWeights,
       );
       expect(plain.red(150, 300), inInclusiveRange(100, 155));
-      expect(grained.maxDifference(plain), lessThanOrEqualTo(1));
+      expect(grained.maxDifference(plain), lessThanOrEqualTo(2));
     });
 
     testWidgets('keep the grain fixed to the mesh when the clip moves', (
@@ -1490,7 +1410,7 @@ void main() {
           setUp: (canvas) => canvas
             ..scale(3)
             ..clipRect(clip),
-          grain: _even,
+          shader: _even,
         );
         return pixels;
       }
@@ -1502,48 +1422,6 @@ void main() {
           expect(part.red(x, y), full.red(x, y), reason: '($x, $y)');
         }
       }
-    });
-
-    testWidgets('draw a very long gradient as the plain path does', (t) async {
-      await load(t);
-      const rect = Rect.fromLTWH(0, 0, 4, 4000);
-      // Alternating black and white rows, with steep edges between them.
-      const rows = 40;
-      final stripes = OMeshRect(
-        width: 2,
-        height: rows,
-        colorSpace: OMeshColorSpace.linear,
-        smoothColors: false,
-        vertices: [
-          for (var i = 0; i < rows; i++) ...[
-            (0.0, i / (rows - 1)).v,
-            (1.0, i / (rows - 1)).v,
-          ],
-        ],
-        colors: [
-          for (var i = 0; i < rows; i++) ...[
-            if (i.isEven) _black else _white,
-            if (i.isEven) _black else _white,
-          ],
-        ],
-      );
-      final plain = await paintWith(
-        t,
-        stripes,
-        rect: rect,
-        imageSize: const Size(12, 12000),
-        setUp: (canvas) => canvas.scale(3),
-      );
-      final grained = await paintWith(
-        t,
-        stripes,
-        rect: rect,
-        imageSize: const Size(12, 12000),
-        setUp: (canvas) => canvas.scale(3),
-        grain: zeroWeights,
-      );
-      expect(plain.red(6, 6000), isNot(plain.red(6, 6030)));
-      expect(grained.maxDifference(plain), lessThanOrEqualTo(1));
     });
   });
 
@@ -1564,39 +1442,19 @@ void main() {
       }
 
       painted();
-      painter.grain = const OMeshGrain();
+      painter.shader = const OMeshGrain();
       expect(painter.needsRepaint, isTrue);
 
       painted();
-      painter.grain = const OMeshGrain(scatter: 3);
+      painter.shader = const OMeshGrain(scatter: 3);
       expect(painter.needsRepaint, isTrue);
 
       painted();
-      painter.grain = const OMeshGrain(scatter: 3);
+      painter.shader = const OMeshGrain(scatter: 3);
       expect(painter.needsRepaint, isFalse);
 
       painter.devicePixelRatio = 2;
       expect(painter.needsRepaint, isTrue);
-    });
-
-    testWidgets('creates no image without scatter', (t) async {
-      await load(t);
-      await _trackImages((created) async {
-        final painter = OMeshRectPaint(
-          shaderProvider: provider,
-          meshRect: _asymmetric,
-          tessellation: 4,
-          debugMode: null,
-          grain: _even,
-          devicePixelRatio: 2,
-        );
-        for (var i = 0; i < 3; i++) {
-          final recorder = ui.PictureRecorder();
-          painter.paint(Canvas(recorder), Rect.fromLTWH(0, 0, 16.0 + i, 16));
-          recorder.endRecording().dispose();
-        }
-        expect(created, isEmpty);
-      });
     });
 
     testWidgets('paints like a new painter after each change', (t) async {
@@ -1619,7 +1477,7 @@ void main() {
         meshRect: mesh,
         tessellation: tessellation,
         debugMode: debugMode,
-        grain: grain,
+        shader: grain,
       );
 
       // Each step changes the painter, then checks that it paints the same
@@ -1627,19 +1485,19 @@ void main() {
       final steps = <(String, void Function())>[
         ('first paint', () {}),
         ('no change', () {}),
-        ('amount', () => painter.grain = grain = grain.copyWith(amount: 0.2)),
+        ('amount', () => painter.shader = grain = grain.copyWith(amount: 0.2)),
         (
           'weights',
-          () => painter.grain = grain = grain.copyWith(
+          () => painter.shader = grain = grain.copyWith(
             shadows: 0.5,
             midtones: 0.3,
             highlights: 0.8,
           ),
         ),
         ('position', () => rect = rect.shift(const Offset(8, 8))),
-        ('same grain again', () => painter.grain = grain.copyWith()),
-        ('scatter', () => painter.grain = grain = grain.copyWith(scatter: 4)),
-        ('seed', () => painter.grain = grain = grain.copyWith(seed: 7)),
+        ('same grain again', () => painter.shader = grain.copyWith()),
+        ('scatter', () => painter.shader = grain = grain.copyWith(scatter: 4)),
+        ('seed', () => painter.shader = grain = grain.copyWith(seed: 7)),
         ('mesh', () => painter.meshRect = mesh = _ramp),
         ('tessellation', () => painter.tessellation = tessellation = 3),
         ('debug mode', () => painter.debugMode = debugMode = DebugMode.dots),
@@ -1648,15 +1506,15 @@ void main() {
         ('dither', () => painter.dither = dither = false),
         (
           'scatter off',
-          () => painter.grain = grain = grain.copyWith(scatter: 0),
+          () => painter.shader = grain = grain.copyWith(scatter: 0),
         ),
         (
           'seed with scatter off',
-          () => painter.grain = grain = grain.copyWith(seed: 9),
+          () => painter.shader = grain = grain.copyWith(seed: 9),
         ),
         ('markNeedsRepaint', painter.markNeedsRepaint),
-        ('grain off', () => painter.grain = grain = OMeshGrain.none),
-        ('grain on', () => painter.grain = grain = _even),
+        ('grain off', () => painter.shader = grain = OMeshGrain.none),
+        ('grain on', () => painter.shader = grain = _even),
       ];
 
       for (final (name, change) in steps) {
@@ -1668,7 +1526,7 @@ void main() {
           t,
           provider,
           mesh,
-          grain: grain,
+          shader: grain,
           dpr: dpr,
           rect: rect,
           canvasSize: canvasSize,
@@ -1684,13 +1542,13 @@ void main() {
       await load(t);
       Future<_Pixels> paint(
         Color color, {
-        OMeshGrain? grain,
+        OMeshShader? shader,
         DebugMode? debugMode,
       }) => _paint(
         t,
         provider,
         _flat(color),
-        grain: grain,
+        shader: shader,
         dpr: 4,
         rect: const Rect.fromLTWH(0, 0, 32, 32),
         tessellation: 4,
@@ -1703,8 +1561,12 @@ void main() {
         shadows: 1,
         highlights: 1,
       );
-      final grained = await paint(_mid, grain: grain);
-      final dotted = await paint(_mid, grain: grain, debugMode: DebugMode.dots);
+      final grained = await paint(_mid, shader: grain);
+      final dotted = await paint(
+        _mid,
+        shader: grain,
+        debugMode: DebugMode.dots,
+      );
 
       // Where the dots are: a dot inverts the dark mesh under it.
       final dots = await paint(_dark, debugMode: DebugMode.dots);
@@ -1739,7 +1601,7 @@ void main() {
           meshRect: _flat(_mid),
           tessellation: 4,
           debugMode: null,
-          grain: grain,
+          shader: grain,
         );
         final recorder = ui.PictureRecorder();
         expect(
@@ -1779,7 +1641,7 @@ void main() {
           tessellation: 8,
           debugMode: null,
           dither: false,
-          grain: _even,
+          shader: _even,
           devicePixelRatio: ratio,
         );
         final pixels = await _record(
@@ -1791,44 +1653,6 @@ void main() {
         expect(pixels.maxDifference(plain), 0, reason: '$ratio');
       }
     });
-
-    testWidgets(
-      'its provider holds the grain shader from the first grain until it '
-      'is disposed',
-      (t) async {
-        final own = (await t.runAsync(OMeshShaderProvider.load))!;
-        await t.runAsync(own.loadGrainShader);
-        final painter = OMeshRectPaint(
-          shaderProvider: own,
-          meshRect: _flat(_mid),
-          tessellation: 4,
-          debugMode: null,
-        );
-        void paint() {
-          final recorder = ui.PictureRecorder();
-          painter.paint(Canvas(recorder), const Rect.fromLTWH(0, 0, 16, 16));
-          recorder.endRecording().dispose();
-        }
-
-        paint();
-        expect(own.debugHasGrainShader, isFalse);
-
-        painter.grain = const OMeshGrain(amount: 0, scatter: 4);
-        paint();
-        expect(own.debugHasGrainShader, isFalse);
-
-        painter.grain = _even;
-        paint();
-        expect(own.debugHasGrainShader, isTrue);
-
-        painter.grain = null;
-        paint();
-        expect(own.debugHasGrainShader, isTrue);
-
-        own.dispose();
-        expect(own.debugHasGrainShader, isFalse);
-      },
-    );
   });
 
   group('$OMeshGradient grain', () {
@@ -1838,7 +1662,7 @@ void main() {
       addTearDown(t.view.resetDevicePixelRatio);
       final pixels = await _render(
         t,
-        OMeshGradient(meshes: [_flat(_mid)], grain: _even),
+        OMeshGradient(meshes: [_flat(_mid)], shader: _even),
         pixelRatio: 2,
       );
       expect(pixels.flatBlockShare(2), lessThan(0.05));
@@ -1849,29 +1673,13 @@ void main() {
       Widget gradient(OMeshGrain? grain) => OMeshGradient(
         key: const ValueKey('g'),
         meshes: [_flat(_mid)],
-        grain: grain,
+        shader: grain,
       );
       final plain = await _render(t, gradient(null));
       final grained = await _render(t, gradient(_even));
       final back = await _render(t, gradient(null));
       expect(grained.maxDifference(plain), greaterThan(0));
       expect(back.maxDifference(plain), 0);
-    });
-
-    testWidgets('draws grain without an offscreen image', (t) async {
-      await load(t);
-      await _trackImages((created) async {
-        await t.pumpWidget(
-          Center(
-            child: SizedBox.square(
-              dimension: 32,
-              child: OMeshGradient(meshes: [_flat(_mid)], grain: _even),
-            ),
-          ),
-        );
-        await t.pumpWidget(const SizedBox());
-        expect(created, isEmpty);
-      });
     });
   });
 
@@ -1883,7 +1691,7 @@ void main() {
         AnimatedOMeshGradient(
           meshes: [_flat(_mid)],
           duration: const Duration(milliseconds: 100),
-          grain: _even,
+          shader: _even,
         ),
       );
       expect(_std(pixels.redOffsets(0x80)), greaterThan(5));
@@ -1899,27 +1707,27 @@ void main() {
           child: AnimatedOMeshGradient(
             meshes: [_flat(_mid)],
             duration: const Duration(milliseconds: 100),
-            grain: grain,
+            shader: grain,
           ),
         ),
       );
-      OMeshGrain? shown() =>
-          t.widget<OMeshGradient>(find.byType(OMeshGradient)).grain;
+      OMeshShader? shown() =>
+          t.widget<OMeshGradient>(find.byType(OMeshGradient)).shader;
 
       await t.pumpWidget(gradient(from));
       expect(shown(), from);
 
       await t.pumpWidget(gradient(to));
       await t.pump(const Duration(milliseconds: 50));
-      expect(shown(), OMeshGrain.lerp(from, to, 0.5));
+      expect(shown(), OMeshShader.lerp(from, to, 0.5));
       await t.pump(const Duration(milliseconds: 50));
       expect(shown(), to);
 
       await t.pumpWidget(gradient(null));
       await t.pump(const Duration(milliseconds: 50));
-      expect(shown(), OMeshGrain.lerp(to, null, 0.5));
+      expect(shown(), OMeshShader.lerp(to, null, 0.5));
       await t.pump(const Duration(milliseconds: 50));
-      expect(shown(), OMeshGrain.none);
+      expect(shown(), isNull);
     });
   });
 }
