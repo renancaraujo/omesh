@@ -1,0 +1,54 @@
+name: ci spec
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+    types: [ opened, synchronize, reopened, ready_for_review, converted_to_draft ]
+    paths:
+      - ".github/workflows/omesh_spec.yaml"
+      - "spec/**"
+      - "flutter/mesh/lib/**"
+      - "flutter/mesh/shaders/**"
+      - "flutter/mesh/pubspec.yaml"
+
+permissions:
+  contents: read
+
+jobs:
+  conformance_kit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: checkout
+        uses: actions/checkout@v7
+      - name: setup flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: compare the reference renders with each other
+        run: python3 spec/conformance/compare.py --self-test
+      - name: analyze the generator
+        working-directory: spec/conformance/generate
+        run: flutter analyze
+      - name: format
+        working-directory: spec/conformance/generate
+        run: dart format --set-exit-if-changed .
+      - name: draw the kit again with the Flutter package
+        working-directory: spec/conformance/generate
+        run: flutter test --dart-define=OUT="$RUNNER_TEMP/kit"
+      - name: compare the Flutter renders with the references
+        run: python3 spec/conformance/compare.py "$RUNNER_TEMP/kit/renders"
+      - name: compare the fixtures
+        run: diff spec/conformance/fixtures.json "$RUNNER_TEMP/kit/fixtures.json"
+      - name: check that wrong renders fail
+        run: python3 spec/conformance/test_compare.py
+      - name: keep the renders
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: renders
+          path: ${{ runner.temp }}/kit
+          if-no-files-found: ignore
