@@ -16,7 +16,7 @@ doc: |
   fixed16, float32, and float64.
 
   Every encoder must round the opacity of a mesh to steps of 0.5%, as described
-  in opacity_raw.
+  in opacity_raw, and the numbers of the grain, as described in grain.
 
   A compact encoder quantizes coordinates to fixed16 when every coordinate is in
   [-3.2768, 3.2767], else float32 when every coordinate is finite and fits in
@@ -35,6 +35,12 @@ seq:
     repeat: until
     repeat-until: not _.has_next_mesh
     doc: Painted on top of each other, the first one at the bottom.
+  - id: render_settings
+    type: render_settings
+    if: not _io.eof
+    doc: |
+      How the meshes are drawn. A file that ends at the last mesh has no render
+      settings.
 
 enums:
   mesh_color_space:
@@ -209,6 +215,83 @@ types:
         value: width * height
       opacity:
         value: opacity_raw / 200.0
+
+  render_settings:
+    doc: |
+      A byte of flags, then the settings that are present. Every setting is
+      optional, and its default is up to the reader when it is absent.
+    seq:
+      - id: reserved
+        type: b4
+        doc: |
+          Bits 4-7 of the flags. An encoder must write 0, and a decoder must
+          ignore them.
+      - id: has_grain
+        type: b1
+        doc: Bit 3 of the flags.
+      - id: dither
+        type: b1
+        doc: |
+          Bit 2 of the flags. Whether the meshes are dithered. An encoder must
+          write 0 when has_dither is clear, and a decoder must then ignore it.
+      - id: has_dither
+        type: b1
+        doc: Bit 1 of the flags.
+      - id: has_tessellation
+        type: b1
+        doc: Bit 0 of the flags.
+      - id: tessellation
+        type: u1
+        valid:
+          min: 1
+        if: has_tessellation
+        doc: The number of cells along each side of a patch.
+      - id: grain
+        type: grain
+        if: has_grain
+
+  grain:
+    doc: |
+      The film grain and the scatter over the finished picture of the meshes.
+
+      Each number is stored as an integer count of steps. An encoder must store
+      the nearest integer, with the product of the number and the steps in 1
+      computed in float64. A product halfway between two integers must be
+      rounded up.
+    seq:
+      - id: amount_raw
+        type: u2
+        doc: The strength of the grain in steps of 0.0001.
+      - id: scatter_raw
+        type: u2
+        doc: |
+          The farthest a pixel takes its color from on each axis, in steps of
+          0.01 logical pixels.
+      - id: shadows_raw
+        type: u2
+        doc: The weight of the grain at brightness 0, in steps of 0.0001.
+      - id: midtones_raw
+        type: u2
+        doc: The weight of the grain at brightness 0.5, in steps of 0.0001.
+      - id: highlights_raw
+        type: u2
+        doc: The weight of the grain at brightness 1, in steps of 0.0001.
+      - id: seed
+        type: u2
+        doc: |
+          Picks the pattern. Seeds 997 apart give the same pattern, and an
+          encoder must store the seed modulo 997.
+    instances:
+      amount:
+        value: amount_raw / 10000.0
+      scatter:
+        value: scatter_raw / 100.0
+      shadows:
+        value: shadows_raw / 10000.0
+      midtones:
+        value: midtones_raw / 10000.0
+      highlights:
+        value: highlights_raw / 10000.0
 
   vertex:
     params:

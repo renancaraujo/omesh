@@ -70,26 +70,35 @@ class const OMeshBinaryFormatCodec._({
     compact: true,
   );
 
-  @override
-  Converter<Uint8List, List<OMeshRect>> get decoder =>
-      _OMeshBinaryFormatDecoder();
-
-  @override
-  Converter<List<OMeshRect>, Uint8List> get encoder =>
-      _OMeshBinaryFormatEncoder(
-        specVersion: specVersion,
-        compact: compact,
+  /// Encodes [meshes], followed by the [settings] they are drawn with.
+  ///
+  /// The numbers of [OMeshRenderSettings.grain] are rounded:
+  /// [OMeshGrain.scatter] to steps of 0.01, up to 655.35, the amount and the
+  /// weights to steps of 0.0001, up to 6.5535. [OMeshGrain.seed] becomes the
+  /// seed below 997 with the same pattern.
+  ///
+  /// Throws an [ArgumentError] when a number of the grain is above its limit,
+  /// when [OMeshRenderSettings.tessellation] is outside 1 to 255, and when
+  /// this codec is [v1] and [settings] is not null.
+  Uint8List encodeWithSettings(
+    List<OMeshRect> meshes,
+    OMeshRenderSettings? settings,
+  ) {
+    final writer = Payload.write()
+      ..set<OMeshBinaryFormat>(
+        OMeshBinaryFormatPayloadType(compact: compact),
+        (specVersion: specVersion, meshes: meshes, settings: settings),
       );
-}
+    return binarize(writer);
+  }
 
-class _OMeshBinaryFormatDecoder()
-    extends Converter<Uint8List, List<OMeshRect>> {
-  @override
-  List<OMeshRect> convert(Uint8List input) {
-    final reader = Payload.read(input);
+  /// Decodes the meshes of [data] and the settings they are drawn with.
+  ///
+  /// The settings are null when [data] holds only meshes.
+  OMeshBinaryFormat decodeWithSettings(Uint8List data) {
+    final reader = Payload.read(data);
     try {
-      final format = reader.get(OMeshBinaryFormatPayloadType.instance);
-      return format.meshes;
+      return reader.get(OMeshBinaryFormatPayloadType.instance);
       // Reading past the end of the data throws a different error on each
       // platform, each of them an ArgumentError.
       // ignore: avoid_catching_errors
@@ -97,25 +106,26 @@ class _OMeshBinaryFormatDecoder()
       throw FormatException("O'Mesh data is truncated or invalid: $error");
     }
   }
+
+  @override
+  Converter<Uint8List, List<OMeshRect>> get decoder =>
+      _OMeshBinaryFormatDecoder(this);
+
+  @override
+  Converter<List<OMeshRect>, Uint8List> get encoder =>
+      _OMeshBinaryFormatEncoder(this);
 }
 
-class _OMeshBinaryFormatEncoder({
-  required final int specVersion,
-  required final bool compact,
-}) extends Converter<List<OMeshRect>, Uint8List> {
+class _OMeshBinaryFormatDecoder(final OMeshBinaryFormatCodec _codec)
+    extends Converter<Uint8List, List<OMeshRect>> {
   @override
-  Uint8List convert(List<OMeshRect> input) {
-    final format = (
-      specVersion: specVersion,
-      meshes: input,
-    );
+  List<OMeshRect> convert(Uint8List input) =>
+      _codec.decodeWithSettings(input).meshes;
+}
 
-    final writer = Payload.write()
-      ..set<OMeshBinaryFormat>(
-        OMeshBinaryFormatPayloadType(compact: compact),
-        format,
-      );
-
-    return binarize(writer);
-  }
+class _OMeshBinaryFormatEncoder(final OMeshBinaryFormatCodec _codec)
+    extends Converter<List<OMeshRect>, Uint8List> {
+  @override
+  Uint8List convert(List<OMeshRect> input) =>
+      _codec.encodeWithSettings(input, null);
 }

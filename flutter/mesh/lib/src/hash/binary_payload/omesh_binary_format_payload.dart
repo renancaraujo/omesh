@@ -3,11 +3,13 @@ import 'package:binarize/binarize.dart'
 import 'package:mesh/mesh.dart';
 import 'package:mesh/src/hash/binary_payload/omesh_rect_payload.dart';
 import 'package:mesh/src/hash/binary_payload/omesh_rect_v2_payload.dart';
+import 'package:mesh/src/hash/binary_payload/omesh_render_settings_v2_payload.dart';
 
 /// The whole information contained on a omesh binary file
 typedef OMeshBinaryFormat = ({
   int specVersion,
   List<OMeshRect> meshes,
+  OMeshRenderSettings? settings,
 });
 
 /// A [PayloadType] for [OMeshBinaryFormat]
@@ -46,9 +48,13 @@ class const OMeshBinaryFormatPayloadType({
         "Unsupported O'Mesh binary format version $specVersion",
       ),
     };
+    final settings = specVersion >= 2 && reader.isNotDone
+        ? OMeshRenderSettingsV2PayloadType.instance.get(reader, endian)
+        : null;
     return (
       specVersion: specVersion,
       meshes: meshes,
+      settings: settings,
     );
   }
 
@@ -67,9 +73,24 @@ class const OMeshBinaryFormatPayloadType({
                       'use OMeshBinaryFormatCodec.v2 instead',
           );
         }
+        if (value.settings != null) {
+          throw ArgumentError.value(
+            value.settings,
+            'settings',
+            'the v1 binary format has no render settings, '
+                'use OMeshBinaryFormatCodec.v2 instead',
+          );
+        }
         OMeshRectPayloadType.instance.set(writer, value.meshes.single, endian);
       case 2:
         (compact ? _v2Compact : _v2).set(writer, value.meshes, endian);
+        if (value.settings case final settings?) {
+          OMeshRenderSettingsV2PayloadType.instance.set(
+            writer,
+            settings,
+            endian,
+          );
+        }
       default:
         throw ArgumentError.value(
           value.specVersion,

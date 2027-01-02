@@ -493,7 +493,31 @@ final hash = getHashFromMeshes(meshes);
 OMeshGradient(meshes: getMeshesFromHash(hash))
 ```
 
-A hash holds the meshes, not the grain, tessellation or dither of the gradient. It rounds the `opacity` of a mesh to steps of 0.5%, and keeps coordinates and colors exactly.
+A hash rounds the `opacity` of a mesh to steps of 0.5%, and keeps coordinates and colors exactly.
+
+It can also hold how the meshes are drawn. Each setting is optional:
+
+```dart
+final hash = getHashFromMeshes(
+  meshes,
+  settings: const OMeshRenderSettings(
+    tessellation: 14,
+    dither: true,
+    grain: OMeshGrain(amount: 0.05, scatter: 12),
+  ),
+);
+
+final settings = getRenderSettingsFromHash(hash);
+
+OMeshGradient(
+  meshes: getMeshesFromHash(hash),
+  tessellation: settings?.tessellation,
+  dither: settings?.dither ?? true,
+  grain: settings?.grain,
+)
+```
+
+`getRenderSettingsFromHash` returns null for a hash that holds only meshes.
 
 ## Troubleshooting
 
