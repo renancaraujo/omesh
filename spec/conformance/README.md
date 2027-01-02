@@ -49,7 +49,7 @@ Use this kit to check that an implementation draws and encodes meshes as the
 
 `compare.py` prints a line for each render and exits with 1 when one fails or is missing.
 `compare.py --help` explains the measurements, and `THRESHOLDS` in that file holds the limits
-of each `kind`.
+of each `kind`. The dither of a stack of several meshes has a looser one.
 
 Dither, scatter and film grain come from a fixed function of the pixel position, so they are
 compared pixel by pixel. Use the noise functions of section 11.4, and the cells and seeds of

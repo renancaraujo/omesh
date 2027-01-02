@@ -15,8 +15,8 @@ import compare
 
 
 def main():
-    kinds = {
-        os.path.basename(render["file"]): render["kind"]
+    renders = {
+        os.path.basename(render["file"]): render
         for render in compare.load_renders()
     }
     with tempfile.TemporaryDirectory() as out:
@@ -50,7 +50,7 @@ def main():
                 cases, pool.map(compare.compare_files, paths)
             ):
                 failed.setdefault(mistake, 0)
-                if compare.passes(kinds[name], measured):
+                if compare.passes(renders[name], measured):
                     passed += 1
                     print(f"{mistake}: {name} passes: {compare.describe(measured)}")
                 else:
