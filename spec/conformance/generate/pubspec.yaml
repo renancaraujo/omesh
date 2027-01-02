@@ -10,7 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   mesh:
-    path: ../../../flutter/mesh
+    path: ../../../runtimes/flutter/mesh
 
 dev_dependencies:
   flutter_test:

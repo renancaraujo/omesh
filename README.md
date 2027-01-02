@@ -40,7 +40,7 @@ How to run mesh gradients.
 
 | Technology | Platforms | Links |
 | --- | --- | --- |
-| Flutter | Android, iOS, web, macOS, Linux, Windows | [pub.dev](https://pub.dev/packages/mesh) · [source](flutter/mesh) · [live example](https://omesh-flutter.renan.gg) |
+| Flutter | Android, iOS, web, macOS, Linux, Windows | [pub.dev](https://pub.dev/packages/mesh) · [source](runtimes/flutter/mesh) · [live example](https://omesh-flutter.renan.gg) |
 
 ## Contributing
 
@@ -52,5 +52,5 @@ Bug reports and pull requests are welcome. Read the [contribution guidelines](CO
 
 <p align="center">
   <br>
-  <sub>Using O'Mesh? <a href="flutter/mesh/README.md#are-you-using-omesh-let-me-know">Let me know</a>, I would love to see it.</sub>
+  <sub>Using O'Mesh? <a href="runtimes/flutter/mesh/README.md#are-you-using-omesh-let-me-know">Let me know</a>, I would love to see it.</sub>
 </p>

@@ -45,7 +45,7 @@ jobs:
           .github/scripts/prepare_flutter_release.sh "${{ inputs.version }}"
           {
             echo "changelog<<CHANGELOG_EOF"
-            sed -n '/^# v${{ inputs.version }}$/,/^# v/{/^# v/d;p;}' flutter/mesh/CHANGELOG.md
+            sed -n '/^# v${{ inputs.version }}$/,/^# v/{/^# v/d;p;}' runtimes/flutter/mesh/CHANGELOG.md
             echo "CHANGELOG_EOF"
           } >> "$GITHUB_OUTPUT"
 
@@ -62,7 +62,7 @@ jobs:
 
             chore: flutter-v${{ inputs.version }}
             ${{ steps.prepare.outputs.changelog }}
-            Review the changelog above and edit `flutter/mesh/CHANGELOG.md` on this branch if needed. Merging this PR tags and publishes the package.
+            Review the changelog above and edit `runtimes/flutter/mesh/CHANGELOG.md` on this branch if needed. Merging this PR tags and publishes the package.
 
             ## (Required) Link to the issue
 
@@ -83,7 +83,7 @@ jobs:
       - name: read version
         id: version
         run: |
-          version="$(sed -n 's/^version: //p' flutter/mesh/pubspec.yaml)"
+          version="$(sed -n 's/^version: //p' runtimes/flutter/mesh/pubspec.yaml)"
           expected="chore: flutter-v$version"
           if [[ "${{ github.event.pull_request.title }}" != "$expected" ]]; then
             echo "PR title '${{ github.event.pull_request.title }}' does not match pubspec version ($expected)" >&2
@@ -95,7 +95,7 @@ jobs:
         run: |
           version="${{ steps.version.outputs.version }}"
           previous="$(git ls-remote --tags --sort=-v:refname origin 'flutter-v*' | sed -n 's|.*refs/tags/||p' | head -n 1)"
-          sed -n "/^# v$version\$/,/^# v/{/^# v/d;p;}" flutter/mesh/CHANGELOG.md > notes.md
+          sed -n "/^# v$version\$/,/^# v/{/^# v/d;p;}" runtimes/flutter/mesh/CHANGELOG.md > notes.md
           if [[ -n "$previous" ]]; then
             echo "**Full Changelog**: https://github.com/${{ github.repository }}/compare/$previous...flutter-v$version" >> notes.md
           fi

@@ -13,4 +13,4 @@ To draw O'Mesh gradients on a new platform, start with the formal specification,
 your work with the conformance kit. To read or write meshes without drawing them, the file
 format and the hash are enough.
 
-To use O'Mesh in an app you need none of this. See the [Flutter package](../flutter/mesh).
+To use O'Mesh in an app you need none of this. See the [Flutter package](../runtimes/flutter/mesh).

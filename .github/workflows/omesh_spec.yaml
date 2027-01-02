@@ -10,9 +10,9 @@ on:
     paths:
       - ".github/workflows/omesh_spec.yaml"
       - "spec/**"
-      - "flutter/mesh/lib/**"
-      - "flutter/mesh/shaders/**"
-      - "flutter/mesh/pubspec.yaml"
+      - "runtimes/flutter/mesh/lib/**"
+      - "runtimes/flutter/mesh/shaders/**"
+      - "runtimes/flutter/mesh/pubspec.yaml"
 
 permissions:
   contents: read

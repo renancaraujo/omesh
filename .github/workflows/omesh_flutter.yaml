@@ -11,15 +11,15 @@ on:
       - "*"
     paths:
       - ".github/workflows/omesh_flutter.yaml"
-      - "flutter/mesh/lib/**"
-      - "flutter/mesh/test/**"
-      - "flutter/mesh/pubspec.yaml"
+      - "runtimes/flutter/mesh/lib/**"
+      - "runtimes/flutter/mesh/test/**"
+      - "runtimes/flutter/mesh/pubspec.yaml"
 
 jobs:
   semantic_pull_request:
     defaults:
       run:
-        working-directory: "flutter/mesh"
+        working-directory: "runtimes/flutter/mesh"
     runs-on: ubuntu-latest
     steps:
       - name: Semantic pull request
@@ -36,7 +36,7 @@ jobs:
   build:
     defaults:
       run:
-        working-directory: "flutter/mesh"
+        working-directory: "runtimes/flutter/mesh"
     runs-on: ubuntu-latest
     steps:
       - name: checkout

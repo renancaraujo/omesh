@@ -9,7 +9,7 @@ updates:
         patterns:
           - "*"
   - package-ecosystem: pub
-    directory: /flutter/mesh/example
+    directory: /runtimes/flutter/mesh/example
     schedule:
       interval: monthly
     groups:
@@ -17,7 +17,7 @@ updates:
         patterns:
           - "*"
   - package-ecosystem: pub
-    directory: /flutter/mesh
+    directory: /runtimes/flutter/mesh
     schedule:
       interval: monthly
     groups:
