@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Opens the release pull request of the flutter/mesh package from your machine.
+# Opens the release pull request of the runtimes/flutter/mesh package from your machine.
 #
 # Local equivalent of the `release_pr` job of the "flutter release" workflow:
 #   - bumps the version in pubspec.yaml and prepends the changelog section
@@ -51,7 +51,7 @@ repo_root="$(git -C "$script_dir" rev-parse --show-toplevel)"
 
 remote="origin"
 base="main"
-package_dir="flutter/mesh"
+package_dir="runtimes/flutter/mesh"
 changelog="$package_dir/CHANGELOG.md"
 
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]; then

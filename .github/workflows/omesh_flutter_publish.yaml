@@ -1,6 +1,6 @@
 name: flutter publish
 
-# Publishes flutter/mesh to pub.dev when a `flutter-v<version>` tag is pushed.
+# Publishes runtimes/flutter/mesh to pub.dev when a `flutter-v<version>` tag is pushed.
 #
 # Uses pub.dev automated publishing (OIDC, no credentials stored). On pub.dev,
 # the package admin page must have automated publishing enabled for this
@@ -21,7 +21,7 @@ jobs:
 
       - name: tag matches pubspec version
         run: |
-          version="$(sed -n 's/^version: //p' flutter/mesh/pubspec.yaml)"
+          version="$(sed -n 's/^version: //p' runtimes/flutter/mesh/pubspec.yaml)"
           if [[ "${GITHUB_REF_NAME}" != "flutter-v$version" ]]; then
             echo "tag ${GITHUB_REF_NAME} does not match pubspec version $version" >&2
             exit 1
@@ -32,6 +32,6 @@ jobs:
     uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
     with:
       environment: pub.dev
-      working-directory: flutter/mesh
+      working-directory: runtimes/flutter/mesh
     permissions:
       id-token: write

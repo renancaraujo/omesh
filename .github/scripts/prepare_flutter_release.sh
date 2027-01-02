@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepares a release of the flutter/mesh package:
+# Prepares a release of the runtimes/flutter/mesh package:
 #   - bumps the version in pubspec.yaml
 #   - prepends a changelog section listing the PRs merged since the last release
 #
@@ -13,7 +13,9 @@ if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]; then
 fi
 
 repo_url="https://github.com/renancaraujo/omesh"
-package_dir="flutter/mesh"
+package_dir="runtimes/flutter/mesh"
+# Where the package was before. Changes merged there are part of the next release.
+previous_package_dir="flutter/mesh"
 pubspec="$package_dir/pubspec.yaml"
 changelog="$package_dir/CHANGELOG.md"
 
@@ -33,7 +35,7 @@ fi
 # Changes that do not reach package users (chores, dependency bumps, previous
 # release PRs, CI and test only changes) are left out.
 entries="$(
-  git log "$range" --no-merges --format='%s' -- "$package_dir" \
+  git log "$range" --no-merges --format='%s' -- "$package_dir" "$previous_package_dir" \
     | grep -Ev '^(chore|ci|test|build|style)(\([^)]*\))?!?: ' \
     | sed -E "s|^(.*) \(#([0-9]+)\)$|- \1 [#\2]($repo_url/pull/\2)|" \
     || true
