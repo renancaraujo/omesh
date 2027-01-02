@@ -1,0 +1,17 @@
+name: omesh_conformance_generator
+description: Writes the fixtures and the reference renders of the O'Mesh conformance test suite.
+publish_to: none
+
+environment:
+  sdk: ">=3.13.0 <4.0.0"
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  mesh:
+    path: ../../../flutter/mesh
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
